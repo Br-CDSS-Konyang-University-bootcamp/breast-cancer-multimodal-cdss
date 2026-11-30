@@ -475,3 +475,47 @@ def test_metastatic_her2_without_cht_and_with_et():
     hit = {tuple(sorted(c["drugs"])): c["reimbursement_citations"] for c in cands}
     assert hit[("anastrozole", "trastuzumab")] == ["tra-ana"] and hit[("lapatinib", "letrozole")] == ["lap-let"]
     assert _broad("ICI + ChT", [], **{**MET, "subtype": "TNBC"}) == (None, None)   # ICI는 아직 펼치지 않음
+
+
+# 2026-11-30 VH-B0006 (선행 TNBC): 계열 이름 후보 정리
+TNBC_REC = {"patient_ref": "T", "subtype": "TNBC", "setting": {"disease": "early", "line": "neoadjuvant"},
+            "records": [], "tests_needed": []}
+ICI = {**KID1, "chunk_id": "esmo-ebc-tnbc-ici", "drugs": ["pembrolizumab"],
+       "text": "TEST: stage II-III TNBC gets neoadjuvant ChT plus pembrolizumab."}
+TIMING = {**KID1, "chunk_id": "esmo-ebc-tnbc-timing", "drugs": [], "text": "TEST: neoadjuvant treatment is preferred."}
+ICI_ROWS = [_row("neo-pem-kn522", ["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"]),
+            _row("neo-ac", ["doxorubicin", "cyclophosphamide"]), _row("neo-tc", ["docetaxel", "cyclophosphamide"])]
+
+
+def _tnbc(options):
+    return postprocess({"options": options}, TNBC_REC, [ICI, TIMING], ICI_ROWS, TODAY, phase="neoadjuvant")
+
+
+def test_class_option_citing_no_class_or_drug_becomes_note():
+    """인용 청크에 계열 이름도 약도 없으면 (치료 순서 권고) 처방 후보가 아니라 참고로 옮긴다. 지어 붙인 약도 같이 빠진다."""
+    o = opt(therapy="Neoadjuvant ChT with pembrolizumab", drugs=[], rationale=f"권고된다 [{TIMING['chunk_id']}].",
+            citations=[TIMING["chunk_id"]])
+    rec, log = _tnbc([o])
+    assert rec["options"] == []
+    assert "참고 (약 후보 아님): Neoadjuvant ChT with pembrolizumab" in rec["conflicts"]
+
+
+def test_class_option_with_named_drug_gets_only_rows_with_that_drug():
+    """'ChT plus pembrolizumab'은 pembrolizumab이 든 급여 행만 붙인다 (항암 단독 행 AC·TC는 이 후보의 기준이 아님)."""
+    o = opt(therapy="Neoadjuvant ChT plus pembrolizumab", drugs=[], rationale=f"권고된다 [{ICI['chunk_id']}].",
+            citations=[ICI["chunk_id"]], reimbursement="covered_conditions_unverified")
+    rec, _ = _tnbc([o])
+    assert rec["options"][0]["reimbursement_citations"] == ["neo-pem-kn522"]
+
+
+def test_class_option_merged_into_drug_option_with_same_advice():
+    """같은 지침 청크를 약 조합으로 쓴 후보가 있으면 계열 이름 후보는 빠지고, 그 후보의 확인 문구도 지운다."""
+    drug = opt(therapy="paclitaxel-carboplatin then AC with pembrolizumab",
+               drugs=["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"],
+               rationale=f"권고된다 [{ICI['chunk_id']}].", citations=[ICI["chunk_id"]])
+    cls = opt(therapy="Neoadjuvant ChT plus pembrolizumab", drugs=[], rationale=f"권고된다 [{ICI['chunk_id']}].",
+              citations=[ICI["chunk_id"]])
+    rec, log = _tnbc([drug, cls])
+    assert [o["therapy"] for o in rec["options"]] == [drug["therapy"]]
+    assert not any(c.startswith("Neoadjuvant ChT plus pembrolizumab: ") for c in rec["conflicts"])
+    assert any("겹침" in line for line in log)

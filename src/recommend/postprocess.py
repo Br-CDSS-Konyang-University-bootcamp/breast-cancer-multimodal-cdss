@@ -135,6 +135,35 @@ def _name_patterns():
     return _name_patterns.cache
 
 
+def _cites_class_or_drug(therapy, chunks):
+    """계열 이름 후보(7번)의 인용 청크가 처방 권고인지: 청크에 약(drugs)이 있거나, 요법 이름의 계열 이름이 청크 본문에 있다.
+    ChT·ET·항HER2는 CLASS_TERMS의 같은 뜻 말(chemotherapy, endocrine …)도 본다."""
+    if any(c.get("drugs") for c in chunks):
+        return True
+    text = " ".join(c.get("text") or "" for c in chunks)
+    if any(rx.search(therapy or "") and rx.search(text) for rx in CLASS_TERMS.values()):
+        return True
+    low = text.lower()
+    return any(w.lower() in low for w in CLASS_NAME_RE.findall(therapy or ""))
+
+
+def _same_advice(option, main):
+    """약을 정하지 못한 계열 이름 후보가, 같은 지침 청크를 인용하고 요법 이름에 적힌 약을 모두 가진 약 조합 후보와 겹치는지.
+    겹치면 그 후보를 돌려준다 (예: "Neoadjuvant ChT plus pembrolizumab"과 "taxane-carboplatin … with pembrolizumab")."""
+    if option.get("drugs") or option.get("candidates"):
+        return None
+    fixed = _fixed_groups(option.get("therapy") or "")[0]
+    for m in main:
+        if m is option or not set(option.get("citations") or []) <= set(m.get("citations") or []):
+            continue
+        drugs = [{d.lower() for d in m.get("drugs") or []}] + \
+                [{d.lower() for d in c.get("drugs") or []} for c in m.get("candidates") or []]
+        drugs = [d for d in drugs if d]
+        if drugs and all(any(d & set(g) for d in drugs) for g in fixed):
+            return m
+    return None
+
+
 def _groups(option):
     """후보 약 묶음 목록. 계열 이름을 펼친 후보는 _groups, 아니면 약마다 하나씩."""
     return option.get("_groups") or [[d.lower()] for d in option.get("drugs") or []]
@@ -621,10 +650,23 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
         therapy = option.get("therapy") or ""
         named = [k for k, rx in CLASS_TERMS.items() if rx.search(therapy)]
         cited_ids = {c["chunk_id"] for c in valid}
+        # 요법 이름에 계열 밖 약이 함께 적혀 있으면 (예: "ChT plus pembrolizumab") 그 약이 든 행만 붙인다. 계열 약만 든 행
+        # (항암 단독 AC·TC …)은 이 후보의 급여 기준이 아니다 (2026-11-30 VH-B0006)
+        fixed = _fixed_groups(therapy)[0]
+        fixed_drugs = {d for g in fixed for d in g}
+
+        def fits(c):
+            drugs = {d.lower() for d in c["drugs"]}
+            if not all(drugs & set(g) for g in fixed):
+                return False
+            rest = drugs - fixed_drugs
+            return any(all(k in _drug_classes().get(d, set()) for d in rest) for k in named)
+        if fixed:
+            valid = [c for c in valid if fits(c)] if any(fits(c) for c in valid) else valid
+            option["reimbursement_citations"] = [c["chunk_id"] for c in valid]
         class_rows = [c for c in reimb_by_id.values()
                       if c["chunk_id"] not in cited_ids and _valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
-                      and c.get("drugs") and any(all(k in _drug_classes().get(d.lower(), set()) for d in c["drugs"])
-                                                 for k in named)]
+                      and c.get("drugs") and fits(c)]
         if class_rows:
             valid = valid + class_rows
             option["reimbursement_citations"] = [c["chunk_id"] for c in valid]
@@ -933,6 +975,12 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         filled, unresolved = _fill_drugs_evidence(o, [guide_by_id[i] for i in cites])
         if filled:
             log.append(f"{name}: 빈 칸을 인용한 지침 청크에서 채움 ({', '.join(filled)})")
+        if unresolved and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+            # 계열 이름 후보인데 인용한 지침 청크에 그 계열 이름도 약도 없으면 처방 권고가 아니다 (예: "neoadjuvant treatment
+            # is preferred" 청크로 만든 "Neoadjuvant ChT with pembrolizumab", 2026-11-30 VH-B0006). 참고로 옮긴다
+            rec["conflicts"].append(f"참고 (약 후보 아님): {name}")
+            log.append(f"후보 삭제: {name} (인용한 지침 청크에 계열 이름도 약도 없어 참고로 옮김)")
+            return False
         if unresolved:
             rec["conflicts"].append(f"{name}: {unresolved}")
             log.append(f"{name}: {unresolved}")
@@ -1049,6 +1097,17 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             else:
                 kept_main.append(o)
         main = kept_main
+    # 계열 이름 후보가 같은 지침 권고를 약 조합으로 쓴 후보와 겹치면 뺀다 (2026-11-30 VH-B0006: "Neoadjuvant ChT plus
+    # pembrolizumab"과 "taxane-carboplatin followed by AC/EC with pembrolizumab"이 같은 청크를 인용)
+    kept = []
+    for o in main:
+        twin = _same_advice(o, main)   # 약 조합 후보만 twin이 되므로 twin 자신은 빠지지 않는다
+        if twin is not None:
+            log.append(f"후보 삭제: {o.get('therapy')} (같은 지침 권고를 약으로 쓴 후보 '{twin.get('therapy')}'와 겹침)")
+            rec["conflicts"] = [c for c in rec["conflicts"] if not c.startswith(f"{o.get('therapy')}: ")]
+        else:
+            kept.append(o)
+    main = kept
     # 같은 요법(약이 같거나, 약이 없으면 이름이 같은 후보)은 하나로 합치고 근거는 모은다 (A 공유 2026-11-05 B-4)
     merged = []
     for o in main:
