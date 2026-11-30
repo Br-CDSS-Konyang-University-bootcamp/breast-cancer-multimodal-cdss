@@ -11,7 +11,10 @@
   2026-11-02, src/recommend/README.md "LLM 모델"). [recommend]가 없을 때만 --model을 쓴다.
   --llm-host http://127.0.0.1:11435 = GPU 서버 (SSH 터널). B make_llm이 이 PC 주소인지 확인하므로 터널로만 쓸 수 있다.
 - prescription_decision.json은 스키마가 아직 없다 (ui_design §7.2 제안 형식). data/app/decisions/<patient_ref>/v<n>.json.
-- 5안 정렬 (ui_design §5.3 제안, B 결정 전): ESMO 근거 수준(LoE I > II …, GoR A > B …) → 급여 분류 → 원래 순서.
+- 5안 정렬 (ui_design §5.3 제안, B 결정 전): ESMO 근거 수준(LoE I > II …, GoR A > B …) → 급여 등급 → LLM이 낸 순서.
+  급여 등급은 급여·급여(조건 확인 필요)를 하나로, 그다음 허가초과 인정, 그다음 급여 기준 없음 (2026-11-30 A 결정).
+  급여와 조건 확인 필요를 나누면 VC-0104·0136에서 조건 확인이 필요한 pembrolizumab 병용보다 급여인 항암 단독 후보가
+  1안으로 올라왔고, 급여로 나누지 않으면 급여 기준이 없는 pembrolizumab + sacituzumab govitecan이 1안이 됐다.
 """
 from __future__ import annotations
 
@@ -38,7 +41,7 @@ INDEX_STATUS = ROOT / "data" / "reimbursement" / "index_status.json"
 DRUG_NAMES = ROOT / "data" / "dictionaries" / "drug_names.csv"
 DEFAULT_MODEL = "qwen3:14b"   # [recommend]가 없을 때만. 이 PC Ollama에는 모델이 없어 --llm-host(GPU 터널)로 쓴다
 SHOWN = 5
-REIMB_ORDER = {"covered": 0, "covered_conditions_unverified": 1, "offlabel_approved": 2, "no_criteria": 3}
+REIMB_TIER = {"covered": 0, "covered_conditions_unverified": 0, "offlabel_approved": 1, "no_criteria": 2}
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5}
 
 
@@ -64,7 +67,7 @@ def evidence_key(evidence: str | None) -> tuple[int, int]:
 
 def ranked(options: list[dict]) -> list[dict]:
     order = sorted(range(len(options)), key=lambda i: (evidence_key(options[i].get("evidence")),
-                                                       REIMB_ORDER.get(options[i].get("reimbursement"), 9), i))
+                                                       REIMB_TIER.get(options[i].get("reimbursement"), 9), i))
     return [{**options[i], "index": i} for i in order]
 
 

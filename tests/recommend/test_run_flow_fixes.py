@@ -598,6 +598,29 @@ def test_copay_by_drug_from_matched_regimen():
     assert "copay_by_drug" not in run(["goserelin", "anastrozole"], lambda o, rows: {"status": "not_met", "reason": "x"})
 
 
+def test_half_step_of_regimen_is_not_covered():
+    """약이 행에 다 있어도 인정 요법의 한 단계를 반만 쓴 후보(AC에서 doxorubicin이 빠짐)는 그 행의 급여가 아니다.
+    단계를 통째로 쓴 후보(수술 후 trastuzumab + paclitaxel 단계, 받는 중인 요법에 더하는 약)는 예전처럼 그 행으로 판정한다."""
+    from src.recommend.postprocess import _classify
+    r22 = _row("ac-th", ["doxorubicin", "cyclophosphamide", "trastuzumab", "paclitaxel", "pertuzumab"])
+    r22["reimbursement"]["regimen"] = ["AC → trastuzumab + paclitaxel ± pertuzumab"]
+    r22["reimbursement"]["regimens"] = [{**_reg(["doxorubicin", "cyclophosphamide", "trastuzumab", "paclitaxel"], ["pertuzumab"]),
+                                         "steps": [["doxorubicin", "cyclophosphamide"], ["trastuzumab", "paclitaxel"]]}]
+    adj = _row("ana", ["anastrozole", "abemaciclib"])
+    adj["reimbursement"]["regimens"] = [_reg(["anastrozole"], ["abemaciclib"])]
+    by = {c["chunk_id"]: c for c in (r22, adj)}
+
+    def run(drugs):
+        o = {"therapy": "x", "drugs": drugs, "reimbursement": "covered", "reimbursement_reason": "", "reimbursement_citations": []}
+        _classify(o, by, TODAY, lambda o, rows: {"status": "met", "reason": ""})
+        return o
+    o = run(["trastuzumab", "pertuzumab", "paclitaxel", "cyclophosphamide"])
+    assert (o["reimbursement"], o["reimbursement_basis"], o["reimbursement_citations"]) == ("no_criteria", "no_matching_row", ["ac-th"])
+    assert "인정 요법과 다름" in o["reimbursement_reason"] and "AC → trastuzumab" in o["reimbursement_reason"]
+    assert run(["trastuzumab", "paclitaxel"])["reimbursement"] == "covered"     # 한 단계를 통째로
+    assert run(["abemaciclib"])["reimbursement"] == "covered"                   # 받는 중인 내분비요법에 더하는 약
+
+
 def test_copay_by_drug_prefers_non_combination_row():
     """40장 행(ribociclib 추가, 100/100)과 다른 장 급여 행(ribociclib + letrozole 급여)이 함께 맞으면 다른 장 행의 값."""
     from src.recommend.postprocess import _copay_by_drug

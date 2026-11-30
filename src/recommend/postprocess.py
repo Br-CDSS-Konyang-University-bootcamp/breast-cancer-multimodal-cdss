@@ -341,6 +341,22 @@ def _regimen_for(option, chunk):
     return None, None
 
 
+def _partial_fit(option, chunk):
+    """약이 인정 요법의 일부인 후보가 요법의 단계를 통째로 쓰는가 (느슨한 대조에서 그 행의 급여로 볼지).
+    후보 약이 요법 약(+optional) 안에 있고, optional이 아닌 약마다 그 약이 든 단계 하나가 후보 약에 통째로 들어 있으면 True.
+    단계(steps)가 없는 요법은 약마다 한 단계로 본다 (예전 규칙과 같음)."""
+    for drugs in _drug_sets(option):
+        for r in _regimens(chunk):
+            must, opt = {d.lower() for d in r["drugs"]}, {d.lower() for d in r.get("optional") or []}
+            if not drugs <= must | opt:
+                continue
+            steps = [{d.lower() for d in s} for s in r.get("steps") or []] or [{d} for d in must]
+            full = set().union(*[s for s in steps if s <= drugs])
+            if drugs - opt <= full:
+                return True
+    return False
+
+
 def _copay_by_drug(option, rows):
     """후보 약마다 본인부담 (맞은 급여 행의 인정 요법 copay_by_drug, D #175). 인정 요법이 맞는 행이 없으면 None.
     40장(기타 항암제 병용요법) 첫머리 규칙: 조건을 만족하면 기존 요법 약은 기존 본인부담률이고, 더한 약은 '약값 전액
@@ -750,6 +766,7 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
 # 약값 전액 본인부담(100분의 100, 공고책자 일반원칙)이라 덧붙이는 말 없이 둔다 (사용자 결정 2026-11-26. 전에는 D #157
 # 요청으로 '비급여로 확정한 것은 아님'을 붙였는데 급여가 될 수도 있는 것처럼 읽혔다). 약을 정하지 못한 경우는 NO_CLASS_ROW_REASON
 NO_ROW_REASON = "후보 약과 맞는 시행 중인 급여 행 없음"
+NEAR_ROW_REASON = "후보 약 조합이 급여 인정 요법과 다름 (약을 확인하세요)"
 NO_CLASS_ROW_REASON = ("약 확인 필요: 요법 이름이 계열이라 약을 정하지 못했고, 이번 결정 단계의 급여 행 검색에 "
                        "이 계열 행이 없음. 비급여로 확정한 것은 아님 (요법을 정한 뒤 확인)")
 
@@ -861,7 +878,12 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     if not post_neo and _POST_NEO.get():   # 수술 후 단계에서 선행 행은 남은 항HER2의 근거로만 쓴다 (TCHP를 다시 주는 후보의 근거가 아님)
         current = [c for c in current if _row_stage(c) != "neoadjuvant"]
     exact = post_neo[0] if post_neo else [c for c in current if _drugs_match(option, c, exact=True) or _base_match(option, c)]
-    pool = exact if exact_only else (exact or [c for c in current if _drugs_match(option, c)])
+    # 약이 더 든 행(느슨한 대조)에서, 인정 요법의 한 단계를 반만 쓴 후보는 그 행의 급여로 두지 않고 이유에 인정 요법을 적는다
+    # (2026-11-30 VC-0105 'trastuzumab + pertuzumab + paclitaxel + cyclophosphamide'는 AC → TH ± P 행 r22의 AC 단계에서
+    # doxorubicin이 빠짐). 단계를 통째로 뺀 후보(수술 후 pembrolizumab, 받는 중인 내분비요법에 더하는 abemaciclib)는 그대로
+    loose = [] if exact or exact_only else [c for c in current if _drugs_match(option, c)]
+    near = [c for c in loose if _regimens(c) and not _partial_fit(option, c)]
+    pool = exact or [c for c in loose if c not in near]
     matched = [c for c in valid if c in pool]
     if len(matched) < len(valid):
         changes.append(f"약이 다른 급여 행 인용 삭제 {[c['chunk_id'] for c in valid if c not in matched]}")
@@ -882,6 +904,12 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
         cls = "covered_conditions_unverified"
     valid = [c for c in valid if c.get("source") != "HIRA-offlabel"]
     option["reimbursement_citations"] = [c["chunk_id"] for c in valid]
+    if not valid and near:
+        # 약이 일부만 겹치는 인정 요법 행은 근거로 남겨(의사가 행을 열어 볼 수 있게) 급여 기준 없음으로 둔다
+        shown = "; ".join(r for c in near[:2] for r in (c.get("reimbursement") or {}).get("regimen") or [])
+        option.update(reimbursement="no_criteria", reimbursement_citations=[c["chunk_id"] for c in near],
+                      reimbursement_reason=f"{NEAR_ROW_REASON} (인정 요법: {shown})" if shown else NEAR_ROW_REASON)
+        return changes + [f"{cls} → 급여 기준 없음 (약 조합이 인정 요법과 다름 {[c['chunk_id'] for c in near]})"]
     if not valid:
         # 맞는 행이 없으면 LLM이 처음에 no_criteria라고 썼어도 규칙 문구로 통일한다 (D #157, VC-0121 'Tamoxifen alone'은
         # LLM 문장, VC-0105는 규칙 문구였다)
