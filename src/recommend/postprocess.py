@@ -824,6 +824,41 @@ def _repair_ids(o: dict, known: set, log: list) -> None:
     log.append(f"{o.get('therapy')}: 청크 ID 오타를 받은 ID로 고침 {fixed}")
 
 
+# 조기 TNBC: 면역항암제를 쓸 수 없을 때의 항암 단독 대안 (2026-11-30, VH-B0006). ESMO EBC "ChT with or without an ICI"
+# 청크가 왔고 주 후보가 ICI 병용뿐이면, ICI 없는 항암 후보를 규칙으로 더한다 (LLM이 빠뜨림). 약 조합은 넓은 계열(ChT)
+# 펼치기가 이번 결정 단계의 항암 급여 행으로 만든다
+WITH_OR_WITHOUT_ICI_RE = re.compile(r"with or without (?:an? )?(?:ICI|immune checkpoint inhibitor|pembrolizumab)", re.IGNORECASE)
+NO_ICI_THERAPY = "Neoadjuvant ChT (when immunotherapy cannot be used)"
+
+
+def _ici_drugs():
+    return set(_subclass_members(("immune_checkpoint_inhibitor",)))
+
+
+def _option_drug_sets(o):
+    """후보의 약 묶음들 (약 조합으로 펼친 후보는 조합마다)."""
+    sets = [{d.lower() for d in c.get("drugs") or []} for c in o.get("candidates") or []]
+    return [s for s in sets if s] or ([{d.lower() for d in o["drugs"]}] if o.get("drugs") else [])
+
+
+def _no_ici_alternative(main, guideline_chunks, subtype, disease, phase):
+    """LLM 답 모양의 대안 후보 하나 또는 None. 근거 문장은 정해진 틀이고 지침 원문을 옮기지 않는다."""
+    if subtype != "TNBC" or disease == "metastatic" or phase != "neoadjuvant":
+        return None
+    sets = [s for o in main for s in _option_drug_sets(o)]
+    ici = _ici_drugs()
+    if not any(s & ici for s in sets) or any(s and not s & ici for s in sets):
+        return None          # ICI 병용 후보가 없거나, 이미 ICI 없는 후보가 있다
+    chunk = next((c for c in guideline_chunks if WITH_OR_WITHOUT_ICI_RE.search(c.get("text") or "")
+                  and CLASS_TERMS["chemotherapy"].search(c.get("text") or "")), None)
+    if chunk is None:
+        return None
+    cid = chunk["chunk_id"]
+    return {"therapy": NO_ICI_THERAPY, "drugs": [],
+            "rationale": f"면역항암제(ICI)를 쓸 수 없으면 ICI 없이 항암만 할 수 있다 [{cid}].", "citations": [cid],
+            "reimbursement": "covered_conditions_unverified", "reimbursement_reason": "", "reimbursement_citations": []}
+
+
 def _bone_supportive(guide_by_id, done):
     """8번: 뼈 전이 청크(chunk_id에 site-bone)의 골 보호제를 보조 후보로 만든다 (LLM이 빠뜨렸을 때, VC-0108).
     급여 여부가 아니라 지침 근거로 정한다 (A 의견, C 확인 2026-11-04): 청크 본문에 이름이 직접 나오는 약
@@ -1119,6 +1154,10 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         else:
             merged.append((key, o))
     main = [o for _, o in merged]
+    alt = _no_ici_alternative(main, guideline_chunks, biomarker_record.get("subtype"), disease, phase)
+    if alt and check(alt):
+        log.append(f"{alt['therapy']}: 주 후보가 면역항암제 병용뿐이라 ICI 없는 항암 대안을 규칙으로 더함 ({alt['citations'][0]})")
+        main.append(alt)
     for o in rec["supportive_options"]:
         if check(o):
             if _is_supportive(o):

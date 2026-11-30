@@ -519,3 +519,35 @@ def test_class_option_merged_into_drug_option_with_same_advice():
     assert [o["therapy"] for o in rec["options"]] == [drug["therapy"]]
     assert not any(c.startswith("Neoadjuvant ChT plus pembrolizumab: ") for c in rec["conflicts"])
     assert any("겹침" in line for line in log)
+
+
+WITH_WITHOUT = {**KID1, "chunk_id": "esmo-ebc-tnbc-orno", "drugs": ["pembrolizumab"],
+                "text": "TEST: TNBC is treated with ChT with or without an ICI (pembrolizumab)."}
+
+
+def test_no_ici_alternative_added_when_only_ici_options():
+    """선행 TNBC에서 주 후보가 ICI 병용뿐이고 'ChT with or without an ICI' 청크가 왔으면 ICI 없는 항암 대안을 더한다.
+    약 조합은 항암 급여 행으로 펼치고 pembrolizumab 행은 쓰지 않는다."""
+    drug = opt(therapy="paclitaxel-carboplatin then AC with pembrolizumab",
+               drugs=["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"],
+               rationale=f"권고된다 [{ICI['chunk_id']}].", citations=[ICI["chunk_id"]])
+    rows = ICI_ROWS + [_row("neo-ec", ["epirubicin", "cyclophosphamide"])]
+    rec, log = postprocess({"options": [drug]}, TNBC_REC, [ICI, WITH_WITHOUT], rows, TODAY, phase="neoadjuvant")
+    alt = rec["options"][-1]
+    assert alt["therapy"].startswith("Neoadjuvant ChT (when immunotherapy")
+    assert alt["citations"] == [WITH_WITHOUT["chunk_id"]]
+    combos = {tuple(c["drugs"]) for c in alt["candidates"]}
+    assert combos and not any("pembrolizumab" in c for c in combos)
+
+
+def test_no_ici_alternative_not_added_outside_its_case():
+    """수술 후 결정, ICI 없는 항암 후보가 이미 있음, 청크가 없음 -> 더하지 않는다."""
+    pem = opt(therapy="paclitaxel-carboplatin then AC with pembrolizumab",
+              drugs=["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"],
+              rationale=f"권고된다 [{ICI['chunk_id']}].", citations=[ICI["chunk_id"]])
+    ac = opt(therapy="AC", drugs=["doxorubicin", "cyclophosphamide"], rationale=f"권고된다 [{WITH_WITHOUT['chunk_id']}].",
+             citations=[WITH_WITHOUT["chunk_id"]])
+    for options, chunks, phase in (([pem], [ICI, WITH_WITHOUT], "adjuvant"), ([pem, ac], [ICI, WITH_WITHOUT], "neoadjuvant"),
+                                   ([pem], [ICI], "neoadjuvant")):
+        rec, _ = postprocess({"options": options}, TNBC_REC, chunks, ICI_ROWS, TODAY, phase=phase)
+        assert not any(o["therapy"].startswith("Neoadjuvant ChT (when") for o in rec["options"]), phase
