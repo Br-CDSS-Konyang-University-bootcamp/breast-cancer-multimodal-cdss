@@ -452,7 +452,7 @@ def test_metastatic_cht_uses_allowed_rows_and_name_hints():
 # 2026-11-26 항HER2 계열 이름 펼치기 (사전의 HER2·HER2_ET 행)
 def test_early_her2_after_neoadjuvant_by_pcr():
     """수술 후 결정, 선행 항암·항HER2를 받았으면 남은 항HER2만 pCR로 펼친다 (ESMO EBC her2pos-16dd9e·c58918·ae367a).
-    pCR을 모르거나, 선행 항암이 없으면(항암과 항HER2를 함께 시작) 펼치지 않는다."""
+    pCR을 모르면 펼치지 않는다. 선행 항암이 없으면 항암과 항HER2를 함께 시작하는 급여 요법으로 펼친다 (행이 없으면 없음)."""
     name = "HER2-directed therapy (with initial concurrent ChT) for 12 months"
     base = {"subtype": "HR-/HER2+", "phase": "adjuvant", "prior_chemo": True}
     cands, note = _broad(name, [], **base, pcr="no")
@@ -475,6 +475,48 @@ def test_metastatic_her2_without_cht_and_with_et():
     hit = {tuple(sorted(c["drugs"])): c["reimbursement_citations"] for c in cands}
     assert hit[("anastrozole", "trastuzumab")] == ["tra-ana"] and hit[("lapatinib", "letrozole")] == ["lap-let"]
     assert _broad("ICI + ChT", [], **{**MET, "subtype": "TNBC"}) == (None, None)   # ICI는 아직 펼치지 않음
+
+
+def _her2_row(cid, regimens, subtype=("HR+/HER2+", "HR-/HER2+")):
+    r = _row(cid, sorted({d for g in regimens for d in g["drugs"] + g["optional"]}), subtype)
+    r["reimbursement"]["regimens"] = regimens
+    return r
+
+
+def _her2_rows():   # _reg는 아래에 정의돼 있어 함수로 만든다
+    return [
+        _her2_row("ac-th-p", [_reg(["doxorubicin", "cyclophosphamide", "trastuzumab", "paclitaxel"], ["pertuzumab"])]),
+        _her2_row("tchp", [_reg(["pertuzumab", "trastuzumab", "docetaxel", "carboplatin"])]),
+        _her2_row("fec-ptd", [_reg(["fluorouracil", "epirubicin", "cyclophosphamide", "pertuzumab", "trastuzumab", "docetaxel"])]),
+        _her2_row("h", [_reg(["trastuzumab"])]),                       # 항암 없는 행
+        _her2_row("t-dm1", [_reg(["trastuzumab emtansine"])]),
+        _her2_row("lap-let", [_reg(["lapatinib", "letrozole"])], ("HR+/HER2+",)),
+    ]
+
+
+def test_cht_her2_concurrent_class_name():
+    """항암과 항HER2를 함께 시작하는 계열 이름은 이번 결정 단계 급여 행의 인정 요법 중 사전(ChT_HER2) 범위의 항암과
+    항HER2가 함께 든 것으로 펼친다 (2026-11-30, ESMO EBC her2pos 16dd9e·c8f4e5, MBC her2-1l 8cddda). ± 약은 뺀 조합과
+    넣은 조합 둘. 사전 밖 항암(fluorouracil)·항암 없는 행·ET 병용 행은 쓰지 않는다. 이름의 항HER2 약(HP, pertuzumab)은 들어야 한다."""
+    early = {"subtype": "HR-/HER2+", "phase": "neoadjuvant", "prior_chemo": False}
+    cands, _ = _broad("HER2-directed therapy (with initial concurrent ChT) for 12 months", _her2_rows(), **early)
+    drugs = {tuple(c["drugs"]) for c in cands}
+    assert drugs == {("doxorubicin", "cyclophosphamide", "trastuzumab", "paclitaxel"),
+                     ("doxorubicin", "cyclophosphamide", "trastuzumab", "paclitaxel", "pertuzumab"),
+                     ("pertuzumab", "trastuzumab", "docetaxel", "carboplatin")}
+    assert {c["reimbursement_citations"][0] for c in cands} == {"ac-th-p", "tchp"}
+    assert all(c["reimbursement"] in ("covered", "covered_conditions_unverified") for c in cands)
+    cands, _ = _broad("neoadjuvant systemic ChT with anti-HER2 therapy comprising HP", _her2_rows(), **early)
+    assert {c["reimbursement_citations"][0] for c in cands} == {"ac-th-p", "tchp"} and all("pertuzumab" in c["drugs"] for c in cands)
+    cands, _ = _broad("adjuvant ChT combined with 1 year of anti-HER2 therapy (with pertuzumab)", _her2_rows(),
+                      **{**early, "phase": "adjuvant"})
+    assert len(cands) == 2 and all("pertuzumab" in c["drugs"] for c in cands)
+    # 전이성 1차: 사전 범위는 taxane·vinorelbine·capecitabine (carboplatin·anthracycline 든 행, lapatinib + letrozole은 빠짐)
+    rows = _her2_rows() + [_her2_row("th", [_reg(["trastuzumab", "paclitaxel"])]),
+                        _her2_row("ptd", [_reg(["pertuzumab", "trastuzumab", "docetaxel"])])]
+    cands, _ = _broad("Taxane-based ChT plus anti-HER2 therapy", rows, **{**MET, "subtype": "HR+/HER2+"})
+    assert {tuple(c["drugs"]) for c in cands} == {("trastuzumab", "paclitaxel"), ("pertuzumab", "trastuzumab", "docetaxel")}
+    assert _broad("ChT + HER2-directed therapy", _her2_rows(), **{**MET, "subtype": "HR-/HER2+"}) == (None, None)
 
 
 # 2026-11-30 VH-B0006 (선행 TNBC): 계열 이름 후보 정리

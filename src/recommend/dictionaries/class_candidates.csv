@@ -23,3 +23,5 @@ HER2_ET,metastatic,HR+/HER2+,,,trastuzumab,esmo-mbc-2026-05-her2-1l-406dd2,ER �
 HER2_ET,metastatic,HR+/HER2+,,,pertuzumab+trastuzumab,esmo-mbc-2026-05-her2-1l-406dd2,위와 같음 [II; B],
 HER2_ET,metastatic,HR+/HER2+,,,lapatinib+trastuzumab,esmo-mbc-2026-05-her2-1l-406dd2,위와 같음 [II; C],
 HER2_ET,metastatic,HR+/HER2+,,,lapatinib,esmo-mbc-2026-05-her2-1l-406dd2,위와 같음 [II; C],
+ChT_HER2,early,HR+/HER2+;HR-/HER2+,,,anthracycline;taxane;cyclophosphamide;carboplatin;trastuzumab;pertuzumab,esmo-ebc-2024-02-her2pos-16dd9e; esmo-ebc-2024-02-her2pos-c8f4e5; esmo-ebc-2024-02-her2pos-5bc4eb,항암과 함께 시작하는 항HER2 [I; A]. 항암 뼈대는 anthracycline–taxane 또는 taxane-carboplatin [I; A]. 항HER2는 trastuzumab ± pertuzumab (HP는 선행 권고),
+ChT_HER2,metastatic,HR+/HER2+;HR-/HER2+,,,taxane;vinorelbine;capecitabine;trastuzumab;pertuzumab,esmo-mbc-2026-05-her2-1l-8cddda; esmo-mbc-2026-05-her2-1l-27772e; esmo-mbc-2026-05-her2-1l-58a1c0,1차 docetaxel + pertuzumab + trastuzumab [I; A]. 다른 taxane [II; A]·vinorelbine [III; A]으로 바꿀 수 있고 taxane을 못 쓰면 capecitabine·vinorelbine [III; C],

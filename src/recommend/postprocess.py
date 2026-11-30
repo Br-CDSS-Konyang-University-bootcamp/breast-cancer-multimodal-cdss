@@ -607,6 +607,9 @@ CHT_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|항암|화학요법")
 OTHER_CLASS_RE = re.compile(r"\bICI\b|PARP")
 # 항HER2 계열 이름 (2026-11-26): 사전의 HER2 행(항HER2만), HER2_ET 행(ET와 함께 쓰는 항HER2)으로 펼친다
 HER2_RE = re.compile(r"[Aa]nti-HER2|HER2-(?:directed|targeted)|항HER2")
+# "HP"는 trastuzumab + pertuzumab (ESMO EBC her2pos 5bc4eb "anti-HER2 therapy comprising HP")
+HP_RE = re.compile(r"\bHP\b")
+HP_DRUGS = {"trastuzumab", "pertuzumab"}
 WITHOUT_CHT_RE = re.compile(r"without\s+(?:ChT|chemotherapy)|(?:항암|화학요법)\s*없이", re.IGNORECASE)
 # "(e.g. an AI)", "(capecitabine, taxane 등)"처럼 예를 든 괄호의 약은 고정 약으로 넣지 않는다
 EXAMPLE_PAREN_RE = re.compile(r"\([^()]*(?:\be\.g\.|예:|\s등)[^()]*\)")
@@ -666,19 +669,21 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     has_et, has_cht, has_her2 = bool(ET_RE.search(text)), bool(CHT_RE.search(text)), bool(HER2_RE.search(text))
     if not (has_et or has_cht or has_her2):
         return None, None
-    note = None
+    note, cht_her2 = None, False
     if has_her2 and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
         if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
             has_cht, note = False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
-        else:
-            return None, None   # 항암과 항HER2를 함께 시작하는 요법은 이번 범위 밖
+        else:   # 항암과 항HER2를 함께 시작: 사전의 ChT_HER2 행 범위의 급여 인정 요법으로 펼친다 (2026-11-30)
+            has_her2, cht_her2 = False, True   # 항HER2 자리를 HER2 행으로 고르지 않는다
+            if has_et:
+                note = "항암·항HER2를 먼저 펼침 (내분비요법은 다음 단계)"
     elif has_et and has_cht:   # "ChT followed by ET"
         if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
             has_cht, note = False, "선행 항암을 이미 받아 내분비요법을 펼침"
         else:
             has_et, note = False, "항암을 먼저 펼침 (내분비요법은 항암·수술 뒤 다음 단계)"
-    rows = [r for r in _class_rows() if r["class"] == ("ET" if has_et else "ChT") and r["disease"] == disease
-            and ctx["subtype"] in r["subtypes"].split(";")]
+    rows = [r for r in _class_rows() if r["class"] == ("ChT_HER2" if cht_her2 else "ET" if has_et else "ChT")
+            and r["disease"] == disease and ctx["subtype"] in r["subtypes"].split(";")]
     # 항HER2 자리: ET와 함께면 HER2_ET 행, 아니면 HER2 행. 조기 행은 선행요법 반응(pCR)이 맞는 것만 (사전의 pcr 칸)
     her2 = []
     if has_her2:
@@ -697,7 +702,25 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     want_lhrh = any(set(g) == {"goserelin", "leuprolide"} for g in fixed)
     extra = [g for g in fixed if not is_endo(g) and not (has_her2 and is_her2(g))]
     combos = []
-    if has_her2 and not has_et:
+    if cht_her2:
+        # 항암 + 항HER2 함께 시작 (ESMO EBC her2pos 16dd9e·c8f4e5, MBC her2-1l 8cddda): 이번 결정 단계 급여 행의 인정 요법
+        # (regimens) 중 약이 모두 사전 범위이고 항암과 항HER2가 함께 든 것. ± 약(optional)은 뺀 조합과 넣은 조합 둘.
+        # 이름에 적힌 항HER2 약(예: "with pertuzumab", "comprising HP")은 들어야 한다. 항암 약 이름은 좁히지 않는다
+        # ("anthracycline–taxane or taxane-carboplatin"에서 cyclophosphamide가 빠지지 않게)
+        allowed = _allowed_drugs([t for r in rows for t in r["members"].split(";")])
+        her2_ok = {d for d in allowed if "her2-targeted therapy" in _drug_classes().get(d, set())}
+        need = {d for g in extra if len(g) == 1 and g[0] in her2_ok for d in g} | (HP_DRUGS if HP_RE.search(therapy) else set())
+        source = "; ".join(dict.fromkeys(r["source"] for r in rows))
+        for c in reimb_by_id.values():
+            if not (_valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
+                    and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
+                continue
+            for r in _regimens(c) or [{"drugs": c.get("drugs") or []}]:
+                must = [d.lower() for d in r["drugs"]]
+                for drugs in [must] + ([must + [d.lower() for d in r["optional"]]] if r.get("optional") else []):
+                    if (set(drugs) <= allowed and set(drugs) & her2_ok and set(drugs) - her2_ok and need <= set(drugs)):
+                        combos.append(([[d] for d in dict.fromkeys(drugs)], source))
+    elif has_her2 and not has_et:
         combos = [(groups + extra, source) for groups, source in her2]
     elif has_et:
         if ctx["menopausal"] not in ("premenopausal", "postmenopausal"):
