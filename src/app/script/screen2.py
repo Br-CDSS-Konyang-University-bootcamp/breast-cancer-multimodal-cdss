@@ -71,6 +71,20 @@ def ranked(options: list[dict]) -> list[dict]:
     return [{**options[i], "index": i} for i in order]
 
 
+def post_neo_rows(patient_state: dict | None, reimb: list[dict]) -> list[dict]:
+    """선행요법으로 trastuzumab을 받은 환자면 HER2 양성 선행화학요법 급여 행 (검색 결과에 없는 것만).
+    수술 후 trastuzumab ± pertuzumab은 받은 선행 요법 행으로 급여된다 (9장 1. 가., B 후처리 _post_neo_her2).
+    C 검색은 수술 후 단계 환자에게 선행 행을 주지 않아 화면 2가 붙인다 (2026-11-30, VC-0120)."""
+    from src.rag.chunk_store import load_reimbursement_chunks
+    history = ((patient_state or {}).get("fields") or {}).get("treatment_history") or []
+    if not any(t.get("setting") == "neoadjuvant" and "trastuzumab" in {d.lower() for d in t.get("drugs") or []}
+               for t in history):
+        return []
+    have = {ch["chunk_id"] for ch in reimb}
+    return [ch for ch in load_reimbursement_chunks() if ch["chunk_id"] not in have
+            and (ch.get("reimbursement") or {}).get("stage") == "neoadjuvant" and "trastuzumab" in (ch.get("drugs") or [])]
+
+
 def chunk_card(ch: dict) -> dict:
     """인용 청크를 화면에 보일 만큼만 (출처, 판, 쪽, 소단원, 본문 앞부분). 원문 파일은 이 PC에만 있다."""
     return {"chunk_id": ch.get("chunk_id"), "doc_type": ch.get("doc_type"), "source": ch.get("source"),
@@ -123,6 +137,7 @@ class Recommender:
             from src.recommend.pipeline import recommend
 
             guideline, reimb = retrieve_for_recommend(confirmed_state)
+            reimb = reimb + post_neo_rows(patient_state, reimb)
             job.update(stage="추천 생성", chunks=len(guideline) + len(reimb))
             try:
                 config = load_config("recommend")
