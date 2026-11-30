@@ -365,7 +365,8 @@ def test_broad_et_by_menopause_and_risk():
     cands, _ = _broad("ET", rows, menopausal="postmenopausal")
     assert {c["drugs"][0] for c in cands} == {"anastrozole", "letrozole", "exemestane", "tamoxifen"}
     assert _broad("ET", rows, menopausal=None) == (None, None)                                # 폐경 미상은 펼치지 않음
-    assert _broad("ET", rows, disease="metastatic") == (None, None)                           # 전이성은 이번 범위 밖
+    assert _broad("ET", rows, disease=None) == (None, None)                                   # 병기 범주 미상은 펼치지 않음
+    # 전이성은 전이성 행으로 펼친다 (2026-11-26, 아래 test_metastatic_*)
 
 
 def test_broad_cht_followed_by_et_by_phase_and_history():
@@ -396,3 +397,125 @@ def test_narrow_or_parts_are_separate_regimens():
     assert ("tamoxifen",) in drugs and ("goserelin", "tamoxifen") in drugs and ("leuprolide", "tamoxifen") in drugs
     assert ("anastrozole", "goserelin") in drugs and ("anastrozole", "leuprolide") in drugs   # LHRH 약 하나씩 (2026-11-26)
     assert all(len(set(d) & {"tamoxifen", "anastrozole", "letrozole", "exemestane"}) == 1 for d in drugs)
+
+
+def test_one_lhrh_candidate_matches_row_listing_both_lhrh():
+    """2026-11-26: LHRH 약을 조합마다 하나씩 넣은 OFS+AI 후보도 goserelin·leuprolide를 함께 적은 급여 행에 정확히 맞는다.
+    (#169 뒤 조기 보조 r04~r06을 잃고 '맞는 급여 행 없음'이 되던 문제) 행에 없는 약까지 맞다고 하지는 않는다."""
+    from src.recommend.postprocess import _drugs_match
+    adj = _row("adj-ofs-ana", ["goserelin", "leuprolide", "anastrozole", "abemaciclib"])
+    adj["reimbursement"]["stage"] = "adjuvant"
+    adj["reimbursement"]["combination"] = {"added_drug": ["abemaciclib"],
+                                           "base_regimen": ["goserelin", "leuprolide", "anastrozole"]}
+    cands, _ = _broad("ET", [adj])
+    hit = {tuple(c["drugs"]): c["reimbursement_citations"] for c in cands}
+    assert hit[("goserelin", "anastrozole")] == ["adj-ofs-ana"] and hit[("leuprolide", "anastrozole")] == ["adj-ofs-ana"]
+    plain = _row("pal-ofs-ana", ["goserelin", "leuprolide", "anastrozole"])
+    assert _drugs_match({"drugs": ["leuprolide", "anastrozole"]}, plain, exact=True)
+    assert not _drugs_match({"drugs": ["anastrozole"]}, plain, exact=True)
+    assert not _drugs_match({"drugs": ["goserelin", "letrozole"]}, plain, exact=True)
+
+
+# 2026-11-26 전이성 넓은 계열(ET·ChT) 펼치기 (사전의 disease=metastatic 행, ESMO MBC 2026)
+MET = {"disease": "metastatic", "phase": None, "high_risk": None, "menopausal": "postmenopausal"}
+
+
+def test_metastatic_et_alone_by_menopause_and_subtype():
+    """ET 단독: 폐경 후 HR+/HER2-는 AI·fulvestrant, 폐경 전은 모두 OFS와 함께, HR+/HER2+는 AI만 (ESMO MBC e03e88·c0c05b·2cded5)."""
+    cands, _ = _broad("ET alone", [], **MET)
+    assert {tuple(c["drugs"]) for c in cands} == {("anastrozole",), ("letrozole",), ("exemestane",), ("fulvestrant",)}
+    cands, _ = _broad("ET alone", [], **{**MET, "menopausal": "premenopausal"})
+    assert cands and all(len({"goserelin", "leuprolide"} & set(c["drugs"])) == 1 for c in cands)
+    assert {d for c in cands for d in c["drugs"]} - {"goserelin", "leuprolide"} == {"anastrozole", "letrozole", "exemestane",
+                                                                                      "fulvestrant"}
+    cands, _ = _broad("pertuzumab-trastuzumab-ET", [], **{**MET, "subtype": "HR+/HER2+"})
+    assert {c["drugs"][0] for c in cands} == {"anastrozole", "letrozole", "exemestane"}
+    assert all({"pertuzumab", "trastuzumab"} <= set(c["drugs"]) for c in cands)
+    assert _broad("ET alone", [], **{**MET, "menopausal": None}) == (None, None)
+
+
+def test_metastatic_cht_uses_allowed_rows_and_name_hints():
+    """전이성 항암: 허용 범주 안의 급여 행만 (HR+/HER2-는 taxane·capecitabine). 'single-agent'는 약 하나짜리 행만,
+    'Carboplatin-based'는 carboplatin이 든 항암 행만 (함께 쓰는 약은 항암이면 된다)."""
+    rows = [_row("doc", ["docetaxel"]), _row("cap", ["capecitabine"]), _row("doc-cap", ["docetaxel", "capecitabine"]),
+            _row("dox", ["doxorubicin"]), _row("ifo", ["ifosfamide"]), _row("carbo", ["carboplatin"]),
+            _row("pac-carbo", ["paclitaxel", "carboplatin"]), _row("gem-carbo", ["gemcitabine", "carboplatin"]),
+            _row("pac", ["paclitaxel"])]
+    cands, _ = _broad("Chemotherapy", rows, **MET)
+    assert {tuple(c["drugs"]) for c in cands} == {("docetaxel",), ("capecitabine",), ("docetaxel", "capecitabine"), ("paclitaxel",)}
+    cands, _ = _broad("Sequential single-agent ChT", rows, **MET)
+    assert {tuple(c["drugs"]) for c in cands} == {("docetaxel",), ("capecitabine",), ("paclitaxel",)}
+    cands, _ = _broad("Carboplatin-based ChT", rows, **{**MET, "subtype": "TNBC", "menopausal": None})
+    assert {tuple(c["drugs"]) for c in cands} == {("carboplatin",), ("paclitaxel", "carboplatin"), ("gemcitabine", "carboplatin")}
+
+
+# 2026-11-26 항HER2 계열 이름 펼치기 (사전의 HER2·HER2_ET 행)
+def test_early_her2_after_neoadjuvant_by_pcr():
+    """수술 후 결정, 선행 항암·항HER2를 받았으면 남은 항HER2만 pCR로 펼친다 (ESMO EBC her2pos-16dd9e·c58918·ae367a).
+    pCR을 모르거나, 선행 항암이 없으면(항암과 항HER2를 함께 시작) 펼치지 않는다."""
+    name = "HER2-directed therapy (with initial concurrent ChT) for 12 months"
+    base = {"subtype": "HR-/HER2+", "phase": "adjuvant", "prior_chemo": True}
+    cands, note = _broad(name, [], **base, pcr="no")
+    assert [c["drugs"] for c in cands] == [["trastuzumab emtansine"]] and "남은 항HER2" in note
+    cands, _ = _broad(name, [], **base, pcr="yes")
+    assert {tuple(c["drugs"]) for c in cands} == {("trastuzumab",), ("pertuzumab", "trastuzumab")}
+    assert _broad(name, [], **base, pcr=None) == (None, None)
+    assert _broad(name, [], **{**base, "prior_chemo": False}, pcr="yes") == (None, None)
+
+
+def test_metastatic_her2_without_cht_and_with_et():
+    """전이성: ER 음성 'HER2-targeted therapy without ChT'는 pertuzumab+trastuzumab·trastuzumab (her2-1l-f39214).
+    ER 양성 'ET + HER2-targeted therapy'는 AI마다 항HER2 4가지 (her2-1l-406dd2). 예를 든 괄호의 약은 고정 약이 아니다."""
+    cands, _ = _broad("HER2-targeted therapy without ChT", [], **{**MET, "subtype": "HR-/HER2+", "menopausal": None})
+    assert {tuple(c["drugs"]) for c in cands} == {("pertuzumab", "trastuzumab"), ("trastuzumab",)}
+    rows = [_row("tra-ana", ["trastuzumab", "anastrozole"]), _row("lap-let", ["lapatinib", "letrozole"])]
+    cands, _ = _broad("ET (e.g. an AI) + HER2-targeted therapy (e.g. trastuzumab)", rows, **{**MET, "subtype": "HR+/HER2+"})
+    drugs = {tuple(sorted(c["drugs"])) for c in cands}
+    assert len(drugs) == 12 and ("anastrozole", "trastuzumab") in drugs and ("lapatinib", "letrozole") in drugs
+    hit = {tuple(sorted(c["drugs"])): c["reimbursement_citations"] for c in cands}
+    assert hit[("anastrozole", "trastuzumab")] == ["tra-ana"] and hit[("lapatinib", "letrozole")] == ["lap-let"]
+    assert _broad("ICI + ChT", [], **{**MET, "subtype": "TNBC"}) == (None, None)   # ICI는 아직 펼치지 않음
+
+
+# 2026-11-30 VH-B0006 (선행 TNBC): 계열 이름 후보 정리
+TNBC_REC = {"patient_ref": "T", "subtype": "TNBC", "setting": {"disease": "early", "line": "neoadjuvant"},
+            "records": [], "tests_needed": []}
+ICI = {**KID1, "chunk_id": "esmo-ebc-tnbc-ici", "drugs": ["pembrolizumab"],
+       "text": "TEST: stage II-III TNBC gets neoadjuvant ChT plus pembrolizumab."}
+TIMING = {**KID1, "chunk_id": "esmo-ebc-tnbc-timing", "drugs": [], "text": "TEST: neoadjuvant treatment is preferred."}
+ICI_ROWS = [_row("neo-pem-kn522", ["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"]),
+            _row("neo-ac", ["doxorubicin", "cyclophosphamide"]), _row("neo-tc", ["docetaxel", "cyclophosphamide"])]
+
+
+def _tnbc(options):
+    return postprocess({"options": options}, TNBC_REC, [ICI, TIMING], ICI_ROWS, TODAY, phase="neoadjuvant")
+
+
+def test_class_option_citing_no_class_or_drug_becomes_note():
+    """인용 청크에 계열 이름도 약도 없으면 (치료 순서 권고) 처방 후보가 아니라 참고로 옮긴다. 지어 붙인 약도 같이 빠진다."""
+    o = opt(therapy="Neoadjuvant ChT with pembrolizumab", drugs=[], rationale=f"권고된다 [{TIMING['chunk_id']}].",
+            citations=[TIMING["chunk_id"]])
+    rec, log = _tnbc([o])
+    assert rec["options"] == []
+    assert "참고 (약 후보 아님): Neoadjuvant ChT with pembrolizumab" in rec["conflicts"]
+
+
+def test_class_option_with_named_drug_gets_only_rows_with_that_drug():
+    """'ChT plus pembrolizumab'은 pembrolizumab이 든 급여 행만 붙인다 (항암 단독 행 AC·TC는 이 후보의 기준이 아님)."""
+    o = opt(therapy="Neoadjuvant ChT plus pembrolizumab", drugs=[], rationale=f"권고된다 [{ICI['chunk_id']}].",
+            citations=[ICI["chunk_id"]], reimbursement="covered_conditions_unverified")
+    rec, _ = _tnbc([o])
+    assert rec["options"][0]["reimbursement_citations"] == ["neo-pem-kn522"]
+
+
+def test_class_option_merged_into_drug_option_with_same_advice():
+    """같은 지침 청크를 약 조합으로 쓴 후보가 있으면 계열 이름 후보는 빠지고, 그 후보의 확인 문구도 지운다."""
+    drug = opt(therapy="paclitaxel-carboplatin then AC with pembrolizumab",
+               drugs=["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"],
+               rationale=f"권고된다 [{ICI['chunk_id']}].", citations=[ICI["chunk_id"]])
+    cls = opt(therapy="Neoadjuvant ChT plus pembrolizumab", drugs=[], rationale=f"권고된다 [{ICI['chunk_id']}].",
+              citations=[ICI["chunk_id"]])
+    rec, log = _tnbc([drug, cls])
+    assert [o["therapy"] for o in rec["options"]] == [drug["therapy"]]
+    assert not any(c.startswith("Neoadjuvant ChT plus pembrolizumab: ") for c in rec["conflicts"])
+    assert any("겹침" in line for line in log)

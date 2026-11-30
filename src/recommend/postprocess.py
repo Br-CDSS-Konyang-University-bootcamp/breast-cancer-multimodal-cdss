@@ -135,6 +135,35 @@ def _name_patterns():
     return _name_patterns.cache
 
 
+def _cites_class_or_drug(therapy, chunks):
+    """계열 이름 후보(7번)의 인용 청크가 처방 권고인지: 청크에 약(drugs)이 있거나, 요법 이름의 계열 이름이 청크 본문에 있다.
+    ChT·ET·항HER2는 CLASS_TERMS의 같은 뜻 말(chemotherapy, endocrine …)도 본다."""
+    if any(c.get("drugs") for c in chunks):
+        return True
+    text = " ".join(c.get("text") or "" for c in chunks)
+    if any(rx.search(therapy or "") and rx.search(text) for rx in CLASS_TERMS.values()):
+        return True
+    low = text.lower()
+    return any(w.lower() in low for w in CLASS_NAME_RE.findall(therapy or ""))
+
+
+def _same_advice(option, main):
+    """약을 정하지 못한 계열 이름 후보가, 같은 지침 청크를 인용하고 요법 이름에 적힌 약을 모두 가진 약 조합 후보와 겹치는지.
+    겹치면 그 후보를 돌려준다 (예: "Neoadjuvant ChT plus pembrolizumab"과 "taxane-carboplatin … with pembrolizumab")."""
+    if option.get("drugs") or option.get("candidates"):
+        return None
+    fixed = _fixed_groups(option.get("therapy") or "")[0]
+    for m in main:
+        if m is option or not set(option.get("citations") or []) <= set(m.get("citations") or []):
+            continue
+        drugs = [{d.lower() for d in m.get("drugs") or []}] + \
+                [{d.lower() for d in c.get("drugs") or []} for c in m.get("candidates") or []]
+        drugs = [d for d in drugs if d]
+        if drugs and all(any(d & set(g) for d in drugs) for g in fixed):
+            return m
+    return None
+
+
 def _groups(option):
     """후보 약 묶음 목록. 계열 이름을 펼친 후보는 _groups, 아니면 약마다 하나씩."""
     return option.get("_groups") or [[d.lower()] for d in option.get("drugs") or []]
@@ -227,7 +256,16 @@ def _base_match(option, chunk):
         return False
     groups = _groups(option)
     union = {d for g in groups for d in g}
+    base = _one_lhrh(base, union)
     return bool(groups) and all(base & set(g) for g in groups) and base <= union
+
+
+def _one_lhrh(have, union):
+    """급여 행에 LHRH 작용제가 여럿 적혀 있으면 '그중 하나'다 (D 행 goserelin·leuprolide, D 요청 2026-11-04).
+    후보의 LHRH 약이 행에 있으면 행의 다른 LHRH 약은 빼고 비교한다. 후보에 LHRH 약을 하나씩 넣으면서(2026-11-26)
+    goserelin + anastrozole이 goserelin·leuprolide·anastrozole 행과 '약이 정확히 같다'가 되지 않던 문제 (조기 r04~r06)"""
+    picked = have & union & LHRH_DRUGS
+    return have - (LHRH_DRUGS - picked) if picked else have
 
 
 def _has_condition_field(chunk, field):
@@ -257,7 +295,7 @@ def _drugs_match(option, chunk, exact=False):
     is_combo = (chunk.get("reimbursement") or {}).get("stage") == "combination"
     if is_combo and not set(_added_drugs(chunk)[0]) <= union:
         return False
-    return have <= union if exact else True
+    return _one_lhrh(have, union) <= union if exact else True
 
 
 # 좁은 계열 펼치기 (2026-11-17): 요법 이름의 좁은 계열(AI, CDK4/6 inhibitor, taxane, anthracycline, SERD)을
@@ -426,11 +464,21 @@ def _apply_candidates(option, candidates):
 
 # 넓은 계열 펼치기 (2026-11-18): 조기 유방암의 ET·ChT 계열 이름 후보를 B 사전 dictionaries/class_candidates.csv로
 # 펼친다. ET는 폐경 상태·고위험으로 고른 요법(ESMO EBC 폐경별 권고 청크), ChT는 이번 결정 단계의 급여 행 중 약이 모두
-# 허용 범주(ESMO EBC 본문)인 요법. "ChT followed by ET"는 선행 항암을 이미 받은 보조 결정이면 ET, 그 밖은 ChT를 펼친다
+# 허용 범주(ESMO EBC 본문)인 요법. "ChT followed by ET"는 선행 항암을 이미 받은 보조 결정이면 ET, 그 밖은 ChT를 펼친다.
+# 전이성도 같은 방법으로 펼친다 (2026-11-26, 사전의 disease=metastatic 행, ESMO MBC 2026 청크)
 CLASS_CANDIDATES_CSV = Path(__file__).resolve().parent / "dictionaries" / "class_candidates.csv"
 ET_RE = re.compile(r"\bET\b|[Ee]ndocrine|내분비|호르몬")
 CHT_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|항암|화학요법")
-OTHER_CLASS_RE = re.compile(r"[Aa]nti-HER2|HER2-(?:directed|targeted)|\bICI\b|PARP")
+OTHER_CLASS_RE = re.compile(r"\bICI\b|PARP")
+# 항HER2 계열 이름 (2026-11-26): 사전의 HER2 행(항HER2만), HER2_ET 행(ET와 함께 쓰는 항HER2)으로 펼친다
+HER2_RE = re.compile(r"[Aa]nti-HER2|HER2-(?:directed|targeted)|항HER2")
+WITHOUT_CHT_RE = re.compile(r"without\s+(?:ChT|chemotherapy)|(?:항암|화학요법)\s*없이", re.IGNORECASE)
+# "(e.g. an AI)", "(capecitabine, taxane 등)"처럼 예를 든 괄호의 약은 고정 약으로 넣지 않는다
+EXAMPLE_PAREN_RE = re.compile(r"\([^()]*(?:\be\.g\.|예:|\s등)[^()]*\)")
+# 항암 이름의 단서 (2026-11-26): 단독 항암은 약 하나짜리 급여 행만 ("Sequential single-agent ChT", ESMO MBC luminal 219e18).
+# "<약>-based"는 그 약이 든 항암 행만, 함께 쓰는 약은 항암이면 된다 ("Carboplatin-based ChT", ESMO MBC TNBC 015580·aa0873)
+SINGLE_AGENT_RE = re.compile(r"single[- ]agent|monotherapy|단독|단일")
+BASED_RE = re.compile(r"([A-Za-z]+)[\s-]*based\b", re.IGNORECASE)
 
 
 def _class_rows():
@@ -460,30 +508,50 @@ def _allowed_drugs(tokens):
 
 
 def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
-    """ET·ChT 계열 이름 후보를 펼쳐 조합마다 급여를 판정한다. 펼칠 수 없으면 (None, 메모). ctx: disease, subtype,
-    menopausal, high_risk(ESMO yes/no/None), phase, prior_chemo(bool)."""
+    """ET·ChT·항HER2 계열 이름 후보를 펼쳐 조합마다 급여를 판정한다. 펼칠 수 없으면 (None, 메모). ctx: disease, subtype,
+    menopausal, high_risk(ESMO yes/no/None), phase, prior_chemo(bool), pcr(yes/no/None)."""
     therapy = option.get("therapy") or ""
-    if option.get("drugs") or ctx["disease"] in (None, "metastatic") or OTHER_CLASS_RE.search(therapy):
+    if option.get("drugs") or ctx["disease"] is None or OTHER_CLASS_RE.search(therapy):
         return None, None
-    has_et, has_cht = bool(ET_RE.search(therapy)), bool(CHT_RE.search(therapy))
-    if not (has_et or has_cht):
+    disease = "metastatic" if ctx["disease"] == "metastatic" else "early"
+    text = WITHOUT_CHT_RE.sub(" ", therapy)   # "HER2-targeted therapy without ChT"의 ChT는 항암을 쓰라는 말이 아니다
+    has_et, has_cht, has_her2 = bool(ET_RE.search(text)), bool(CHT_RE.search(text)), bool(HER2_RE.search(text))
+    if not (has_et or has_cht or has_her2):
         return None, None
     note = None
-    if has_et and has_cht:   # "ChT followed by ET"
+    if has_her2 and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
+        if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
+            has_cht, note = False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
+        else:
+            return None, None   # 항암과 항HER2를 함께 시작하는 요법은 이번 범위 밖
+    elif has_et and has_cht:   # "ChT followed by ET"
         if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
             has_cht, note = False, "선행 항암을 이미 받아 내분비요법을 펼침"
         else:
             has_et, note = False, "항암을 먼저 펼침 (내분비요법은 항암·수술 뒤 다음 단계)"
-    rows = [r for r in _class_rows() if r["class"] == ("ET" if has_et else "ChT") and r["disease"] == "early"
+    rows = [r for r in _class_rows() if r["class"] == ("ET" if has_et else "ChT") and r["disease"] == disease
             and ctx["subtype"] in r["subtypes"].split(";")]
+    # 항HER2 자리: ET와 함께면 HER2_ET 행, 아니면 HER2 행. 조기 행은 선행요법 반응(pCR)이 맞는 것만 (사전의 pcr 칸)
+    her2 = []
+    if has_her2:
+        her2 = [([list(g) for g in pick], r["source"]) for r in _class_rows()
+                if r["class"] == ("HER2_ET" if has_et else "HER2") and r["disease"] == disease
+                and ctx["subtype"] in r["subtypes"].split(";") and (not r.get("pcr") or r["pcr"] == ctx.get("pcr"))
+                for pick in itertools.product(*[_member_choices(t) for t in r["members"].split("+")])]
+        if not her2:
+            return None, None
     # 요법 이름에 함께 적힌 약 (예: "olaparib + ET", "ET + LHRH agonist"). 내분비 약은 사전 규칙이 고르므로 빼고,
-    # LHRH가 적혀 있으면 OFS가 든 요법만 쓴다. 그 밖의 약(olaparib, abemaciclib 등)은 조합마다 더한다 (2026-11-18 VC-0107·0119)
-    fixed, _ = _fixed_groups(CHT_RE.sub(" ", ET_RE.sub(" ", therapy)))
+    # LHRH가 적혀 있으면 OFS가 든 요법만 쓴다. 그 밖의 약(olaparib, abemaciclib 등)은 조합마다 더한다 (2026-11-18 VC-0107·0119).
+    # 예를 든 괄호의 약과, 항HER2 자리를 사전이 고를 때의 항HER2 약은 더하지 않는다
+    fixed, _ = _fixed_groups(EXAMPLE_PAREN_RE.sub(" ", HER2_RE.sub(" ", CHT_RE.sub(" ", ET_RE.sub(" ", text)))))
     is_endo = lambda g: all("hormone therapy" in _drug_classes().get(d, set()) for d in g)   # noqa: E731
+    is_her2 = lambda g: all("her2-targeted therapy" in _drug_classes().get(d, set()) for d in g)   # noqa: E731
     want_lhrh = any(set(g) == {"goserelin", "leuprolide"} for g in fixed)
-    extra = [g for g in fixed if not is_endo(g)]
+    extra = [g for g in fixed if not is_endo(g) and not (has_her2 and is_her2(g))]
     combos = []
-    if has_et:
+    if has_her2 and not has_et:
+        combos = [(groups + extra, source) for groups, source in her2]
+    elif has_et:
         if ctx["menopausal"] not in ("premenopausal", "postmenopausal"):
             return None, None   # 폐경 상태를 모르면 펼치지 않는다 (확정값에서 필수)
         for r in rows:
@@ -494,16 +562,24 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
             for pick in itertools.product(*[_member_choices(t) for t in r["members"].split("+")]):
                 groups = [list(g) for g in pick] + extra
                 combos.append((groups, r["source"]))
+        if her2:   # "ET + HER2-targeted therapy": ET 요법마다 항HER2 요법을 곱한다 (ESMO MBC her2-1l-406dd2)
+            combos = [(groups + h, f"{source}; {h_source}") for groups, source in combos for h, h_source in her2]
     else:
         if extra and any(not all("chemotherapy" in _drug_classes().get(d, set()) for d in g) for g in extra):
             return None, None   # 항암에 표적·면역 약이 함께 적힌 후보는 이번 범위 밖 (급여 행이 병용 행이라 따로 봐야 함)
         allowed = _allowed_drugs([t for r in rows for t in r["members"].split(";")])
         if not allowed:
             return None, None
+        single = bool(SINGLE_AGENT_RE.search(therapy))
+        based = {g for m in BASED_RE.finditer(therapy) for rx, g in _name_patterns()
+                 if rx.fullmatch(m.group(1).lower())}
+        if based:   # "<약>-based": 그 약이 든 항암 행. 함께 쓰는 약은 항암이면 된다
+            allowed = allowed | based | {d for d, cls in _drug_classes().items() if "chemotherapy" in cls}
         source = "; ".join(dict.fromkeys(r["source"] for r in rows))
         for c in reimb_by_id.values():
             drugs = [d.lower() for d in c.get("drugs") or []]
             if (drugs and _valid_reimb(c, today) and c.get("source") != "HIRA-offlabel" and set(drugs) <= allowed
+                    and based <= set(drugs) and (not single or len(set(drugs)) == 1)
                     and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
                 combos.append(([[d] for d in dict.fromkeys(drugs)], source))
     if not combos or _row_count([[d for g in groups for d in g] for groups, _ in combos]) > MAX_CANDIDATES:
@@ -574,10 +650,23 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
         therapy = option.get("therapy") or ""
         named = [k for k, rx in CLASS_TERMS.items() if rx.search(therapy)]
         cited_ids = {c["chunk_id"] for c in valid}
+        # 요법 이름에 계열 밖 약이 함께 적혀 있으면 (예: "ChT plus pembrolizumab") 그 약이 든 행만 붙인다. 계열 약만 든 행
+        # (항암 단독 AC·TC …)은 이 후보의 급여 기준이 아니다 (2026-11-30 VH-B0006)
+        fixed = _fixed_groups(therapy)[0]
+        fixed_drugs = {d for g in fixed for d in g}
+
+        def fits(c):
+            drugs = {d.lower() for d in c["drugs"]}
+            if not all(drugs & set(g) for g in fixed):
+                return False
+            rest = drugs - fixed_drugs
+            return any(all(k in _drug_classes().get(d, set()) for d in rest) for k in named)
+        if fixed:
+            valid = [c for c in valid if fits(c)] if any(fits(c) for c in valid) else valid
+            option["reimbursement_citations"] = [c["chunk_id"] for c in valid]
         class_rows = [c for c in reimb_by_id.values()
                       if c["chunk_id"] not in cited_ids and _valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
-                      and c.get("drugs") and any(all(k in _drug_classes().get(d.lower(), set()) for d in c["drugs"])
-                                                 for k in named)]
+                      and c.get("drugs") and fits(c)]
         if class_rows:
             valid = valid + class_rows
             option["reimbursement_citations"] = [c["chunk_id"] for c in valid]
@@ -799,12 +888,12 @@ def _early_bma_supportive(guideline_chunks, done):
 
 def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursement_chunks, today=None,
                 conditions_checker=None, phase=None, bone_metastasis=False, high_risk_early=None, menopausal=None,
-                ofs=False):
+                ofs=False, pcr=None):
     """추천 결과를 고쳐서 돌려준다. (고친 결과, 로그 목록). 받은 값은 바꾸지 않는다.
     conditions_checker(option, 급여 청크 목록) -> {status, reason}: 급여 조건 판정 (conditions_eval.make_conditions_checker).
     phase(neoadjuvant / adjuvant / None)·bone_metastasis(bool)는 8번 보조 약물 규칙에, phase·high_risk_early
     (confirmed_state의 {hira, esmo})는 조기 결정 단계 규칙에, menopausal·ofs(난소 기능 억제를 받는 중)는 수술 후
-    bisphosphonate 보조 칸 채우기에 쓴다."""
+    bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다."""
     today = today or date.today()
     rec = {**recommendation, "options": [dict(o) for o in recommendation.get("options") or []],
            "supportive_options": [dict(o) for o in recommendation.get("supportive_options") or []],
@@ -821,7 +910,8 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     risk = (high_risk_early or {}).get("esmo") if isinstance(high_risk_early, dict) else None
     class_ctx = {"disease": setting.get("disease"), "subtype": biomarker_record.get("subtype"), "menopausal": menopausal,
                  "high_risk": risk if risk in ("yes", "no") else None, "phase": phase,
-                 "prior_chemo": "Chemotherapy" in (setting.get("prior_drug_classes") or [])}
+                 "prior_chemo": "Chemotherapy" in (setting.get("prior_drug_classes") or []),
+                 "pcr": pcr if pcr in ("yes", "no") else None}
     reimb_by_id = {c["chunk_id"]: c for c in reimbursement_chunks or []}
     records = {r["marker"]: r["status"] for r in biomarker_record.get("records") or []}
     disease = (biomarker_record.get("setting") or {}).get("disease")
@@ -885,6 +975,12 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         filled, unresolved = _fill_drugs_evidence(o, [guide_by_id[i] for i in cites])
         if filled:
             log.append(f"{name}: 빈 칸을 인용한 지침 청크에서 채움 ({', '.join(filled)})")
+        if unresolved and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+            # 계열 이름 후보인데 인용한 지침 청크에 그 계열 이름도 약도 없으면 처방 권고가 아니다 (예: "neoadjuvant treatment
+            # is preferred" 청크로 만든 "Neoadjuvant ChT with pembrolizumab", 2026-11-30 VH-B0006). 참고로 옮긴다
+            rec["conflicts"].append(f"참고 (약 후보 아님): {name}")
+            log.append(f"후보 삭제: {name} (인용한 지침 청크에 계열 이름도 약도 없어 참고로 옮김)")
+            return False
         if unresolved:
             rec["conflicts"].append(f"{name}: {unresolved}")
             log.append(f"{name}: {unresolved}")
@@ -1001,6 +1097,17 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             else:
                 kept_main.append(o)
         main = kept_main
+    # 계열 이름 후보가 같은 지침 권고를 약 조합으로 쓴 후보와 겹치면 뺀다 (2026-11-30 VH-B0006: "Neoadjuvant ChT plus
+    # pembrolizumab"과 "taxane-carboplatin followed by AC/EC with pembrolizumab"이 같은 청크를 인용)
+    kept = []
+    for o in main:
+        twin = _same_advice(o, main)   # 약 조합 후보만 twin이 되므로 twin 자신은 빠지지 않는다
+        if twin is not None:
+            log.append(f"후보 삭제: {o.get('therapy')} (같은 지침 권고를 약으로 쓴 후보 '{twin.get('therapy')}'와 겹침)")
+            rec["conflicts"] = [c for c in rec["conflicts"] if not c.startswith(f"{o.get('therapy')}: ")]
+        else:
+            kept.append(o)
+    main = kept
     # 같은 요법(약이 같거나, 약이 없으면 이름이 같은 후보)은 하나로 합치고 근거는 모은다 (A 공유 2026-11-05 B-4)
     merged = []
     for o in main:
