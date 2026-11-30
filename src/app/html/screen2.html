@@ -204,13 +204,22 @@ async function init() {
   if (D.rec.stage === "none") start(false); else onStatus(D.rec);
 }
 
-// 왼쪽: 확정한 상태
+// 왼쪽: 확정한 상태. 수용체·Ki-67은 검체·검사일 없이 점수만 (Allred 8 (5+3), IHC 0, 5%)
+const pct = (d) => d.percent !== undefined && d.percent !== null ? `${d.percent}%`
+  : Array.isArray(d.range) ? `${d.range[0]}-${d.range[1]}%` : "";
+const allred = (d) => d.allred && d.allred.total !== undefined
+  ? `Allred ${d.allred.total}${d.allred.ps !== undefined && d.allred.is !== undefined ? ` (${d.allred.ps}+${d.allred.is})` : ""}` : pct(d);
+const SCORE_ONLY = { "markers.ER": allred, "markers.PR": allred,
+  "markers.HER2": (d) => (d.ihc_score !== undefined && d.ihc_score !== null ? `IHC ${d.ihc_score}` : ""),
+  "markers.Ki-67": pct };
 function renderState() {
   const it = D.confirmed.items, mk = it.markers || {};
   const val = (k) => {
     const x = k.startsWith("markers.") ? mk[k.slice(8)] : it[k];
     if (!x) return null;
-    const detail = x.detail && Object.keys(x.detail).length ? ` <small>${esc(Object.entries(x.detail).map(([a, b]) => `${a} ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · "))}</small>` : "";
+    const score = SCORE_ONLY[k] ? SCORE_ONLY[k](x.detail || {}) : null;   // ER·PR·HER2·Ki-67은 점수만
+    const detail = score !== null ? (score ? ` <small>${esc(score)}</small>` : "")
+      : x.detail && Object.keys(x.detail).length ? ` <small>${esc(Object.entries(x.detail).map(([a, b]) => `${a} ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · "))}</small>` : "";
     return `${esc(vl(k, x.confirmed))}${x.status === "changed" ? '<span class="tag chg">의사 변경</span>' : ""}${detail}`;
   };
   const kv = (k) => { const v = val(k); return v === null ? "" : `<div class="kv"><span class="k">${esc(label(k))}</span><span class="v">${v}</span></div>`; };
