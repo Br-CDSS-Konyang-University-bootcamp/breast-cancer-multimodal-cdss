@@ -376,12 +376,17 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     for m in ("ER", "PR", "HER2", "Ki-67", "PD-L1"):
         r = recs.get(m)
         if r:
-            out[f"markers.{m}"] = f"{r.get('reason', '')} ({r.get('rule_id', '')})"
+            out[f"markers.{m}"] = r.get("reason", "")
+    ev = (recs.get("Ki-67") or {}).get("evidence") or {}
+    rg = ev.get("range")
+    ki = (f"{ev['percent']:g}%" if ev.get("percent") is not None else
+          f"{rg[0]:g}-{rg[1]:g}%" if isinstance(rg, (list, tuple)) and len(rg) == 2 else "미측정")
+    out["molecular_subtype"] = f"Ki-67 {ki} (> 20% luminal B)"
     gb = (items.get("markers") or {}).get("gBRCA")
     if gb:
         out["markers.gBRCA"] = f"BRCA1·2 합침: {gb.get('note') or ''}"
     st = {m: (recs.get(m) or {}).get("status") for m in ("ER", "PR", "HER2")}
-    out["subtype"] = f"ER {vlabel('', st['ER'])} · PR {vlabel('', st['PR'])} · HER2 {vlabel('', st['HER2'])} → 4종 (B, PROJECT.md §5)"
+    out["subtype"] = f"ER {vlabel('', st['ER'])} · PR {vlabel('', st['PR'])} · HER2 {vlabel('', st['HER2'])}"
     ext = stage.get("disease_extent") or {}
     out["setting.disease"] = setting.get("reason", "") + (f" · 병기 원문 {ext['raw']}" if _raw(ext) else "")
     phase = c.items_get(items, "setting.phase") or {}
@@ -415,7 +420,17 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
         why = setting.get("reason", "").split(" / ")
         out["setting.line_endocrine"] = next((w for w in why if "내분비" in w), "")
         out["setting.line_chemo"] = next((w for w in why if "항암" in w), "")
-    return out
+    return {k: no_keys(v) for k, v in out.items()}
+
+
+RULE_KEY = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"                  # 규칙 ID (BM2-ER-ALLRED-TOTAL, DEEM-SG-1Y)
+
+
+def no_keys(text: str) -> str:
+    """AI 설명에서 규칙 ID·내부 문서 위치를 뺀다 (화면에는 판정 이유만)."""
+    text = re.sub(rf"\s*\((?:{RULE_KEY}|E\d\d)(?:,\s*{RULE_KEY})*\)", "", text)     # (BM2-…), ESMO(E08)
+    text = re.sub(rf":\s*{RULE_KEY}(?:,\s*{RULE_KEY})*", "", text)                  # 규칙 충족: DEEM-…, DEEM-…
+    return re.sub(r",?\s*전달 문서 [\w.]+절", "", text)
 
 
 def summary(key: str, v) -> str | None:
@@ -436,14 +451,11 @@ def summary(key: str, v) -> str | None:
 
 
 def warnings(patient_state: dict, br: dict) -> list[dict]:
-    """경고 띠 (설계 §9.2): 값 충돌, 결과 대기·예정 검사, 검사 권고."""
+    """경고 띠 (설계 §9.2): 값 충돌, 검사 권고. 시행하지 않은 검사(not_done)는 띠에 올리지 않는다 (칸에 미시행으로 보임)."""
     out = []
     for cf in patient_state.get("conflicts") or []:
         vals = ", ".join(str(x.get("raw")) for x in cf.get("candidates") or [])
         out.append({"kind": "값 충돌", "text": f"{PS_LABELS.get(cf['field'], cf['field'])}: {vals}. 확인 필요"})
-    for path, cell in _cells(patient_state.get("fields") or {}):
-        if cell.get("status") == "not_done" and cell.get("raw"):
-            out.append({"kind": "결과 대기", "text": f"{PS_LABELS.get(path, path)} {cell['raw']}"})
     for t in br.get("tests_needed") or []:
         out.append({"kind": "검사 권고", "text": f"{t['test']}: {t['reason']}"})
     return out
