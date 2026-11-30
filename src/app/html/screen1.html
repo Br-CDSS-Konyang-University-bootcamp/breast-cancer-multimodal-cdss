@@ -59,7 +59,7 @@ header h1 { font-size: 15px; margin: 0; }
 .val .raw { font-family: var(--mono); font-size: 12.5px; word-break: break-word; }
 .val .meta { color: var(--muted); font-size: 11px; margin-left: 6px; font-family: system-ui, sans-serif; }
 .src { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; background: var(--soft); border-radius: 6px;
-  padding: 8px; margin-top: 6px; max-height: 320px; overflow: auto; }
+  padding: 8px; margin-top: 6px; max-height: 320px; overflow: auto; cursor: pointer; }
 .src mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .footnote { color: var(--muted); font-size: 12px; padding: 6px 12px; }
 
@@ -263,15 +263,22 @@ function renderDocs(focus) {
     const vals = d.values.length ? d.values.map((v, j) => {
       const meta = [SPECIMEN[v.specimen] || v.specimen || "", v.note || "", v.observed_date || ""].filter(Boolean).join(" · ");
       return `<div class="val" data-doc="${i}" data-val="${j}"><span class="k">${esc(v.label)}</span>` +
-        `<span class="raw">${esc(v.raw)}${v.status === "not_done" ? " (미시행)" : ""}${meta ? `<span class="meta">${esc(meta)}</span>` : ""}</span></div>`;
+        // 미시행은 원문 구절이 길어도 (예: 유전자 7개를 한 줄에 쓴 "… 유전자 검사: 시행하지 않음") 짧게. 원문은 눌러서 본다
+        `<span class="raw">${v.status === "not_done" ? "시행하지 않음" : esc(v.raw)}${meta ? `<span class="meta">${esc(meta)}</span>` : ""}</span></div>`;
     }).join("") : `<div class="footnote" style="padding:0 4px">이 문서에서 읽은 값 없음</div>`;
     const open = focus && focus.doc === i;
     return `<div class="doc"><h3>[${esc(d.type_label)}] ${esc(d.doc_date || "날짜 없음")} <span>${esc(d.doc_id)}</span>
       <button class="link" data-toggle="${i}">${open ? "원문 닫기" : "원문 보기"}</button></h3>${vals}
-      ${open ? `<div class="src" id="src${i}">${srcHtml(d, focus.val)}</div>` : ""}</div>`;
+      ${open ? `<div class="src" id="src${i}" title="누르면 닫기">${srcHtml(d, focus.val)}</div>` : ""}</div>`;
   }).join("") + missing.join("");
-  document.querySelectorAll("#docs .val").forEach((el) => el.onclick = () =>
-    renderDocs({ doc: +el.dataset.doc, val: DOCS[+el.dataset.doc].values[+el.dataset.val] }));
+  // 같은 값을 다시 누르거나 펼친 원문을 누르면 닫는다
+  document.querySelectorAll("#docs .val").forEach((el) => el.onclick = () => {
+    const val = DOCS[+el.dataset.doc].values[+el.dataset.val];
+    renderDocs(focus && focus.doc === +el.dataset.doc && focus.val === val ? null : { doc: +el.dataset.doc, val });
+  });
+  document.querySelectorAll("#docs .src").forEach((el) => el.onclick = () => {
+    if (!window.getSelection().toString()) renderDocs(null);     // 글을 끌어 고를 때는 닫지 않는다
+  });
   document.querySelectorAll("#docs [data-toggle]").forEach((el) => el.onclick = () => {
     const i = +el.dataset.toggle;
     renderDocs(focus && focus.doc === i ? null : { doc: i, val: null });
@@ -327,7 +334,7 @@ function controlHtml(key, v) {
 }
 
 function aiLine(key, it) {
-  const why = S.reasons[key] || it.note || "";
+  const why = key in S.reasons ? S.reasons[key] : (it.note || "");   // 서버가 비워 둔 설명은 note로 채우지 않는다
   return (isEmpty(it.system) || it.system === "unknown")
     ? `AI: <b>값 없음</b>${why ? ` · ${esc(why)}` : ""}`
     : `AI: <b>${esc(vl(key, it.system))}</b>${why ? ` · ${esc(why)}` : ""}`;
