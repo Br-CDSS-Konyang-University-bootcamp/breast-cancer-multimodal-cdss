@@ -572,8 +572,8 @@ def test_regimens_decide_exact_match():
 
 
 def test_copay_by_drug_from_matched_regimen():
-    """급여로 판정된 후보에 맞은 인정 요법의 약별 본인부담을 단다. 40장 병용 행에서 D가 추가 약제의 급여를 읽지 못했으면
-    '급여'가 아니라 '확인 필요'. 맞는 행이 없거나 조건 불충족이면 달지 않는다."""
+    """급여로 판정된 후보에 맞은 인정 요법의 약별 본인부담을 단다. 40장 병용 행의 추가 약제는 '(비급여)' 표시가 없으면
+    '급여'가 아니라 100/100 (40장 첫머리 규칙). 맞는 행이 없거나 조건 불충족이면 달지 않는다."""
     from src.recommend.postprocess import _classify
     adj = _row("ofs-ana", ["goserelin", "leuprolide", "anastrozole", "abemaciclib"])
     adj["reimbursement"]["regimens"] = [_reg(["goserelin", "anastrozole"], ["abemaciclib"],
@@ -593,6 +593,20 @@ def test_copay_by_drug_from_matched_regimen():
     assert o["reimbursement_citations"] == ["ofs-ana"]
     assert o["copay_by_drug"] == {"goserelin": "급여", "anastrozole": "급여", "abemaciclib": "100/100"}
     o = run(["paclitaxel", "carboplatin", "pembrolizumab", "doxorubicin", "cyclophosphamide"])
-    assert o["copay_by_drug"]["pembrolizumab"] == "확인 필요" and o["copay_by_drug"]["paclitaxel"] == "급여"
+    assert o["copay_by_drug"]["pembrolizumab"] == "100/100" and o["copay_by_drug"]["paclitaxel"] == "급여"
     assert "copay_by_drug" not in run(["letrozole"])                                             # 맞는 행 없음
     assert "copay_by_drug" not in run(["goserelin", "anastrozole"], lambda o, rows: {"status": "not_met", "reason": "x"})
+
+
+def test_copay_by_drug_prefers_non_combination_row():
+    """40장 행(ribociclib 추가, 100/100)과 다른 장 급여 행(ribociclib + letrozole 급여)이 함께 맞으면 다른 장 행의 값."""
+    from src.recommend.postprocess import _copay_by_drug
+    combo = _row("combo-ribo", ["ribociclib", "letrozole"])
+    combo["reimbursement"].update(stage="combination", combination={"added_drug": ["ribociclib"], "added_drug_coverage": None,
+                                                                     "base_regimen": ["letrozole"]})
+    combo["reimbursement"]["regimens"] = [_reg(["ribociclib", "letrozole"], copay={"ribociclib": "급여", "letrozole": "급여"})]
+    endo = _row("pal-ribo", ["ribociclib", "letrozole"])
+    endo["reimbursement"]["regimens"] = [_reg(["ribociclib", "letrozole"], copay={"ribociclib": "급여", "letrozole": "급여"})]
+    o = {"drugs": ["ribociclib", "letrozole"]}
+    assert _copay_by_drug(o, [combo]) == {"ribociclib": "100/100", "letrozole": "급여"}
+    assert _copay_by_drug(o, [combo, endo]) == {"ribociclib": "급여", "letrozole": "급여"}

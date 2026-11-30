@@ -284,17 +284,19 @@ def _regimen_for(option, chunk):
 
 def _copay_by_drug(option, rows):
     """후보 약마다 본인부담 (맞은 급여 행의 인정 요법 copay_by_drug, D #175). 인정 요법이 맞는 행이 없으면 None.
-    40장 병용 행의 추가 약제는 D가 급여를 읽지 못했으면(added_drug_coverage 없음) '급여'가 아니라 '확인 필요'로 둔다
-    (D 청크는 값이 없는 약을 '급여'로 채운다, #175 리뷰 1번)."""
-    for c in rows:
+    40장(기타 항암제 병용요법) 첫머리 규칙: 조건을 만족하면 기존 요법 약은 기존 본인부담률이고, 더한 약은 '약값 전액
+    본인부담(100/100)' 또는 '비급여'로 따로 적는다. 표에 '(비급여)' 표시가 없는 추가 약(added_drug_coverage 없음)은
+    100/100으로 둔다 (D 청크는 이 약을 '급여'로 채운다, #175 리뷰 1번, 2026-11-30 확인).
+    40장 행과 다른 장의 급여 행이 함께 맞으면 다른 장 행을 먼저 쓴다 (예: ribociclib + letrozole 전이성 1차는 내분비 행에서 급여)."""
+    for c in sorted(rows, key=lambda c: (c.get("reimbursement") or {}).get("stage") == "combination"):
         r, drugs = _regimen_for(option, c)
         if not r:
             continue
         cbd = r.get("copay_by_drug") or {}
         added, coverage = _added_drugs(c)
-        unknown = set(added) if (c.get("reimbursement") or {}).get("stage") == "combination" and not coverage else set()
+        full = set(added) if (c.get("reimbursement") or {}).get("stage") == "combination" and not coverage else set()
         order = list(dict.fromkeys(d.lower() for d in option.get("drugs") or [])) or sorted(drugs)
-        return {d: "확인 필요" if d in unknown else cbd.get(d, "급여") for d in order if d in drugs}
+        return {d: "100/100" if d in full else cbd.get(d, "급여") for d in order if d in drugs}
     return None
 
 
