@@ -551,3 +551,48 @@ def test_no_ici_alternative_not_added_outside_its_case():
                                    ([pem], [ICI], "neoadjuvant")):
         rec, _ = postprocess({"options": options}, TNBC_REC, chunks, ICI_ROWS, TODAY, phase=phase)
         assert not any(o["therapy"].startswith("Neoadjuvant ChT (when") for o in rec["options"]), phase
+
+
+# 2026-11-30 급여 행의 인정 요법(D #175 reimbursement.regimens)으로 대조하고 약별 본인부담을 단다
+def _reg(drugs, optional=(), copay=None):
+    return {"drugs": list(drugs), "optional": list(optional), "copay_by_drug": dict(copay or {})}
+
+
+def test_regimens_decide_exact_match():
+    """인정 요법이 있으면 그 칸으로만 맞춘다: 요법의 약을 모두 쓰고, 그 밖의 약은 optional 안에 있어야 한다."""
+    from src.recommend.postprocess import _drugs_match
+    r = _row("ofs-ana", ["goserelin", "leuprolide", "anastrozole", "abemaciclib"])
+    r["reimbursement"]["regimens"] = [_reg(["goserelin", "anastrozole"], ["abemaciclib"]),
+                                      _reg(["leuprolide", "anastrozole"], ["abemaciclib"])]
+    match = lambda drugs: _drugs_match({"drugs": drugs}, r, exact=True)   # noqa: E731
+    assert match(["goserelin", "anastrozole"]) and match(["leuprolide", "anastrozole", "abemaciclib"])
+    assert not match(["anastrozole"])                                    # LHRH 빠짐
+    assert not match(["goserelin", "leuprolide", "anastrozole"])        # LHRH 둘 다는 인정 요법이 아님
+    assert _drugs_match({"drugs": ["anastrozole"]}, r)                   # 느슨한 대조(약이 행에 다 있음)는 그대로
+
+
+def test_copay_by_drug_from_matched_regimen():
+    """급여로 판정된 후보에 맞은 인정 요법의 약별 본인부담을 단다. 40장 병용 행에서 D가 추가 약제의 급여를 읽지 못했으면
+    '급여'가 아니라 '확인 필요'. 맞는 행이 없거나 조건 불충족이면 달지 않는다."""
+    from src.recommend.postprocess import _classify
+    adj = _row("ofs-ana", ["goserelin", "leuprolide", "anastrozole", "abemaciclib"])
+    adj["reimbursement"]["regimens"] = [_reg(["goserelin", "anastrozole"], ["abemaciclib"],
+                                             {"goserelin": "급여", "anastrozole": "급여", "abemaciclib": "100/100"})]
+    combo = _row("kn522", ["paclitaxel", "carboplatin", "pembrolizumab", "doxorubicin", "cyclophosphamide"])
+    combo["reimbursement"].update(stage="combination", combination={"added_drug": ["pembrolizumab"], "added_drug_coverage": None,
+                                                                     "base_regimen": []})
+    combo["reimbursement"]["regimens"] = [_reg(combo["drugs"], copay={d: "급여" for d in combo["drugs"]})]
+    by = {c["chunk_id"]: c for c in (adj, combo)}
+
+    def run(drugs, checker=None):
+        o = {"therapy": "x", "drugs": drugs, "reimbursement": "covered_conditions_unverified", "reimbursement_reason": "",
+             "reimbursement_citations": []}
+        _classify(o, by, TODAY, checker)
+        return o
+    o = run(["goserelin", "anastrozole", "abemaciclib"])
+    assert o["reimbursement_citations"] == ["ofs-ana"]
+    assert o["copay_by_drug"] == {"goserelin": "급여", "anastrozole": "급여", "abemaciclib": "100/100"}
+    o = run(["paclitaxel", "carboplatin", "pembrolizumab", "doxorubicin", "cyclophosphamide"])
+    assert o["copay_by_drug"]["pembrolizumab"] == "확인 필요" and o["copay_by_drug"]["paclitaxel"] == "급여"
+    assert "copay_by_drug" not in run(["letrozole"])                                             # 맞는 행 없음
+    assert "copay_by_drug" not in run(["goserelin", "anastrozole"], lambda o, rows: {"status": "not_met", "reason": "x"})

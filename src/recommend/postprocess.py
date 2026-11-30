@@ -248,8 +248,8 @@ def _base_match(option, chunk):
     """병용 행(40장)이 아닌 급여 행에서, 각주로 붙은 추가 약제를 뺀 요법(base_regimen)과 후보 약이 똑같은가.
     보조 내분비 행(공고 인쇄 p.51~52)은 요법이 'anastrozole' 단독인데, 각주(주2) 'abemaciclib과 병용 시 본인부담'
     때문에 D 청크 drugs에 abemaciclib이 함께 들어 있다. 그래도 그 행은 단독 요법의 급여 행이다 (2026-11-18 원문 확인)."""
-    if (chunk.get("reimbursement") or {}).get("stage") == "combination":
-        return False
+    if (chunk.get("reimbursement") or {}).get("stage") == "combination" or _regimens(chunk):
+        return False   # 인정 요법 칸이 있으면 그 칸으로만 맞춘다 (_drugs_match, D #175)
     added = set(_added_drugs(chunk)[0])
     base = {d.lower() for d in chunk.get("drugs") or []} - added
     if not added or not base:
@@ -258,6 +258,44 @@ def _base_match(option, chunk):
     union = {d for g in groups for d in g}
     base = _one_lhrh(base, union)
     return bool(groups) and all(base & set(g) for g in groups) and base <= union
+
+
+def _regimens(chunk):
+    """급여 행의 인정 요법 (D #175 reimbursement.regimens). 약이 비어 있는 요법(D가 약을 못 찾은 자리)은 뺀다."""
+    return [r for r in (chunk.get("reimbursement") or {}).get("regimens") or [] if r.get("drugs")]
+
+
+def _drug_sets(option):
+    """후보 약 조합들 (소문자 집합). '그중 하나' 묶음(_groups)이 있으면 묶음마다 하나씩 고른 조합 전부."""
+    groups = _groups(option)
+    return [set(p) for p in itertools.product(*groups)] if groups else []
+
+
+def _regimen_for(option, chunk):
+    """후보 약과 정확히 맞는 인정 요법: 요법의 drugs를 모두 쓰고, 그 밖의 약은 그 요법의 optional 안에 있다.
+    (맞은 요법, 후보 약 집합) 또는 (None, None)."""
+    for drugs in _drug_sets(option):
+        for r in _regimens(chunk):
+            must = {d.lower() for d in r["drugs"]}
+            if must <= drugs <= must | {d.lower() for d in r.get("optional") or []}:
+                return r, drugs
+    return None, None
+
+
+def _copay_by_drug(option, rows):
+    """후보 약마다 본인부담 (맞은 급여 행의 인정 요법 copay_by_drug, D #175). 인정 요법이 맞는 행이 없으면 None.
+    40장 병용 행의 추가 약제는 D가 급여를 읽지 못했으면(added_drug_coverage 없음) '급여'가 아니라 '확인 필요'로 둔다
+    (D 청크는 값이 없는 약을 '급여'로 채운다, #175 리뷰 1번)."""
+    for c in rows:
+        r, drugs = _regimen_for(option, c)
+        if not r:
+            continue
+        cbd = r.get("copay_by_drug") or {}
+        added, coverage = _added_drugs(c)
+        unknown = set(added) if (c.get("reimbursement") or {}).get("stage") == "combination" and not coverage else set()
+        order = list(dict.fromkeys(d.lower() for d in option.get("drugs") or [])) or sorted(drugs)
+        return {d: "확인 필요" if d in unknown else cbd.get(d, "급여") for d in order if d in drugs}
+    return None
 
 
 def _one_lhrh(have, union):
@@ -295,7 +333,13 @@ def _drugs_match(option, chunk, exact=False):
     is_combo = (chunk.get("reimbursement") or {}).get("stage") == "combination"
     if is_combo and not set(_added_drugs(chunk)[0]) <= union:
         return False
-    return _one_lhrh(have, union) <= union if exact else True
+    if not exact:
+        return True
+    # 인정 요법 칸이 있으면 그 칸으로 맞춘다 (D #175: 'LHRH agonist', 'AC/EC', '±' 약, 각주 병용 약을 행이 직접 적음).
+    # 없으면 옛 규칙 (행 drugs가 후보 약 안에 있어야, LHRH 약 여럿은 그중 하나)
+    if _regimens(chunk):
+        return _regimen_for(option, chunk)[0] is not None
+    return _one_lhrh(have, union) <= union
 
 
 # 좁은 계열 펼치기 (2026-11-17): 요법 이름의 좁은 계열(AI, CDK4/6 inhibitor, taxane, anthracycline, SERD)을
@@ -440,7 +484,8 @@ def _classify_combos(therapy, combos, reimb_by_id, today, conditions_checker):
                 "reimbursement": "covered_conditions_unverified", "reimbursement_reason": "", "reimbursement_citations": []}
         _classify(temp, reimb_by_id, today, conditions_checker)
         out.append({k: temp.get(k) for k in ("drugs", "reimbursement", "reimbursement_basis", "reimbursement_reason",
-                                               "reimbursement_citations")} | {"copay": temp.get("copay")})
+                                               "reimbursement_citations")} | {"copay": temp.get("copay")}
+                   | ({"copay_by_drug": temp["copay_by_drug"]} if temp.get("copay_by_drug") else {}))
     return sorted(out, key=lambda c: REIMB_RANK.get(c["reimbursement"], 9))
 
 
@@ -460,6 +505,7 @@ def _apply_candidates(option, candidates):
                                        + (f"(LHRH 약까지 {len(candidates)}가지)" if _row_count(candidates) < len(candidates) else "")
                                        + f"로 펼쳐 판정 ({summary}). 조합을 골라 처방",
                   copay=None)
+    option.pop("copay_by_drug", None)   # 약별 본인부담은 조합(candidates)마다 단다
 
 
 # 넓은 계열 펼치기 (2026-11-18): 조기 유방암의 ET·ChT 계열 이름 후보를 B 사전 dictionaries/class_candidates.csv로
@@ -596,7 +642,8 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
             temp["_groups"] = groups
         _classify(temp, reimb_by_id, today, conditions_checker, exact_only=True)
         out.append({k: temp.get(k) for k in ("drugs", "reimbursement", "reimbursement_basis", "reimbursement_reason",
-                                               "reimbursement_citations")} | {"copay": temp.get("copay")})
+                                               "reimbursement_citations")} | {"copay": temp.get("copay")}
+                   | ({"copay_by_drug": temp["copay_by_drug"]} if temp.get("copay_by_drug") else {}))
     return sorted(out, key=lambda c: REIMB_RANK.get(c["reimbursement"], 9)), note
 
 
@@ -613,6 +660,15 @@ def _classify(option, reimb_by_id, today, conditions_checker, exact_only=False):
     exact_only면 약이 정확히 같은 급여 행만 쓴다 (넓은 계열 후보: 약이 더 든 병용 행의 조건으로 판정하지 않게)."""
     changes = _classify_class(option, reimb_by_id, today, conditions_checker, exact_only)
     option["reimbursement_basis"] = _basis(option)
+    # 약별 본인부담 (2026-11-30, D #175 인정 요법): 급여로 판정된 후보에만 단다. 조건 불충족·맞는 행 없음은 이번 결정 단계의
+    # 급여 범위 밖이라 달지 않는다
+    cbd = None
+    if option.get("drugs") and option.get("reimbursement") in ("covered", "covered_conditions_unverified"):
+        cbd = _copay_by_drug(option, [reimb_by_id[i] for i in option.get("reimbursement_citations") or [] if i in reimb_by_id])
+    if cbd:
+        option["copay_by_drug"] = cbd
+    else:
+        option.pop("copay_by_drug", None)
     return changes
 
 
