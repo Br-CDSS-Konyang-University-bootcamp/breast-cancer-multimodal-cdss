@@ -327,7 +327,7 @@ function controlHtml(key, v) {
 }
 
 function aiLine(key, it) {
-  const why = S.reasons[key] || it.note || "";
+  const why = key in S.reasons ? S.reasons[key] : (it.note || "");   // 서버가 비워 둔 설명은 note로 채우지 않는다
   return (isEmpty(it.system) || it.system === "unknown")
     ? `AI: <b>값 없음</b>${why ? ` · ${esc(why)}` : ""}`
     : `AI: <b>${esc(vl(key, it.system))}</b>${why ? ` · ${esc(why)}` : ""}`;

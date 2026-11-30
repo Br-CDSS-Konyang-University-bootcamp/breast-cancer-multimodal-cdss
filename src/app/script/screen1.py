@@ -382,9 +382,8 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     ki = (f"{ev['percent']:g}%" if ev.get("percent") is not None else
           f"{rg[0]:g}-{rg[1]:g}%" if isinstance(rg, (list, tuple)) and len(rg) == 2 else "미측정")
     out["molecular_subtype"] = f"Ki-67 {ki} (> 20% luminal B)"
-    gb = (items.get("markers") or {}).get("gBRCA")
-    if gb:
-        out["markers.gBRCA"] = f"BRCA1·2 합침: {gb.get('note') or ''}"
+    if (items.get("markers") or {}).get("gBRCA"):
+        out["markers.gBRCA"] = ""                  # 값(미시행·음성 …)만 보인다 (BRCA1·2 합친 내역은 note에만)
     st = {m: (recs.get(m) or {}).get("status") for m in ("ER", "PR", "HER2")}
     out["subtype"] = f"ER {vlabel('', st['ER'])} · PR {vlabel('', st['PR'])} · HER2 {vlabel('', st['HER2'])}"
     ext = stage.get("disease_extent") or {}
@@ -420,7 +419,8 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
         why = setting.get("reason", "").split(" / ")
         out["setting.line_endocrine"] = next((w for w in why if "내분비" in w), "")
         out["setting.line_chemo"] = next((w for w in why if "항암" in w), "")
-    return {k: no_keys(v) for k, v in out.items()}
+    # 빈 설명은 빼서 화면이 note로 채우게 둔다. gBRCA만 일부러 비운다 (값만 보이게)
+    return {k: no_keys(v) for k, v in out.items() if v or k == "markers.gBRCA"}
 
 
 RULE_KEY = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"                  # 규칙 ID (BM2-ER-ALLRED-TOTAL, DEEM-SG-1Y)
