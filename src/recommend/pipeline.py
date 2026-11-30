@@ -76,6 +76,13 @@ def _menopause_and_ofs(patient_state, confirmed_state):
     return meno, ofs
 
 
+def _neoadjuvant_drugs(patient_state):
+    """선행요법(treatment_history의 setting neoadjuvant)으로 받은 약 이름들. 수술 후 항HER2 후보의 급여 행 고르기에 쓴다."""
+    fields = (patient_state or {}).get("fields") or {}
+    return sorted({d.lower() for t in fields.get("treatment_history") or [] if t.get("setting") == "neoadjuvant"
+                   for d in t.get("drugs") or []})
+
+
 def _phase_and_bone(patient_state, biomarker_record, confirmed_state):
     """8번 보조 약물 규칙에 쓸 (치료 단계, 뼈 전이 여부). 의사 확정값을 먼저 보고, 없으면 B 판정·patient_state."""
     setting = biomarker_record.get("setting") or {}
@@ -135,7 +142,8 @@ def recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_c
         out, post_log = postprocess(rec, biomarker_record, guideline_chunks, reimbursement_chunks, today,
                                     conditions_checker, phase=phase, bone_metastasis=bone,
                                     high_risk_early=_confirmed(confirmed_state, "high_risk_early"),
-                                    menopausal=menopausal, ofs=ofs, pcr=_confirmed(confirmed_state, "pcr"))
+                                    menopausal=menopausal, ofs=ofs, pcr=_confirmed(confirmed_state, "pcr"),
+                                    neo_drugs=_neoadjuvant_drugs(patient_state))
         log.extend(post_log)
         return out, len(rec["options"])
 

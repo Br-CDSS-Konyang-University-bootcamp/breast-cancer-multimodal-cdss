@@ -24,6 +24,7 @@ LLM이 낸 추천을 받은 청크와 B의 판정에 비추어 고친다. 규칙
    뼈 전이 환자에게 뼈 전이 청크(site-bone)가 왔는데 LLM이 빠뜨리면 그 청크의 골 보호제를 약마다 규칙으로 채운다.
 지운 것과 바꾼 것은 모두 로그로 돌려준다.
 """
+import contextvars
 import csv
 import itertools
 import re
@@ -36,6 +37,14 @@ DRUG_BIOMARKER_CSV = Path(__file__).resolve().parent / "drug_biomarker.csv"
 # 4번: 이 상태면 치료 대신 검사 권고 (PROJECT.md §7 "불확정·미시행이면 검사 권고")
 GATE_STATUSES = {"not_done", "not_recorded", "unknown", "retest_needed"}
 VALID_REIMB_SOURCE_TYPES = {"baseline", "overlay"}   # preview(예고)는 아직 시행 전이라 판정에 쓰지 않는다
+# 40장 기타 항암제 병용요법 행의 비고 '공고 범위 제외'. pembrolizumab + paclitaxel (combo-r24)·+ gemcitabine + carboplatin
+# (combo-r25)은 제2025-272호(2026.1.1.)로 9장 유방암 고식적 1차 r06·r07이 되면서 40장 표에서 빠졌다. 시행 중인 행으로 쓰지
+# 않는다 (2026-11-30 A 확인, 급여 기준 원문. VC-0136은 r06·r07의 '이전 면역관문억제제 없음'으로만 판정해야 한다)
+OUT_OF_NOTICE = "공고 범위 제외"
+# 선행요법으로 항HER2를 받은 환자의 수술 후 trastuzumab ± pertuzumab (아래 _post_neo_her2). postprocess가 환자마다 넣는다
+_POST_NEO = contextvars.ContextVar("post_neo", default=None)
+POST_NEO_HER2 = {"trastuzumab", "pertuzumab"}
+POST_NEO_REASON = "선행화학요법에 효과가 있는 경우에 한함 (pCR이 아니면 의사 확인)"
 COVERED_CLASSES = {"covered", "covered_conditions_unverified", "offlabel_approved"}
 _CITE_RE = re.compile(r"\[([A-Za-z0-9_.:\-]+)\]")
 _SENTENCE_RE = re.compile(r"[^.\n]*?(?:\.(?=\s|$)|\n|$)")
@@ -224,7 +233,35 @@ def _fill_drugs_evidence(option, chunks):
 def _valid_reimb(chunk, today):
     r = chunk.get("reimbursement") or {}
     return (chunk.get("doc_type") == "reimbursement" and r.get("source_type") in VALID_REIMB_SOURCE_TYPES
-            and (r.get("effective_from") or "9999") <= today.isoformat())
+            and (r.get("effective_from") or "9999") <= today.isoformat()
+            and not (r.get("stage") == "combination" and OUT_OF_NOTICE in ((r.get("conditions") or {}).get("human_review") or [])))
+
+
+def _post_neo_her2(option, rows):
+    """선행요법으로 항HER2를 받은 환자의 수술 후 trastuzumab ± pertuzumab 후보면 (급여 근거로 쓸 선행 행, 쓰지 않을
+    수술후보조 행), 아니면 None (2026-11-30 A 확인, 급여 기준 원문, VC-0120).
+    9장 1. 가. HER2 양성 선행화학요법 공통: 선행에 효과가 있으면 수술 후 trastuzumab을 이어 준다 (선행으로 trastuzumab만
+    받았으면 trastuzumab, trastuzumab + pertuzumab을 받았으면 trastuzumab 단독 또는 + pertuzumab). r04·r05 비고도 같고
+    합계 18주기 이하. 그래서 받은 선행 요법의 행(약이 모두 투약 이력에 있는 행)과 그 행의 조건(치료 전 임상 병기)으로 판정한다.
+    수술후보조 r20~r24(림프절 양성 등)는 수술을 먼저 한 환자의 요법이라 쓰지 않는다. 비고에 다른 수술 후 요법을 적은 행
+    (r06: FEC + trastuzumab ± pertuzumab)은 trastuzumab ± pertuzumab만의 근거가 아니다."""
+    ctx = _POST_NEO.get()
+    drugs = {d.lower() for d in option.get("drugs") or []}
+    if not ctx or "trastuzumab" not in ctx["neo_drugs"] or "trastuzumab" not in drugs or not drugs <= POST_NEO_HER2:
+        return None
+
+    def stage(c):
+        return (c.get("reimbursement") or {}).get("stage")
+
+    def other_postop(c):
+        notes = " ".join(((c.get("reimbursement") or {}).get("conditions") or {}).get("notes") or [])
+        return "수술후보조요법으로" in notes and "trastuzumab 단독" not in notes
+    neo = [c for c in rows if stage(c) == "neoadjuvant" and c.get("chunk_kind") != "section" and c.get("drugs")
+           and {d.lower() for d in c["drugs"]} <= ctx["neo_drugs"] and drugs <= {d.lower() for d in c["drugs"]}
+           and not other_postop(c)]
+    adj = [c for c in rows if stage(c) == "adjuvant" and {d.lower() for d in c.get("drugs") or []} & POST_NEO_HER2
+           and "trastuzumab emtansine" not in {d.lower() for d in c.get("drugs") or []}]
+    return neo, adj
 
 
 def _gate(option, records, disease):
@@ -709,6 +746,12 @@ def _classify(option, reimb_by_id, today, conditions_checker, exact_only=False):
     """5번. 급여 분류·이유·근거(reimbursement_basis)를 고친다. 바꾼 내용을 문장 목록으로 돌려준다 (없으면 빈 목록).
     exact_only면 약이 정확히 같은 급여 행만 쓴다 (넓은 계열 후보: 약이 더 든 병용 행의 조건으로 판정하지 않게)."""
     changes = _classify_class(option, reimb_by_id, today, conditions_checker, exact_only)
+    ctx = _POST_NEO.get()
+    if (option.get("reimbursement") == "covered" and ctx and ctx["pcr"] != "yes"
+            and _post_neo_her2(option, [reimb_by_id[i] for i in option.get("reimbursement_citations") or [] if i in reimb_by_id])):
+        option.update(reimbursement="covered_conditions_unverified",
+                      reimbursement_reason=f"{option.get('reimbursement_reason') or ''}; {POST_NEO_REASON}".lstrip("; "))
+        changes.append("선행 반응(pCR)을 알 수 없거나 잔존 병변이라 급여(조건 확인 필요)로 둠")
     option["reimbursement_basis"] = _basis(option)
     # 약별 본인부담 (2026-11-30, D #175 인정 요법): 급여로 판정된 후보에만 단다. 조건 불충족·맞는 행 없음은 이번 결정 단계의
     # 급여 범위 밖이라 달지 않는다
@@ -796,7 +839,12 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
         # 골 보호제(보조 약물)는 뼈 전이 골 보호 목적의 행만 쓴다. 그런 행은 조건에 bone_metastasis 항목이 있다
         # (supp-zoledronic-b, supp-denosumab-1). 고칼슘혈증 행(supp-zoledronic-a)에는 없다 (D 확인 2026-11-05, B-7)
         current = [c for c in current if _has_condition_field(c, "bone_metastasis")]
-    exact = [c for c in current if _drugs_match(option, c, exact=True) or _base_match(option, c)]
+    post_neo = _post_neo_her2(option, current)
+    if post_neo:
+        current = [c for c in current if c not in post_neo[1]]
+    elif _POST_NEO.get():   # 수술 후 단계에서 선행 행은 남은 항HER2의 근거로만 쓴다 (TCHP를 다시 주는 후보의 근거가 아님)
+        current = [c for c in current if (c.get("reimbursement") or {}).get("stage") != "neoadjuvant"]
+    exact = post_neo[0] if post_neo else [c for c in current if _drugs_match(option, c, exact=True) or _base_match(option, c)]
     pool = exact if exact_only else (exact or [c for c in current if _drugs_match(option, c)])
     matched = [c for c in valid if c in pool]
     if len(matched) < len(valid):
@@ -1029,13 +1077,15 @@ def _early_bma_supportive(guideline_chunks, done):
 
 def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursement_chunks, today=None,
                 conditions_checker=None, phase=None, bone_metastasis=False, high_risk_early=None, menopausal=None,
-                ofs=False, pcr=None):
+                ofs=False, pcr=None, neo_drugs=None):
     """추천 결과를 고쳐서 돌려준다. (고친 결과, 로그 목록). 받은 값은 바꾸지 않는다.
     conditions_checker(option, 급여 청크 목록) -> {status, reason}: 급여 조건 판정 (conditions_eval.make_conditions_checker).
     phase(neoadjuvant / adjuvant / None)·bone_metastasis(bool)는 8번 보조 약물 규칙에, phase·high_risk_early
     (confirmed_state의 {hira, esmo})는 조기 결정 단계 규칙에, menopausal·ofs(난소 기능 억제를 받는 중)는 수술 후
-    bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다."""
+    bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다.
+    neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다."""
     today = today or date.today()
+    _POST_NEO.set({"neo_drugs": {d.lower() for d in neo_drugs or []}, "pcr": pcr} if phase == "adjuvant" and neo_drugs else None)
     rec = {**recommendation, "options": [dict(o) for o in recommendation.get("options") or []],
            "supportive_options": [dict(o) for o in recommendation.get("supportive_options") or []],
            "tests_needed": list(recommendation.get("tests_needed") or []),

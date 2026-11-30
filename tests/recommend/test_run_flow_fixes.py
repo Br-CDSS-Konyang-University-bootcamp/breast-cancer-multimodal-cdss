@@ -674,3 +674,59 @@ def test_expanded_class_option_still_merged_into_same_advice():
     for options in ([drug, cls], [cls, drug]):
         rec, _ = _tnbc(options)
         assert [o["therapy"] for o in rec["options"]] == [drug["therapy"]]
+
+
+# 2026-11-30 급여 기준 원문 확인 (A): 40장 '공고 범위 제외' 행, 선행요법 뒤 수술 후 항HER2
+HER2_ADJ = {"patient_ref": "T", "subtype": "HR+/HER2+", "setting": {"disease": "early", "line": "adjuvant"},
+            "records": [{"marker": "HER2", "status": "positive"}], "tests_needed": []}
+HP_CHUNK = {**KID1, "chunk_id": "esmo-ebc-her2-hp", "drugs": ["trastuzumab", "pertuzumab", "docetaxel", "carboplatin"],
+            "text": "TEST: docetaxel-carboplatin-trastuzumab-pertuzumab, then complete 1 year of trastuzumab-pertuzumab."}
+
+
+def test_combo_row_out_of_notice_scope_not_used():
+    """40장 병용 행의 비고가 '공고 범위 제외'면 시행 중인 행이 아니다. 같은 약의 9장 행으로만 판정한다 (VC-0136)."""
+    from src.recommend.postprocess import _valid_reimb
+    combo = _row("combo-pem-pac", ["pembrolizumab", "paclitaxel"])
+    combo["reimbursement"].update(stage="combination", conditions={"human_review": ["공고 범위 제외"]})
+    kept = _row("combo-kn522", ["pembrolizumab", "paclitaxel"])
+    kept["reimbursement"].update(stage="combination", conditions={"human_review": []})
+    assert not _valid_reimb(combo, TODAY) and _valid_reimb(kept, TODAY) and _valid_reimb(_row("pal-r06", ["x"]), TODAY)
+
+
+def _neo_rows():
+    neo = _row("neo-tchp", ["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])
+    neo["reimbursement"].update(stage="neoadjuvant", conditions={"notes": [
+        "허가사항에 따라 수술후보조요법으로 trastuzumab 단독요법 또는 trastuzumab과 pertuzumab 병용요법을 시행함."]})
+    other = _row("neo-thp-fec", ["docetaxel", "trastuzumab", "pertuzumab"])
+    other["reimbursement"].update(stage="neoadjuvant", conditions={"notes": [
+        "허가사항에 따라 수술후보조요법으로 'FEC + trastuzumab' 요법을 시행함"]})
+    adj = _row("adj-hp", ["trastuzumab", "pertuzumab"])
+    adj["reimbursement"].update(stage="adjuvant")
+    adj_tchp = _row("adj-tchp", ["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])
+    adj_tchp["reimbursement"].update(stage="adjuvant")
+    return [neo, other, adj, adj_tchp]
+
+
+def test_post_neoadjuvant_her2_uses_received_neoadjuvant_row():
+    """선행 TCHP를 받은 환자의 수술 후 trastuzumab ± pertuzumab은 받은 선행 행으로 판정한다. 수술후보조 행(수술을 먼저 한
+    환자의 요법)과 비고에 다른 수술 후 요법을 적은 선행 행은 쓰지 않는다. pCR이 아니면 조건 확인 필요 (VC-0120)."""
+    met = lambda o, rows: {"status": "met", "reason": f"조건 충족 ({', '.join(c['chunk_id'] for c in rows)})"}   # noqa: E731
+
+    def run(drugs, pcr="yes", neo=("docetaxel", "carboplatin", "trastuzumab", "pertuzumab")):
+        o = opt(therapy=" + ".join(drugs), drugs=list(drugs), rationale="권고된다 [esmo-ebc-her2-hp].",
+                citations=["esmo-ebc-her2-hp"])
+        rec, _ = postprocess({"options": [o]}, HER2_ADJ, [HP_CHUNK], _neo_rows(), TODAY, met, phase="adjuvant",
+                             pcr=pcr, neo_drugs=list(neo))
+        return rec["options"][0]
+    o = run(["trastuzumab", "pertuzumab"])
+    assert (o["reimbursement"], o["reimbursement_citations"]) == ("covered", ["neo-tchp"])
+    assert run(["trastuzumab"])["reimbursement_citations"] == ["neo-tchp"]
+    o = run(["trastuzumab", "pertuzumab"], pcr="no")
+    assert o["reimbursement"] == "covered_conditions_unverified" and "선행화학요법에 효과가 있는 경우" in o["reimbursement_reason"]
+    # 선행요법 없이 수술한 환자는 수술후보조 행 그대로
+    rec, _ = postprocess({"options": [opt(therapy="HP", drugs=["trastuzumab", "pertuzumab"], rationale="권고된다 [esmo-ebc-her2-hp].",
+                                          citations=["esmo-ebc-her2-hp"])]},
+                         HER2_ADJ, [HP_CHUNK], _neo_rows(), TODAY, met, phase="adjuvant")
+    assert rec["options"][0]["reimbursement_citations"] == ["adj-hp"]
+    # TCHP를 다시 주는 후보는 선행 행이 아니라 수술후보조 행으로
+    assert run(["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])["reimbursement_citations"] == ["adj-tchp"]

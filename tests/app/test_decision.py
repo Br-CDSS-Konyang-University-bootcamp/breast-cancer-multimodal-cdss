@@ -150,3 +150,16 @@ def test_basis_copied_and_null_outside_accept(tmp_path):
     assert errors == [] and doc["selected_candidate_index"] is None and doc["reimbursement_basis"] is None   # 옛 추천 결과는 칸이 없음
     _, doc, errors = save(tmp_path, action="defer", defer_reason="mdt")
     assert errors == [] and doc["reimbursement_basis"] is None and doc["selected_candidate_index"] is None
+
+
+def test_post_neo_rows_only_after_neoadjuvant_trastuzumab(monkeypatch):
+    """선행요법으로 trastuzumab을 받은 환자만 HER2 양성 선행 급여 행을 더 넘긴다. 이미 검색된 행은 겹치지 않는다 (VC-0120)."""
+    import src.rag.chunk_store as cs
+    rows = [{"chunk_id": "neo-tchp", "drugs": ["trastuzumab", "pertuzumab"], "reimbursement": {"stage": "neoadjuvant"}},
+            {"chunk_id": "neo-ac", "drugs": ["doxorubicin"], "reimbursement": {"stage": "neoadjuvant"}},
+            {"chunk_id": "adj-hp", "drugs": ["trastuzumab"], "reimbursement": {"stage": "adjuvant"}}]
+    monkeypatch.setattr(cs, "load_reimbursement_chunks", lambda: rows)
+    ps = {"fields": {"treatment_history": [{"setting": "neoadjuvant", "drugs": ["Trastuzumab", "docetaxel"]}]}}
+    assert [c["chunk_id"] for c in s2.post_neo_rows(ps, [])] == ["neo-tchp"]
+    assert s2.post_neo_rows(ps, [rows[0]]) == []
+    assert s2.post_neo_rows({"fields": {"treatment_history": [{"setting": "adjuvant", "drugs": ["trastuzumab"]}]}}, []) == []
