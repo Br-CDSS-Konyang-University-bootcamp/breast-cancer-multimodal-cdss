@@ -171,6 +171,12 @@ const BASIS = {
 };
 const reimbLabel = (o) => (o.reimbursement === "no_criteria" && BASIS[o.reimbursement_basis]) || REIMB[o.reimbursement] || o.reimbursement;
 const reimbClass = (o) => `${o.reimbursement}${o.reimbursement_basis === "conditions_not_met" ? " notmet" : ""}`;
+// 본인부담 (2026-11-30): 허가초과 행의 copay와, B가 급여 행의 인정 요법에서 단 약별 본인부담(copay_by_drug, D #175).
+// 약별은 기본 급여와 다른 약만 적는다 (예: abemaciclib 100/100, capivasertib 비급여). 모두 급여면 급여 분류로 충분
+const copayText = (o) => {
+  const odd = Object.entries(o.copay_by_drug || {}).filter(([, v]) => v !== "급여").map(([d, v]) => `${d} ${v}`);
+  return [o.copay, ...odd].filter(Boolean).map((t) => ` · 본인부담 ${t}`).join("");
+};
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
 
 function vl(key, v) {
@@ -294,7 +300,7 @@ function candList(o) {
   const picked = CHOICE && CHOICE.action === "accept_option" && CHOICE.index === o.index ? CHOICE.cand : undefined;
   // 조합 줄에는 급여 분류와 급여 행만 보인다. 조합 묶음의 급여 상자(약 조합 N개로 펼쳐 판정 …)와 판정기 문장은
   // 행 번호와 겹쳐 보이지 않는다 (2026-11-26). 판정기 문장은 저장되는 결정 파일(reimbursement_reason)에 남는다
-  const rows = candRows(cands), reimb = (c) => `<span class="reimb ${esc(reimbClass(c))}">${esc(reimbLabel(c))}</span>
+  const rows = candRows(cands), reimb = (c) => `<span class="reimb ${esc(reimbClass(c))}">${esc(reimbLabel(c) + copayText(c))}</span>
       ${(c.reimbursement_citations || []).map(cite).join("")}`;
   return `<div class="cands"><b>약 조합 ${rows.length}개</b> <span class="headinfo">계열 이름이라 아래 처방 선택에서 조합을 하나 고릅니다${rows.some((r) => r.slot >= 0) ? " (LHRH 작용제는 그 줄에서 약을 고름)" : ""}</span>${rows.map((r) => {
     const c0 = cands[r.members[0]];
@@ -312,7 +318,7 @@ function candChoices(o) {
     const cur = rowPick(r, CHOICE.cand), c = cands[cur];
     const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(d) : `<select data-row="${n}">${r.members.map((k) =>
       `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(cands[k].drugs[r.slot])} · ${esc(reimbLabel(cands[k]))}</option>`).join("")}</select>`).join(" + ");
-    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbLabel(c))}</span></div>`;
+    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbLabel(c) + copayText(c))}</span></div>`;
   }).join("");
 }
 
@@ -337,7 +343,7 @@ function renderRecs() {
       <div class="top"><span class="no">${n + 1}안</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o))}${o.copay ? ` · 본인부담 ${esc(o.copay)}` : ""}
+      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`}
       ${candList(o)}
       ${applies.map((x) => `<div class="note">⚠ ${esc(x.text)}</div>`).join("")}
@@ -348,7 +354,7 @@ function renderRecs() {
       <div class="top"><span class="no">보조</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      <div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o))}${o.copay ? ` · 본인부담 ${esc(o.copay)}` : ""}
+      <div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div></div>`).join("")}</div>`;
   if (opts.length > REC.shown) html += `<div class="sortnote"><button class="link" id="more">${MORE ? "접기" : `추천안 ${opts.length - REC.shown}개 더 보기`}</button></div>`;
   const general = notes.filter((x) => !(x.applies_to || []).length);

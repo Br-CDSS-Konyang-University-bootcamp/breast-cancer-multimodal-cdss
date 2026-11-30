@@ -1,6 +1,8 @@
 # tests/recommend/test_llm_link.py
 # 추천 모듈 ↔ llm/ 연결 (llm_link.py). 실제 모델 없이 가짜 complete 함수로 시험한다.
 
+import json
+
 import pytest
 from jsonschema import Draft202012Validator
 
@@ -37,6 +39,8 @@ def test_answer_schema_is_llm_part_of_recommendation():
     good = {"options": [opt()], "tests_needed": [], "out_of_scope": False, "conflicts": []}
     assert not list(Draft202012Validator(schema).iter_errors(good))
     assert list(Draft202012Validator(schema).iter_errors({**good, "patient_ref": "VC-1"}))   # LLM이 채우는 칸이 아님
+    # LLM 양식은 $defs 없이 보내므로 $ref가 남으면 Ollama가 400을 돌려준다 (2026-11-30 copay_by_drug)
+    assert "$ref" not in json.dumps(schema)
 
 
 def test_make_llm_sends_prompt_with_schema_and_returns_dict():
