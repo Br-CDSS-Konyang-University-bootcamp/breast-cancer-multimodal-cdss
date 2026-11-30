@@ -451,13 +451,12 @@ def summary(key: str, v) -> str | None:
 
 
 def warnings(patient_state: dict, br: dict) -> list[dict]:
-    """경고 띠 (설계 §9.2): 값 충돌, 검사 권고. 시행하지 않은 검사(not_done)는 띠에 올리지 않는다 (칸에 미시행으로 보임)."""
+    """경고 띠 (설계 §9.2): 값 충돌만. 시행하지 않은 검사는 칸에 미시행으로 보이고, B 검사 공백 규칙(BM-4)의 권고는
+    추천 약과 상관없이 떠서 보이지 않는다 (약에 필요한 검사 권고는 화면 2에 나온다)."""
     out = []
     for cf in patient_state.get("conflicts") or []:
         vals = ", ".join(str(x.get("raw")) for x in cf.get("candidates") or [])
         out.append({"kind": "값 충돌", "text": f"{PS_LABELS.get(cf['field'], cf['field'])}: {vals}. 확인 필요"})
-    for t in br.get("tests_needed") or []:
-        out.append({"kind": "검사 권고", "text": f"{t['test']}: {t['reason']}"})
     return out
 
 

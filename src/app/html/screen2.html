@@ -209,6 +209,10 @@ const pct = (d) => d.percent !== undefined && d.percent !== null ? `${d.percent}
   : Array.isArray(d.range) ? `${d.range[0]}-${d.range[1]}%` : "";
 const allred = (d) => d.allred && d.allred.total !== undefined
   ? `Allred ${d.allred.total}${d.allred.ps !== undefined && d.allred.is !== undefined ? ` (${d.allred.ps}+${d.allred.is})` : ""}` : pct(d);
+// detail.basis: 병기·크기·림프절은 어디서 정했는지 (p/c), 폐경은 판정 근거 (schemas patient_state menopausal_basis)
+const BASIS_KO = { p: "병리 병기", c: "임상 병기", yp: "선행요법 후 병리 병기", not_recorded: "근거 기록 없음",
+  age_amenorrhea: "나이·무월경 기간", fsh: "혈중 FSH", oophorectomy: "양측 난소절제", ovarian_radiation: "난소 방사선",
+  hysterectomy: "자궁적출 (FSH로 판정)", unknown: "근거 모름", recorded: "기록 값", estimated: "1회 용량 × 주기 수" };
 const SCORE_ONLY = { "markers.ER": allred, "markers.PR": allred,
   "markers.HER2": (d) => (d.ihc_score !== undefined && d.ihc_score !== null ? `IHC ${d.ihc_score}` : ""),
   "markers.Ki-67": pct };
@@ -219,7 +223,8 @@ function renderState() {
     if (!x) return null;
     const score = SCORE_ONLY[k] ? SCORE_ONLY[k](x.detail || {}) : null;   // ER·PR·HER2·Ki-67은 점수만
     const detail = score !== null ? (score ? ` <small>${esc(score)}</small>` : "")
-      : x.detail && Object.keys(x.detail).length ? ` <small>${esc(Object.entries(x.detail).map(([a, b]) => `${a} ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · "))}</small>` : "";
+      : x.detail && Object.keys(x.detail).length ? ` <small>${esc(Object.entries(x.detail).map(([a, b]) =>
+        a === "basis" ? (BASIS_KO[b] || b) : `${a} ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · "))}</small>` : "";
     return `${esc(vl(k, x.confirmed))}${x.status === "changed" ? '<span class="tag chg">의사 변경</span>' : ""}${detail}`;
   };
   const kv = (k) => { const v = val(k); return v === null ? "" : `<div class="kv"><span class="k">${esc(label(k))}</span><span class="v">${v}</span></div>`; };
@@ -317,7 +322,8 @@ function renderRecs() {
   $("#recbtn").innerHTML = `<button class="link" id="regen">다시 생성</button>`;
   $("#regen").onclick = () => { REC = null; CHOICE = null; SUPP = new Set(); start(true); };
   const notes = rec.clinical_notes || [];
-  const band = [...(rec.tests_needed || []).map((t) => `<div><b>검사 권고</b>${esc(t.test)}: ${esc(t.reason)}${t.blocks_therapy ? ` (이 검사가 없어 ${esc(t.blocks_therapy)} 추천 보류)` : ""}</div>`),
+  // 검사 권고는 추천 후보 약에 필요한 검사가 없어 그 약을 보류한 것만 (blocks_therapy). 약과 상관없는 검사 공백 규칙(BM-4)은 보이지 않는다
+  const band = [...(rec.tests_needed || []).filter((t) => t.blocks_therapy).map((t) => `<div><b>검사 권고</b>${esc(t.test)}: ${esc(t.reason)}${t.blocks_therapy ? ` (이 검사가 없어 ${esc(t.blocks_therapy)} 추천 보류)` : ""}</div>`),
     ...(rec.conflicts || []).map((c) => `<div><b>확인</b>${esc(c)}</div>`)];
   $("#band").innerHTML = band.length ? `<div class="band">${band.join("")}</div>` : "";
   $("#statusline").textContent = REC.index_summary || "";
