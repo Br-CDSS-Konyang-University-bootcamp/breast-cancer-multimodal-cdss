@@ -324,7 +324,7 @@ function candChoices(o) {
 
 function renderRecs() {
   const rec = REC.recommendation, opts = REC.ranked, shown = MORE ? opts : opts.slice(0, REC.shown);
-  $("#recinfo").textContent = `${rec.model} · ${REC.seconds}초 · 정렬: 근거 수준 → LLM 순서`;
+  $("#recinfo").textContent = `${rec.model} · ${REC.seconds}초 · 정렬: 근거 수준 → 급여 → LLM 순서`;
   $("#recbtn").innerHTML = `<button class="link" id="regen">다시 생성</button>`;
   $("#regen").onclick = () => { REC = null; CHOICE = null; SUPP = new Set(); start(true); };
   const notes = rec.clinical_notes || [];
