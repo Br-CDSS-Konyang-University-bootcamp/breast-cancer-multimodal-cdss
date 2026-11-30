@@ -728,5 +728,12 @@ def test_post_neoadjuvant_her2_uses_received_neoadjuvant_row():
                                           citations=["esmo-ebc-her2-hp"])]},
                          HER2_ADJ, [HP_CHUNK], _neo_rows(), TODAY, met, phase="adjuvant")
     assert rec["options"][0]["reimbursement_citations"] == ["adj-hp"]
-    # TCHP를 다시 주는 후보는 선행 행이 아니라 수술후보조 행으로
-    assert run(["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])["reimbursement_citations"] == ["adj-tchp"]
+    # TCHP를 다시 주는 후보는 선행 행으로도, 수술후보조 항HER2 행으로도 급여가 되지 않는다 (VC-0105)
+    o = run(["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"], pcr="no")
+    assert (o["reimbursement"], o["reimbursement_citations"], o["reimbursement_basis"]) == ("no_criteria", [], "no_matching_row")
+    assert "수술을 먼저 한 환자의 요법" in o["reimbursement_reason"]
+    # 선행요법 없이 수술한 환자는 수술후보조 TCHP 행 그대로 (이 환자에게는 선행 행이 검색되지 않는다)
+    rec, _ = postprocess({"options": [opt(therapy="TCHP", drugs=["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"],
+                                          rationale="권고된다 [esmo-ebc-her2-hp].", citations=["esmo-ebc-her2-hp"])]},
+                         HER2_ADJ, [HP_CHUNK], _neo_rows()[2:], TODAY, met, phase="adjuvant")
+    assert rec["options"][0]["reimbursement_citations"] == ["adj-tchp"]

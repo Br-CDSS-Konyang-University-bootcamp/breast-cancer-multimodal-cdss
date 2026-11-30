@@ -45,6 +45,8 @@ OUT_OF_NOTICE = "공고 범위 제외"
 _POST_NEO = contextvars.ContextVar("post_neo", default=None)
 POST_NEO_HER2 = {"trastuzumab", "pertuzumab"}
 POST_NEO_REASON = "선행화학요법에 효과가 있는 경우에 한함 (pCR이 아니면 의사 확인)"
+POST_NEO_ADJ_REASON = ("선행요법으로 trastuzumab을 받은 환자의 수술 후 항HER2는 받은 선행 행의 이어서 주기(trastuzumab ± "
+                       "pertuzumab)로만 급여. 수술후보조 항HER2 요법(r20~r24)은 수술을 먼저 한 환자의 요법")
 COVERED_CLASSES = {"covered", "covered_conditions_unverified", "offlabel_approved"}
 _CITE_RE = re.compile(r"\[([A-Za-z0-9_.:\-]+)\]")
 _SENTENCE_RE = re.compile(r"[^.\n]*?(?:\.(?=\s|$)|\n|$)")
@@ -249,9 +251,7 @@ def _post_neo_her2(option, rows):
     drugs = {d.lower() for d in option.get("drugs") or []}
     if not ctx or "trastuzumab" not in ctx["neo_drugs"] or "trastuzumab" not in drugs or not drugs <= POST_NEO_HER2:
         return None
-
-    def stage(c):
-        return (c.get("reimbursement") or {}).get("stage")
+    stage = _row_stage
 
     def other_postop(c):
         notes = " ".join(((c.get("reimbursement") or {}).get("conditions") or {}).get("notes") or [])
@@ -259,9 +259,21 @@ def _post_neo_her2(option, rows):
     neo = [c for c in rows if stage(c) == "neoadjuvant" and c.get("chunk_kind") != "section" and c.get("drugs")
            and {d.lower() for d in c["drugs"]} <= ctx["neo_drugs"] and drugs <= {d.lower() for d in c["drugs"]}
            and not other_postop(c)]
-    adj = [c for c in rows if stage(c) == "adjuvant" and {d.lower() for d in c.get("drugs") or []} & POST_NEO_HER2
-           and "trastuzumab emtansine" not in {d.lower() for d in c.get("drugs") or []}]
-    return neo, adj
+    return neo, _post_neo_adj_rows(rows)
+
+
+def _row_stage(c):
+    return (c.get("reimbursement") or {}).get("stage")
+
+
+def _post_neo_adj_rows(rows):
+    """선행요법으로 trastuzumab을 받은 환자에게 쓰지 않는 수술후보조 항HER2 행 (r20~r24). 후보가 무엇이든 쓰지 않는다:
+    수술 후 TCHP·TH 등을 다시 주는 후보도 이 행으로 급여가 되지 않는다 (2026-11-30, VC-0105). T-DM1(r25)은 남긴다."""
+    ctx = _POST_NEO.get()
+    if not ctx or "trastuzumab" not in ctx["neo_drugs"]:
+        return []
+    return [c for c in rows if _row_stage(c) == "adjuvant" and {d.lower() for d in c.get("drugs") or []} & POST_NEO_HER2
+            and "trastuzumab emtansine" not in {d.lower() for d in c.get("drugs") or []}]
 
 
 def _gate(option, records, disease):
@@ -752,6 +764,10 @@ def _classify(option, reimb_by_id, today, conditions_checker, exact_only=False):
         option.update(reimbursement="covered_conditions_unverified",
                       reimbursement_reason=f"{option.get('reimbursement_reason') or ''}; {POST_NEO_REASON}".lstrip("; "))
         changes.append("선행 반응(pCR)을 알 수 없거나 잔존 병변이라 급여(조건 확인 필요)로 둠")
+    if (option.get("reimbursement") == "no_criteria" and option.get("reimbursement_reason") == NO_ROW_REASON
+            and {d.lower() for d in option.get("drugs") or []} & POST_NEO_HER2
+            and _post_neo_adj_rows(list(reimb_by_id.values()))):
+        option["reimbursement_reason"] = f"{NO_ROW_REASON} ({POST_NEO_ADJ_REASON})"
     option["reimbursement_basis"] = _basis(option)
     # 약별 본인부담 (2026-11-30, D #175 인정 요법): 급여로 판정된 후보에만 단다. 조건 불충족·맞는 행 없음은 이번 결정 단계의
     # 급여 범위 밖이라 달지 않는다
@@ -840,10 +856,10 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
         # (supp-zoledronic-b, supp-denosumab-1). 고칼슘혈증 행(supp-zoledronic-a)에는 없다 (D 확인 2026-11-05, B-7)
         current = [c for c in current if _has_condition_field(c, "bone_metastasis")]
     post_neo = _post_neo_her2(option, current)
-    if post_neo:
-        current = [c for c in current if c not in post_neo[1]]
-    elif _POST_NEO.get():   # 수술 후 단계에서 선행 행은 남은 항HER2의 근거로만 쓴다 (TCHP를 다시 주는 후보의 근거가 아님)
-        current = [c for c in current if (c.get("reimbursement") or {}).get("stage") != "neoadjuvant"]
+    skip = _post_neo_adj_rows(current)
+    current = [c for c in current if c not in skip]
+    if not post_neo and _POST_NEO.get():   # 수술 후 단계에서 선행 행은 남은 항HER2의 근거로만 쓴다 (TCHP를 다시 주는 후보의 근거가 아님)
+        current = [c for c in current if _row_stage(c) != "neoadjuvant"]
     exact = post_neo[0] if post_neo else [c for c in current if _drugs_match(option, c, exact=True) or _base_match(option, c)]
     pool = exact if exact_only else (exact or [c for c in current if _drugs_match(option, c)])
     matched = [c for c in valid if c in pool]
