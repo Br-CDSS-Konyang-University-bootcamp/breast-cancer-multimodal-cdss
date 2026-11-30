@@ -269,7 +269,8 @@ TCGA 정답은 실제 날짜가 없으므로, 날짜 칸은 추출값이면 `sta
 
 | 필드 | 설명 |
 |---|---|
-| `options[]` | `therapy`, `drugs`, `rationale`, `evidence`, `guideline_source`(지침 출처, 지금은 ESMO만. ASCO 치료 지침은 재사용 불가로 2026-10-20 제외), `citations`(지침 청크 ID, 1개 이상), `reimbursement`, `reimbursement_reason`, `reimbursement_citations`, `copay`, `pending_notices` |
+| `options[]` | `therapy`, `drugs`, `rationale`, `evidence`, `guideline_source`(지침 출처, 지금은 ESMO만. ASCO 치료 지침은 재사용 불가로 2026-10-20 제외), `citations`(지침 청크 ID, 1개 이상), `reimbursement`, `reimbursement_reason`, `reimbursement_citations`, `copay`, `copay_by_drug`, `pending_notices` |
+| `copay_by_drug` | 약마다 본인부담 (선택, 2026-11-30 B 제안). B 후처리가 맞은 급여 행의 인정 요법(`chunk.json` `reimbursement.regimens`)에서 옮겨 단다. 값은 `급여`(기본 본인부담), `30/100`, `50/100`, `100/100`, `비급여`. 40장(기타 항암제 병용요법) 추가 약은 "(비급여)" 표시가 없으면 `100/100`. 급여로 판정된 후보에만 있고, 계열 이름 후보는 `candidates[]` 조합마다 단다. 화면 2는 `급여`가 아닌 약만 급여 분류 옆에 보인다 |
 | `supportive_options[]` | 함께 처방할 보조 약물 (선택, 2026-11-04 추가). 골 보호제(`drug_classes.csv`의 Bone-modifying Agent)처럼 주 처방에 더하는 약. 항목 형식과 규칙은 `options[]`와 같고, 여기 든 약은 `options[]`에 넣지 않는다. 의사는 주 처방 하나와 보조 약물을 화면 2에서 한 번에 고른다. 근거: `src/input/team_agenda_A_2026-11-04.md` |
 | `tests_needed[]` | 검사 권고. `blocks_therapy`에 이 검사가 없어 추천 대신 권고로 바꾼 치료를 적는다 |
 | `out_of_scope`, `out_of_scope_reason` | 범위 외이거나 검색 결과가 없으면 추천을 만들지 않는다 |
