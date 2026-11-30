@@ -610,3 +610,67 @@ def test_copay_by_drug_prefers_non_combination_row():
     o = {"drugs": ["ribociclib", "letrozole"]}
     assert _copay_by_drug(o, [combo]) == {"ribociclib": "100/100", "letrozole": "급여"}
     assert _copay_by_drug(o, [combo, endo]) == {"ribociclib": "급여", "letrozole": "급여"}
+
+
+# 2026-11-30 run_flow 20261130 점검: HR 음성 ET 후보, PARP 계열 이름, ChT + 면역항암제
+HER2_EARLY = {"patient_ref": "T", "subtype": "HR-/HER2+", "setting": {"disease": "early", "line": "neoadjuvant"},
+              "records": [], "tests_needed": []}
+ET_NOTE = {**KID1, "chunk_id": "esmo-ebc-her2-et", "drugs": [],
+           "text": "TEST: anti-HER2 administration can be combined, if indicated, with RT and ET."}
+
+
+def test_endocrine_only_class_option_dropped_for_hr_negative():
+    """HR 음성 환자에게 ET만 가리키는 계열 이름 후보는 참고로 옮긴다. HR 양성 환자에게는 남긴다 (VC-0144)."""
+    o = opt(therapy="Administration can be combined—if indicated—with RT and ET", drugs=[],
+            rationale=f"권고된다 [{ET_NOTE['chunk_id']}].", citations=[ET_NOTE["chunk_id"]])
+    rec, log = postprocess({"options": [o]}, HER2_EARLY, [ET_NOTE], [], TODAY, phase="neoadjuvant")
+    assert rec["options"] == []
+    assert any(c.startswith("참고 (HR 음성이라 내분비요법 해당 없음)") for c in rec["conflicts"])
+    rec, _ = postprocess({"options": [o]}, {**HER2_EARLY, "subtype": "HR+/HER2+"}, [ET_NOTE], [], TODAY, phase="neoadjuvant")
+    assert [x["therapy"] for x in rec["options"]] == [o["therapy"]]
+
+
+def test_endocrine_only_check_keeps_mixed_names():
+    """ET와 다른 치료가 함께 적힌 이름은 내분비요법만이 아니다."""
+    from src.recommend.postprocess import _endocrine_only
+    assert _endocrine_only("ET alone") and _endocrine_only("OFS + tamoxifen") and _endocrine_only("AI")
+    assert not _endocrine_only("ET + HER2-targeted therapy") and not _endocrine_only("ChT followed by ET")
+    assert not _endocrine_only("AI—ribociclib") and not _endocrine_only("ET + CDK4/6 inhibitor")
+
+
+def test_parp_class_name_expands_to_chunk_drugs():
+    """'PARP 억제제 단독 요법'은 공용 사전 PARP_inhibitor 약 중 인용 청크에 있는 약으로 펼친다 (VC-0140)."""
+    rec_br = {"patient_ref": "T", "subtype": "HR+/HER2-", "setting": {"disease": "metastatic", "line": "2L"},
+              "records": [], "tests_needed": []}
+    parp = {**KID1, "chunk_id": "esmo-mbc-parp", "drugs": ["olaparib", "talazoparib"], "text": "TEST: PARPi for gBRCA."}
+    o = opt(therapy="PARP 억제제 단독 요법", drugs=[], rationale=f"권고된다 [{parp['chunk_id']}].", citations=[parp["chunk_id"]])
+    rows = [_row("ola", ["olaparib"]), _row("tala", ["talazoparib"])]
+    rec, _ = postprocess({"options": [o]}, rec_br, [parp], rows, TODAY)
+    assert {tuple(c["drugs"]) for c in rec["options"][0]["candidates"]} == {("olaparib",), ("talazoparib",)}
+
+
+def test_cht_with_named_ici_uses_rows_with_that_drug():
+    """'Pembrolizumab—ChT (paclitaxel, nab-paclitaxel or carboplatin—gemcitabine)'는 pembrolizumab이 든 행만, 항암은 이름의
+    약으로 (사전 범위 밖 gemcitabine 포함). 항암 단독 행은 쓰지 않는다 (VC-0104·0136)."""
+    rows = [_row("pem-pac", ["pembrolizumab", "paclitaxel"]), _row("pem-gem-carbo", ["pembrolizumab", "gemcitabine", "carboplatin"]),
+            _row("pac", ["paclitaxel"]), _row("pem-eri", ["pembrolizumab", "eribulin"])]
+    cands, _ = _broad("Pembrolizumab—ChT (paclitaxel, nab-paclitaxel or carboplatin—gemcitabine)", rows,
+                      **{**MET, "subtype": "TNBC", "menopausal": None})
+    assert {tuple(c["drugs"]) for c in cands} == {("pembrolizumab", "paclitaxel"), ("pembrolizumab", "gemcitabine", "carboplatin")}
+    # 이름에 항암 약이 없으면 사전 범위(전이성 TNBC 항암)로. 같은 세부 계열 약이 둘 든 행('AC 또는 EC'를 한 행에 적은
+    # 병용 행)은 한 조합으로 쓰지 않는다
+    rows.append(_row("pem-ac-ec", ["pembrolizumab", "doxorubicin", "epirubicin", "cyclophosphamide"]))
+    cands, _ = _broad("ChT plus pembrolizumab", rows, **{**MET, "subtype": "TNBC", "menopausal": None})
+    assert {tuple(c["drugs"]) for c in cands} == {("pembrolizumab", "paclitaxel"), ("pembrolizumab", "eribulin")}
+
+
+def test_expanded_class_option_still_merged_into_same_advice():
+    """ChT + 면역항암제 후보가 펼쳐져도, 같은 청크를 약으로 쓴 후보가 있으면 하나로 합친다 (VH-B0006)."""
+    drug = opt(therapy="paclitaxel-carboplatin then AC with pembrolizumab",
+               drugs=["paclitaxel", "carboplatin", "doxorubicin", "cyclophosphamide", "pembrolizumab"],
+               rationale=f"권고된다 [{ICI['chunk_id']}].", citations=[ICI["chunk_id"]])
+    cls = opt(therapy="Neoadjuvant ChT plus pembrolizumab", drugs=[], rationale=f"권고된다 [{ICI['chunk_id']}].",
+              citations=[ICI["chunk_id"]])
+    for options in ([drug, cls], [cls, drug]):
+        rec, _ = _tnbc(options)
+        assert [o["therapy"] for o in rec["options"]] == [drug["therapy"]]
