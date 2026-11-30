@@ -263,7 +263,7 @@ function renderDocs(focus) {
     const vals = d.values.length ? d.values.map((v, j) => {
       const meta = [SPECIMEN[v.specimen] || v.specimen || "", v.note || "", v.observed_date || ""].filter(Boolean).join(" · ");
       return `<div class="val" data-doc="${i}" data-val="${j}"><span class="k">${esc(v.label)}</span>` +
-        `<span class="raw">${esc(v.raw)}${v.status === "not_done" ? " (미시행)" : ""}${meta ? `<span class="meta">${esc(meta)}</span>` : ""}</span></div>`;
+        `<span class="raw">${esc(v.raw)}${v.status === "not_done" && !/시행/.test(v.raw || "") ? " (미시행)" : ""}${meta ? `<span class="meta">${esc(meta)}</span>` : ""}</span></div>`;
     }).join("") : `<div class="footnote" style="padding:0 4px">이 문서에서 읽은 값 없음</div>`;
     const open = focus && focus.doc === i;
     return `<div class="doc"><h3>[${esc(d.type_label)}] ${esc(d.doc_date || "날짜 없음")} <span>${esc(d.doc_id)}</span>
