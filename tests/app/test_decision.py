@@ -150,3 +150,12 @@ def test_basis_copied_and_null_outside_accept(tmp_path):
     assert errors == [] and doc["selected_candidate_index"] is None and doc["reimbursement_basis"] is None   # 옛 추천 결과는 칸이 없음
     _, doc, errors = save(tmp_path, action="defer", defer_reason="mdt")
     assert errors == [] and doc["reimbursement_basis"] is None and doc["selected_candidate_index"] is None
+
+
+def test_ranked_same_evidence_uses_reimbursement_tier_then_llm_order():
+    """근거 수준이 같으면 급여·조건 확인 필요를 한 등급으로 보고 LLM 순서를 따르고, 급여 기준 없음은 뒤로 (2026-11-30, VC-0104)."""
+    opts = [{"evidence": "LoE I, GoR A", "reimbursement": "no_criteria"},
+            {"evidence": "LoE I, GoR A", "reimbursement": "covered_conditions_unverified"},
+            {"evidence": "LoE I, GoR A", "reimbursement": "covered"},
+            {"evidence": "LoE II, GoR B", "reimbursement": "covered"}]
+    assert [o["index"] for o in s2.ranked(opts)] == [1, 2, 0, 3]
