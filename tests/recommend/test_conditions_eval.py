@@ -329,3 +329,16 @@ def test_default_is_final_with_review_note():
     assert res["status"] == "met" and res["reason"].endswith("의료진 검토 전")
     res = make_conditions_checker(patient(), record(PIK3CA="negative"))({"drugs": ["capivasertib"]}, [rchunk])
     assert res["status"] == "not_met" and "의료진 검토 전" in res["reason"]
+
+
+def test_cycles_total_zero_when_drug_never_given():
+    """그 약을 받은 적이 없으면 0주기라 '14주기 이하'를 충족한다. 받았는데 주기 기록이 없거나 이력 칸이 없으면 알 수 없음
+    (2026-12-01, VC-0105 T-DM1)."""
+    it = item("cycles_total", "lte", 14, of={"drugs": ["trastuzumab emtansine"]})
+    assert evaluate_item(it, patient(), record()) is True
+    given = {"drugs": ["trastuzumab emtansine"], "setting": "adjuvant", "start_day": 100, "end_day": 300}
+    assert evaluate_item(it, patient(treatment_history=[given]), record()) is None
+    assert evaluate_item(it, patient(treatment_history=[{**given, "cycles": {"value": 15}}]), record()) is False
+    no_history = patient()
+    del no_history["fields"]["treatment_history"]
+    assert evaluate_item(it, no_history, record()) is None

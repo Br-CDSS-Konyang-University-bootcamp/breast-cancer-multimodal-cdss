@@ -354,8 +354,14 @@ def _value(field, it, patient_state, record):
             return None
         return sum(days) / 365
     if field == "cycles_total":
+        # 그 약을 받은 적이 없으면 지금까지 0주기 ('투여주기: 14주기 이하'를 처음 쓰는 약도 충족. 2026-12-01, VC-0105
+        # T-DM1 adj-r25가 이력이 없어 알 수 없음이던 것). 투약 이력 칸 자체가 없을 때만 알 수 없음
+        if fields.get("treatment_history") is None:
+            return None
         rows = _entries(fields, of)
-        if not rows or any(not t.get("cycles") for t in rows):
+        if not rows:
+            return 0
+        if any(not t.get("cycles") for t in rows):
             return None
         return sum(t["cycles"]["value"] for t in rows)
     if field == "cumulative_dose_mg_m2":
