@@ -87,8 +87,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N2a M0, stage IIIA",
-          "char_start": 539,
-          "char_end": 561
+          "char_start": 537,
+          "char_end": 559
         }
       ]
     },
@@ -112,8 +112,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N2a M0, stage IIIA",
-          "char_start": 539,
-          "char_end": 561
+          "char_start": 537,
+          "char_end": 559
         }
       ]
     },
@@ -127,8 +127,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 5개 / 검사 18개",
-          "char_start": 516,
-          "char_end": 530
+          "char_start": 514,
+          "char_end": 528
         }
       ]
     },
@@ -142,16 +142,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 551,
-          "char_end": 561
+          "char_start": 549,
+          "char_end": 559
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "no",
+      "system": "yes",
       "system_source": "patient_state",
-      "confirmed": "no",
+      "confirmed": "yes",
       "status": "confirmed"
     },
     "grade": {

@@ -87,8 +87,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1 M0, stage IIB (AJCC 6th)",
-          "char_start": 573,
-          "char_end": 604
+          "char_start": 571,
+          "char_end": 602
         }
       ]
     },
@@ -112,8 +112,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1 M0, stage IIB (AJCC 6th)",
-          "char_start": 573,
-          "char_end": 604
+          "char_start": 571,
+          "char_end": 602
         }
       ]
     },
@@ -127,8 +127,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 26개",
-          "char_start": 550,
-          "char_end": 564
+          "char_start": 548,
+          "char_end": 562
         }
       ]
     },
@@ -142,16 +142,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIB",
-          "char_start": 584,
-          "char_end": 593
+          "char_start": 582,
+          "char_end": 591
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "no",
+      "system": "yes",
       "system_source": "patient_state",
-      "confirmed": "no",
+      "confirmed": "yes",
       "status": "confirmed"
     },
     "grade": {

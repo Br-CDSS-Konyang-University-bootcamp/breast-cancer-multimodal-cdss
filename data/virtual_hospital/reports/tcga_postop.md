@@ -1,6 +1,6 @@
 # TCGA ① (수술 후) 가상환자 세트 — 생성 보고
 
-mini 커밋: `435f0438` · 실행: `python -m src.virtual_hospital.scripts.build`
+mini 커밋: `c04cff4b` · 실행: `python -m src.virtual_hospital.scripts.build`
 
 ## 인원
 

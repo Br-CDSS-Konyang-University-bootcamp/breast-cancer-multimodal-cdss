@@ -79,8 +79,8 @@
         {
           "doc_id": "D2",
           "quote": "pT1c N0 M0, stage I (AJCC 6th)",
-          "char_start": 549,
-          "char_end": 579
+          "char_start": 547,
+          "char_end": 577
         }
       ]
     },
@@ -104,8 +104,8 @@
         {
           "doc_id": "D2",
           "quote": "pT1c N0 M0, stage I (AJCC 6th)",
-          "char_start": 549,
-          "char_end": 579
+          "char_start": 547,
+          "char_end": 577
         }
       ]
     },
@@ -119,8 +119,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 3개",
-          "char_start": 527,
-          "char_end": 540
+          "char_start": 525,
+          "char_end": 538
         }
       ]
     },
@@ -134,16 +134,16 @@
         {
           "doc_id": "D2",
           "quote": "stage I",
-          "char_start": 561,
-          "char_end": 568
+          "char_start": 559,
+          "char_end": 566
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "no",
+      "system": "yes",
       "system_source": "patient_state",
-      "confirmed": "no",
+      "confirmed": "yes",
       "status": "confirmed"
     },
     "grade": {

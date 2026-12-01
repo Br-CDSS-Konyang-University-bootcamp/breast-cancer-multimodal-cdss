@@ -9,7 +9,7 @@ O) ECOG PS 1
 A) Rt. breast cancer, 2022.4.4 core bx로 진단, 2022.4.25 수술
    2023.10.12 골·간·폐·뇌·피부 전이
    보조 anastrozole 2023.10.12 종료
-   수술 불가 (inoperable)
+   수술 가능 (operable)
 
 P) 고식 항암 1차 치료 결정
 

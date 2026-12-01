@@ -87,8 +87,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N1a M0, stage IIIA (AJCC 7th)",
-          "char_start": 624,
-          "char_end": 657
+          "char_start": 622,
+          "char_end": 655
         }
       ]
     },
@@ -112,8 +112,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N1a M0, stage IIIA (AJCC 7th)",
-          "char_start": 624,
-          "char_end": 657
+          "char_start": 622,
+          "char_end": 655
         }
       ]
     },
@@ -127,8 +127,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 3개 / 검사 26개",
-          "char_start": 601,
-          "char_end": 615
+          "char_start": 599,
+          "char_end": 613
         }
       ]
     },
@@ -142,16 +142,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 636,
-          "char_end": 646
+          "char_start": 634,
+          "char_end": 644
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "no",
+      "system": "yes",
       "system_source": "patient_state",
-      "confirmed": "no",
+      "confirmed": "yes",
       "status": "confirmed"
     },
     "grade": {

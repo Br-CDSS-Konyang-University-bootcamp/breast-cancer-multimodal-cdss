@@ -8,7 +8,7 @@ VH-T0043,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0043,stage.positive_ln_count,not_recorded,,derived,①,N-05,,,,"원래 {'positive': 26, 'examined': '[Not Available]'}: 전이 수·검사 수 중 하나가 없으면 mini가 읽지 못해 쓰지 않음 (pN으로 남음)"
 VH-T0043,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0043,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0043,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0043,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T1b N3a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0043,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-14,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0043,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-14,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0043,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2024-04-14,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -39,7 +39,7 @@ VH-T0715,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
 VH-T0715,stage.positive_ln_count,present,"{""positive"": 5, ""examined"": 18}",real,,M-01,mini convert,,,
 VH-T0715,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0715,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0715,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0715,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T3 N2a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0715,receptors.er_percent,present,"{""allred"": {""total"": 3, ""ps"": 2, ""is"": 1}, ""result"": ""low_positive""}",derived,①,D-08,,2022-08-22,primary,"판정은 실제, PS는 구간 [1, 9]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0715,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",derived,①,D-08,,2022-08-22,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0715,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2022-08-22,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -69,7 +69,7 @@ VH-T0716,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0716,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 8}",real,,M-01,mini convert,,,
 VH-T0716,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0716,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0716,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0716,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0716,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-24,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0716,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-24,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0716,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-01-24,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -100,7 +100,7 @@ VH-T0102,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0102,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 12}",real,,M-01,mini convert,,,
 VH-T0102,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0102,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
-VH-T0102,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0102,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0102,receptors.er_percent,present,"{""allred"": {""total"": 5, ""ps"": 3, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-04-25,primary,"판정은 실제, PS는 구간 [20, 29]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0102,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2022-04-25,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0102,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2022-04-25,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -131,7 +131,7 @@ VH-T0107,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0107,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 5}",real,,M-01,mini convert,,,
 VH-T0107,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0107,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0107,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0107,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T1 N1a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0107,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-30,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0107,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-01-30,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0107,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-01-30,primary,"원래 {'score': '2+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
@@ -162,7 +162,7 @@ VH-T0717,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0717,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 2}",real,,M-01,mini convert,,,
 VH-T0717,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0717,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0717,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0717,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0717,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-09-12,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0717,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-09-12,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0717,receptors.her2_ihc,present,"{""score"": ""0""}",synthetic,②,Y-07,,2022-09-12,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -193,7 +193,7 @@ VH-T0203,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0203,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 26}",real,,M-01,mini convert,,,
 VH-T0203,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0203,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0203,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0203,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0203,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2023-07-30,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0203,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 4, ""is"": 2}, ""result"": ""positive""}",derived,①,D-08,,2023-07-30,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0203,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2023-07-30,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -224,7 +224,7 @@ VH-T0213,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0213,stage.positive_ln_count,present,"{""positive"": 15, ""examined"": 32}",real,,M-01,mini convert,,,
 VH-T0213,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0213,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0213,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0213,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N3 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0213,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-27,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0213,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-27,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0213,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
@@ -255,7 +255,7 @@ VH-T0214,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0214,stage.positive_ln_count,present,"{""positive"": 11, ""examined"": 11}",real,,M-01,mini convert,,,
 VH-T0214,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0214,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0214,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0214,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N3 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0214,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",derived,①,D-08,,2022-05-13,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0214,receptors.pr_percent,present,"{""allred"": {""total"": 3, ""ps"": 2, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-05-13,primary,"판정은 실제, PS는 구간 [1, 9]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0214,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2022-05-13,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -285,7 +285,7 @@ VH-T0720,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0720,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 15}",real,,M-01,mini convert,,,
 VH-T0720,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0720,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0720,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0720,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0720,receptors.er_percent,present,"{""allred"": {""total"": 5, ""ps"": 3, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2023-12-05,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0720,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",derived,①,D-08,,2023-12-05,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0720,receptors.her2_ihc,present,"{""score"": ""1+""}",synthetic,②,Y-07,,2023-12-05,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -315,7 +315,7 @@ VH-T0721,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
 VH-T0721,stage.positive_ln_count,present,"{""positive"": 4, ""examined"": 16}",real,,M-01,mini convert,,,
 VH-T0721,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0721,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0721,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0721,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N2 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0721,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-10-21,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0721,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-10-21,primary,"판정은 실제, PS는 구간 [80, 89]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0721,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-10-21,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -346,7 +346,7 @@ VH-T0727,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0727,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 12}",real,,M-01,mini convert,,,
 VH-T0727,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0727,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0727,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0727,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0727,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-28,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0727,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-28,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0727,receptors.her2_ihc,present,"{""score"": ""0""}",synthetic,②,Y-07,,2024-04-28,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -376,7 +376,7 @@ VH-T0514,stage.group,present,"""I""",real,,M-01,mini convert,,,
 VH-T0514,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 1}",real,,M-01,mini convert,,,
 VH-T0514,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0514,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0514,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0514,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T1c N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0514,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-07-14,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0514,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-07-14,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0514,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-07-14,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -407,7 +407,7 @@ VH-T0516,stage.group,present,"""I""",real,,M-01,mini convert,,,
 VH-T0516,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 3}",real,,M-01,mini convert,,,
 VH-T0516,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0516,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0516,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0516,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T1c N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0516,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-15,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0516,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-01-15,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0516,receptors.her2_ihc,present,"{""score"": ""3+""}",derived,①,D-05,,2024-01-15,primary,"원래 {'score': '3+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
@@ -437,7 +437,7 @@ VH-T0546,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0546,stage.positive_ln_count,present,"{""positive"": 1, ""examined"": 3}",real,,M-01,mini convert,,,
 VH-T0546,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0546,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0546,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0546,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0546,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-05-31,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0546,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-05-31,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0546,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-05-31,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -468,7 +468,7 @@ VH-T0561,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0561,stage.positive_ln_count,present,"{""positive"": 27, ""examined"": 28}",real,,M-01,mini convert,,,
 VH-T0561,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0561,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0561,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0561,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N3a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0561,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2023-01-11,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0561,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2023-01-11,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0561,receptors.her2_ihc,present,"{""score"": ""3+""}",derived,①,D-05,,2023-01-11,primary,"원래 {'score': '3+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
@@ -498,7 +498,7 @@ VH-T0729,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
 VH-T0729,stage.positive_ln_count,present,"{""positive"": 5, ""examined"": 44}",real,,M-01,mini convert,,,
 VH-T0729,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0729,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0729,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0729,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T3 N2a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0729,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-11-24,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0729,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-11-24,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0729,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-11-24,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -528,7 +528,7 @@ VH-T0730,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0730,stage.positive_ln_count,present,"{""positive"": 21, ""examined"": 25}",real,,M-01,mini convert,,,
 VH-T0730,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0730,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0730,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0730,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N3 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0730,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2022-08-21,primary,"판정은 실제, 총점은 실제, PS+IS는 같은 총점이 나눠 적힌 실제 환자 분포에서"
 VH-T0730,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2022-08-21,primary,"판정은 실제, 총점은 실제, PS+IS는 같은 총점이 나눠 적힌 실제 환자 분포에서"
 VH-T0730,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
@@ -559,7 +559,7 @@ VH-T0578,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0578,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 10}",real,,M-01,mini convert,,,
 VH-T0578,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0578,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0578,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0578,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0578,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-02-16,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0578,receptors.pr_percent,present,"{""allred"": {""total"": 5, ""ps"": 4, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-02-16,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0578,receptors.her2_ihc,present,"{""score"": ""3+""}",synthetic,②,Y-07,,2024-02-16,primary,원래 IHC 판정 positive만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -590,7 +590,7 @@ VH-T0731,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0731,stage.positive_ln_count,present,"{""positive"": 1, ""examined"": 21}",real,,M-01,mini convert,,,
 VH-T0731,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0731,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
-VH-T0731,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0731,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N1b M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0731,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",derived,①,D-08,,2023-06-09,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0731,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2023-06-09,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0731,receptors.her2_ihc,present,"{""score"": ""1+""}",synthetic,②,Y-07,,2023-06-09,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -620,7 +620,7 @@ VH-T0733,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0733,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 2}",real,,M-01,mini convert,,,
 VH-T0733,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0733,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0733,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0733,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T2 N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0733,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0733,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0733,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2025-01-14,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -650,7 +650,7 @@ VH-T0736,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
 VH-T0736,stage.positive_ln_count,present,"{""positive"": 3, ""examined"": 26}",real,,M-01,mini convert,,,
 VH-T0736,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0736,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
-VH-T0736,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0736,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T3 N1a M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0736,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-12-17,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0736,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-12-17,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0736,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
@@ -681,7 +681,7 @@ VH-T0737,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0737,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 6}",real,,M-01,mini convert,,,
 VH-T0737,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0737,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0737,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0737,stage.operable,present,"""yes""",derived,①,D-13,,,,"pTNM T3 N0 M0 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0737,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-02-24,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0737,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-02-24,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0737,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,

@@ -8,7 +8,7 @@ O) ECOG PS 0
 
 A) Lt. breast cancer, 2024.12.24 core bx로 진단, 2025.1.14 수술
    2026.12.23 원격 림프절 전이
-   수술 불가 (inoperable)
+   수술 가능 (operable)
 
 P) 고식 1차 치료 결정
 

@@ -186,7 +186,7 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
     else:
         d.put("재발 소견 없음", F("recurrence.status", "none")).t("\n")
     op = R["stage.operable"]
-    if op.status == "present":                     # D-13: 지금의 퍼짐 정도로 정한 수술 가능 판단
+    if op.status == "present":                     # D-13: 진단 시 원발 병변의 수술 가능 판단 (TNM)
         d.t("   ").put(OPERABLE_TEXT[op.value], F("stage.operable", op.value)).t("\n")
     nd_genes = [g for g in GENES if R[f"molecular.mutations.{g}"].status == "not_done"]
     if nd_genes:                                   # N-04: 실제 미시행은 "시행하지 않음"으로 쓴다 (report_templates §1.5)

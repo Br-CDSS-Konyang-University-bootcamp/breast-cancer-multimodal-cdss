@@ -209,7 +209,6 @@ def run(branch: str, pts: list, pss: dict, cls: dict, env: set) -> None:
             p.add(Rec("recurrence.metastatic_sites", "present", sites, "derived", "①", "M-01, D-14", source_column="nte_sites"))
             p.add(Rec("recurrence.metastasis_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
             p.add(Rec("recurrence.recurrence_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
-            p.add(Rec("stage.operable", "present", "no", "derived", "①", "D-13", note="원격 재발 = 지금 원격 전이 (M1)"))
             p.add(Rec("recurrence.recurrence_date", "present", render.Chart(p.vp_id, p.dx_date, 0).on(mday), "derived", "①",
                       "D-01", note="가짜 진단일 + 실제 전이 일수"))
         p.treatments, later, tproblems = tried

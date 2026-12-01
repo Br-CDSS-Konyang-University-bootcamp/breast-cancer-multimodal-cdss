@@ -50,7 +50,8 @@ OPERABLE_TEXT = {"yes": "수술 가능 (operable)", "no": "수술 불가 (inoper
 
 
 def operable_by_tnm(t: str | None, n: str | None, m: str | None) -> str | None:
-    """D-13: 수술 가능 = 수술해도 암 전체를 치료할 수 없는 상태가 아닌지 (실제로 수술했는지와 무관).
+    """D-13: 수술 가능 = 진단 시 원발 병변을 수술로 다 치료할 수 없는 상태가 아닌지 (실제로 수술했는지와 무관,
+    D conditions.py의 operable "진단 시 기준"과 같은 시점. 재발 병소의 절제 가능성은 D recurrence_operable이 따로 본다).
     M1 → no (ABC 6/7: 진행성 = 수술 불가 LABC + 전이성, ESMO MBC 2026 원발 국소치료 권하지 않음 [II, D]).
     T4(염증성 T4d 포함)·N3 → no (ABC 6/7 Section X 절제 불가 LABC, Br J Radiol 2019 표 1: IIIB·IIIC 수술 불가).
     T0~3·N0~2 → yes (같은 표: IIB·IIIA 수술 가능). T·N이 X이거나 없으면 판단하지 않는다 (None)."""

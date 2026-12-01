@@ -8,7 +8,7 @@ O) ECOG PS 0
 
 A) Rt. breast cancer, 2023.12.25 core bx로 진단, 2024.1.15 수술
    2024.2.17 골·간·유방 전이
-   수술 불가 (inoperable)
+   수술 가능 (operable)
 
 P) 고식 내분비 1차 치료 결정
 

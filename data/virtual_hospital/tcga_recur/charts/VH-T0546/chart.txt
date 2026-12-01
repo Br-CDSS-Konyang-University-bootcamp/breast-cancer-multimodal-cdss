@@ -9,7 +9,7 @@ O) ECOG PS 0
 A) Lt. breast cancer, 2024.5.10 core bx로 진단, 2024.5.31 수술
    2029.4.24 간 전이
    보조 tamoxifen 2029.4.24 종료
-   수술 불가 (inoperable)
+   수술 가능 (operable)
 
 P) 고식 내분비 2차 치료 결정
 

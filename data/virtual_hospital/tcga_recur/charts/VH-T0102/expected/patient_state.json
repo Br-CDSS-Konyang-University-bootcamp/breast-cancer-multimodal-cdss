@@ -45,8 +45,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
-          "char_start": 438,
-          "char_end": 478
+          "char_start": 436,
+          "char_end": 476
         }
       },
       "grade": {
@@ -56,8 +56,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "III (Nottingham grade 3)",
-          "char_start": 490,
-          "char_end": 514
+          "char_start": 488,
+          "char_end": 512
         }
       }
     },
@@ -78,8 +78,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N1 M0, stage IIB",
-          "char_start": 579,
-          "char_end": 599
+          "char_start": 577,
+          "char_end": 597
         }
       },
       "group": {
@@ -89,8 +89,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIB",
-          "char_start": 590,
-          "char_end": 599
+          "char_start": 588,
+          "char_end": 597
         }
       },
       "positive_ln_count": {
@@ -103,8 +103,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 2개 / 검사 12개",
-          "char_start": 556,
-          "char_end": 570
+          "char_start": 554,
+          "char_end": 568
         }
       },
       "disease_extent": {
@@ -114,8 +114,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIB",
-          "char_start": 590,
-          "char_end": 599
+          "char_start": 588,
+          "char_end": 597
         }
       },
       "metastatic_sites": {
@@ -125,19 +125,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N1 M0",
-          "char_start": 579,
-          "char_end": 588
+          "char_start": 577,
+          "char_end": 586
         }
       },
       "operable": {
         "status": "present",
-        "value": "no",
-        "raw": "수술 불가 (inoperable)",
+        "value": "yes",
+        "raw": "수술 가능 (operable)",
         "source": {
           "doc_id": "D1",
-          "quote": "수술 불가 (inoperable)",
+          "quote": "수술 가능 (operable)",
           "char_start": 297,
-          "char_end": 315
+          "char_end": 313
         }
       }
     },
@@ -158,8 +158,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 양성 (Allred 5, 3+2)",
-          "char_start": 610,
-          "char_end": 631
+          "char_start": 608,
+          "char_end": 629
         }
       },
       "pr_percent": {
@@ -178,8 +178,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 음성 (Allred 0, 0+0)",
-          "char_start": 634,
-          "char_end": 655
+          "char_start": 632,
+          "char_end": 653
         }
       },
       "her2_ihc": {
@@ -193,8 +193,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 2+",
-          "char_start": 658,
-          "char_end": 672
+          "char_start": 656,
+          "char_end": 670
         }
       },
       "her2_ish": {
@@ -209,8 +209,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 FISH: not amplified",
-          "char_start": 675,
-          "char_end": 699
+          "char_start": 673,
+          "char_end": 697
         }
       },
       "pdl1": {
@@ -229,8 +229,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 30%",
-          "char_start": 702,
-          "char_end": 712
+          "char_start": 700,
+          "char_end": 710
         }
       }
     },
@@ -242,8 +242,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 375,
-          "char_end": 379
+          "char_start": 373,
+          "char_end": 377
         }
       },
       "age": {
@@ -253,8 +253,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 375,
-          "char_end": 379
+          "char_start": 373,
+          "char_end": 377
         }
       },
       "menopausal_status": {
@@ -307,8 +307,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "bevacizumab   2022.6.10   2022.10.14   #8   -   -",
-          "char_start": 1165,
-          "char_end": 1214
+          "char_start": 1163,
+          "char_end": 1212
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -336,8 +336,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "doxorubicin 66.3mg/m2 + cyclophosphamide   2022.6.10   2022.7.21   q2w #4   -   계획된 변경",
-          "char_start": 1221,
-          "char_end": 1307
+          "char_start": 1219,
+          "char_end": 1305
         },
         "doses": [
           {
@@ -378,8 +378,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "paclitaxel   2022.8.5   2022.10.28   q4w #4   -   -",
-          "char_start": 1314,
-          "char_end": 1365
+          "char_start": 1312,
+          "char_end": 1363
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -401,8 +401,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "anastrozole   2022.11.1   2023.10.12   -   -   진행",
-          "char_start": 1372,
-          "char_end": 1421
+          "char_start": 1370,
+          "char_end": 1419
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -425,8 +425,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "anastrozole   2022.11.1   현재 투약 중   -   -   -",
-          "char_start": 1428,
-          "char_end": 1473
+          "char_start": 1426,
+          "char_end": 1471
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -458,8 +458,8 @@
           "source": {
             "doc_id": "D4",
             "quote": "doxorubicin 66.3mg/m2 + cyclophosphamide   2022.6.10   2022.7.21   q2w #4   -   계획된 변경",
-            "char_start": 1221,
-            "char_end": 1307
+            "char_start": 1219,
+            "char_end": 1305
           }
         }
       ]
@@ -562,8 +562,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "PIK3CA": {
@@ -574,8 +574,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "AKT1": {
@@ -586,8 +586,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "PTEN": {
@@ -598,8 +598,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "BRCA1": {
@@ -610,8 +610,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "BRCA2": {
@@ -622,8 +622,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         },
         "PALB2": {
@@ -634,8 +634,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 917,
-            "char_end": 962
+            "char_start": 915,
+            "char_end": 960
           }
         }
       }

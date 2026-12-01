@@ -568,7 +568,7 @@ def build(vp: str, pid: str, row: pd.Series, ps: dict, ctx: Context, slides: lis
     tnm = p.recs["stage.ptnm"].value if p.recs["stage.ptnm"].status == "present" else {}
     op = operable_by_tnm(tnm.get("t"), tnm.get("n"), tnm.get("m"))
     p.add(Rec("stage.operable", "present" if op else "not_recorded", op, "derived", "①", "D-13",
-              note=f"pTNM {tnm.get('t')} {tnm.get('n')} {tnm.get('m')} (수술 여부와 무관, 지금의 퍼짐 정도)"))
+              note=f"pTNM {tnm.get('t')} {tnm.get('n')} {tnm.get('m')} (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"))
     p.add(Rec("diagnosis.diagnosis_date", "present", dxd, "derived", "⑤", "D-01"))
     p.add(Rec("recurrence.status", "present", "none", "derived", "①", "D-03", note="판정 기준일 = 수술 직후"))
 

@@ -8,7 +8,7 @@ VH-T0710,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0710,stage.positive_ln_count,present,"{""positive"": 12, ""examined"": 15}",real,,M-01,mini convert,,,
 VH-T0710,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0710,stage.metastatic_sites,present,"[""other: 난소""]",derived,①,D-14,,,,원래 ['other: Ovary']
-VH-T0710,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4b N3a M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0710,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4b N3a M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0710,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-05-31,primary,"판정은 실제, PS는 구간 [80, 89]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0710,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-05-31,primary,"판정은 실제, PS는 구간 [80, 89]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0710,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-05-31,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -35,7 +35,7 @@ VH-T0711,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0711,stage.positive_ln_count,present,"{""positive"": 8, ""examined"": 9}",real,,M-01,mini convert,,,
 VH-T0711,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0711,stage.metastatic_sites,present,"[""bone""]",derived,①,D-14,,,,그대로
-VH-T0711,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N2a M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0711,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N2a M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0711,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-08,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0711,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-08,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0711,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-12-08,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -62,7 +62,7 @@ VH-T0712,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0712,stage.positive_ln_count,present,"{""positive"": 4, ""examined"": 15}",real,,M-01,mini convert,,,
 VH-T0712,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0712,stage.metastatic_sites,present,"[""liver""]",derived,①,D-14,,,,그대로
-VH-T0712,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N2 M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0712,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T2 N2 M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0712,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-08,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0712,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-04-08,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0712,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
@@ -89,7 +89,7 @@ VH-T0713,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0713,stage.positive_ln_count,present,"{""positive"": 10, ""examined"": 14}",real,,M-01,mini convert,,,
 VH-T0713,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0713,stage.metastatic_sites,present,"[""liver""]",derived,①,D-14,,,,그대로
-VH-T0713,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T3 N3 M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0713,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T3 N3 M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0713,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0713,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0713,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2025-01-14,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -116,7 +116,7 @@ VH-T0726,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0726,stage.positive_ln_count,not_recorded,,real,,M-01,mini convert,,,
 VH-T0726,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0726,stage.metastatic_sites,present,"[""bone""]",derived,①,D-14,,,,그대로
-VH-T0726,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4b N2 M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0726,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4b N2 M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0726,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-12-09,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0726,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 4, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-12-09,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0726,receptors.her2_ihc,present,"{""score"": ""1+""}",synthetic,②,Y-07,,2022-12-09,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
@@ -143,7 +143,7 @@ VH-T0738,stage.group,present,"""IV""",real,,M-01,mini convert,,,
 VH-T0738,stage.positive_ln_count,not_recorded,,real,,M-01,mini convert,,,
 VH-T0738,stage.disease_extent,present,"""metastatic""",real,,M-01,mini convert,,,
 VH-T0738,stage.metastatic_sites,present,"[""bone"", ""liver""]",derived,①,D-14,,,,그대로
-VH-T0738,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4d N3b M1 (수술 여부와 무관, 지금의 퍼짐 정도)"
+VH-T0738,stage.operable,present,"""no""",derived,①,D-13,,,,"pTNM T4d N3b M1 (수술 여부와 무관, 진단 시 원발 병변. ② 재발 장면도 이 값)"
 VH-T0738,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-11-01,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0738,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-11-01,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0738,receptors.her2_ihc,present,"{""score"": ""3+""}",derived,①,D-05,,2024-11-01,primary,"원래 {'score': '3+', 'result': 'positive'} (판정은 점수에서 B가 정함)"

@@ -87,8 +87,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1 M0, stage IIB",
-          "char_start": 579,
-          "char_end": 599
+          "char_start": 577,
+          "char_end": 597
         }
       ]
     },
@@ -112,8 +112,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1 M0, stage IIB",
-          "char_start": 579,
-          "char_end": 599
+          "char_start": 577,
+          "char_end": 597
         }
       ]
     },
@@ -127,8 +127,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 2개 / 검사 12개",
-          "char_start": 556,
-          "char_end": 570
+          "char_start": 554,
+          "char_end": 568
         }
       ]
     },
@@ -142,16 +142,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIB",
-          "char_start": 590,
-          "char_end": 599
+          "char_start": 588,
+          "char_end": 597
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "no",
+      "system": "yes",
       "system_source": "patient_state",
-      "confirmed": "no",
+      "confirmed": "yes",
       "status": "confirmed"
     },
     "grade": {
