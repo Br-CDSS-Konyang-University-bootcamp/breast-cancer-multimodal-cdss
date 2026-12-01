@@ -814,6 +814,72 @@ def _neo_rows():
     return [neo, other, adj, adj_tchp]
 
 
+def _phased_neo_rows():
+    """D #184 형식: 선행 HER2 행에 수술 전(phase neoadjuvant)·수술 후(phase adjuvant) 인정 요법이 따로 있다."""
+    tchp = _row("neo-tchp-p", ["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])
+    tchp["reimbursement"].update(stage="neoadjuvant", regimens=[
+        {**_reg(["pertuzumab", "trastuzumab", "docetaxel", "carboplatin"], copay={"pertuzumab": "30/100"}), "phase": "neoadjuvant"},
+        {**_reg(["trastuzumab"]), "phase": "adjuvant"},
+        {**_reg(["trastuzumab", "pertuzumab"], copay={"pertuzumab": "100/100"}), "phase": "adjuvant"}])
+    ptd = _row("neo-ptd-p", ["docetaxel", "trastuzumab", "pertuzumab", "fluorouracil", "epirubicin", "cyclophosphamide"])
+    ptd["reimbursement"].update(stage="neoadjuvant", regimens=[
+        {**_reg(["pertuzumab", "trastuzumab", "docetaxel"], copay={"pertuzumab": "30/100"}), "phase": "neoadjuvant"},
+        {**_reg(["fluorouracil", "epirubicin", "cyclophosphamide", "trastuzumab"]), "phase": "adjuvant"},
+        {**_reg(["fluorouracil", "epirubicin", "cyclophosphamide", "trastuzumab", "pertuzumab"],
+                copay={"pertuzumab": "100/100"}), "phase": "adjuvant"}])
+    return [tchp, ptd]
+
+
+def test_regimen_phase_follows_decision_phase():
+    """인정 요법에 단계(phase)가 있으면 이번 결정 단계의 항목만 맞춘다 (D #184, 2026-12-01). 수술 전 결정에서 trastuzumab
+    단독은 선행 행의 수술 후 항목과 맞지 않고, 같은 pertuzumab도 수술 전 30/100, 수술 후 100/100으로 나온다.
+    선행 뒤 수술 후 판정은 받은 선행 행의 수술 후 요법으로만 한다 (PTD를 받았으면 FEC + trastuzumab ± pertuzumab)."""
+    from src.recommend import postprocess as P
+    met = lambda o, rows: {"status": "met", "reason": ""}   # noqa: E731
+    rows = {r["chunk_id"]: r for r in _phased_neo_rows()}
+
+    def classify(drugs, phase, neo_drugs=None):
+        P._PHASE.set(phase)
+        P._POST_NEO.set({"neo_drugs": set(neo_drugs), "pcr": "yes"} if neo_drugs else None)
+        o = {"therapy": "x", "drugs": drugs, "reimbursement": "covered", "reimbursement_reason": "", "reimbursement_citations": []}
+        try:
+            P._classify(o, rows, TODAY, met)
+        finally:
+            P._PHASE.set(None)
+            P._POST_NEO.set(None)
+        return o
+    P._PHASE.set("neoadjuvant")
+    assert P._regimen_for({"drugs": ["trastuzumab"]}, rows["neo-tchp-p"])[0] is None
+    P._PHASE.set(None)
+    o = classify(["pertuzumab", "trastuzumab", "docetaxel", "carboplatin"], "neoadjuvant")
+    assert o["copay_by_drug"]["pertuzumab"] == "30/100"
+    tchp = ["pertuzumab", "trastuzumab", "docetaxel", "carboplatin"]
+    o = classify(["trastuzumab", "pertuzumab"], "adjuvant", tchp)
+    assert (o["reimbursement"], o["reimbursement_citations"], o["copay_by_drug"]["pertuzumab"]) == ("covered", ["neo-tchp-p"], "100/100")
+    ptd = ["pertuzumab", "trastuzumab", "docetaxel"]
+    o = classify(["fluorouracil", "epirubicin", "cyclophosphamide", "trastuzumab", "pertuzumab"], "adjuvant", ptd)
+    assert (o["reimbursement"], o["reimbursement_citations"]) == ("covered", ["neo-ptd-p"])
+    o = classify(["trastuzumab", "pertuzumab"], "adjuvant", ptd)   # 받지 않은 TCHP 행으로 느슨하게 맞추지 않는다
+    assert (o["reimbursement"], o["reimbursement_citations"]) == ("no_criteria", [])
+
+
+def test_copay_value_outside_schema_goes_to_reason():
+    """recommendation.json 값 목록에 없는 본인부담(D #184 combo-r21의 '확인 필요')은 약별 칸에서 빼고 이유에 적는다."""
+    import json
+    from pathlib import Path
+    from src.recommend.postprocess import COPAY_VALUES, _classify
+    schema = json.loads(Path("schemas/recommendation.json").read_text(encoding="utf-8"))
+    assert set(schema["$defs"]["copay_by_drug"]["additionalProperties"]["enum"]) == COPAY_VALUES
+    r = _row("combo-kn522", ["paclitaxel", "carboplatin", "pembrolizumab"])
+    r["reimbursement"].update(regimens=[_reg(["paclitaxel", "carboplatin", "pembrolizumab"],
+                                             copay={"carboplatin": "확인 필요", "pembrolizumab": "100/100"})])
+    o = {"therapy": "x", "drugs": ["paclitaxel", "carboplatin", "pembrolizumab"], "reimbursement": "covered",
+         "reimbursement_reason": "", "reimbursement_citations": []}
+    _classify(o, {r["chunk_id"]: r}, TODAY, lambda o, rows: {"status": "met", "reason": ""})
+    assert o["copay_by_drug"] == {"paclitaxel": "급여", "pembrolizumab": "100/100"}
+    assert "본인부담 확인 필요: carboplatin" in o["reimbursement_reason"]
+
+
 def test_post_neoadjuvant_her2_uses_received_neoadjuvant_row():
     """선행 TCHP를 받은 환자의 수술 후 trastuzumab ± pertuzumab은 받은 선행 행으로 판정한다. 수술후보조 행(수술을 먼저 한
     환자의 요법)과 비고에 다른 수술 후 요법을 적은 선행 행은 쓰지 않는다. pCR이 아니면 조건 확인 필요 (VC-0120)."""

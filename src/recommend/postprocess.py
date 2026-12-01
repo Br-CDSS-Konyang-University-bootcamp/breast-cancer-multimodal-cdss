@@ -43,6 +43,8 @@ VALID_REIMB_SOURCE_TYPES = {"baseline", "overlay"}   # preview(예고)는 아직
 OUT_OF_NOTICE = "공고 범위 제외"
 # 선행요법으로 항HER2를 받은 환자의 수술 후 trastuzumab ± pertuzumab (아래 _post_neo_her2). postprocess가 환자마다 넣는다
 _POST_NEO = contextvars.ContextVar("post_neo", default=None)
+# 이번 결정 단계 (neoadjuvant / adjuvant / None). 인정 요법의 단계(phase) 거르기(_regimens)에 쓴다. postprocess가 넣는다
+_PHASE = contextvars.ContextVar("decision_phase", default=None)
 POST_NEO_HER2 = {"trastuzumab", "pertuzumab"}
 POST_NEO_REASON = "선행화학요법에 효과가 있는 경우에 한함 (pCR이 아니면 의사 확인)"
 POST_NEO_ADJ_REASON = ("선행요법으로 trastuzumab을 받은 환자의 수술 후 항HER2는 받은 선행 행의 이어서 주기(trastuzumab ± "
@@ -246,19 +248,34 @@ def _post_neo_her2(option, rows):
     받았으면 trastuzumab, trastuzumab + pertuzumab을 받았으면 trastuzumab 단독 또는 + pertuzumab). r04·r05 비고도 같고
     합계 18주기 이하. 그래서 받은 선행 요법의 행(약이 모두 투약 이력에 있는 행)과 그 행의 조건(치료 전 임상 병기)으로 판정한다.
     수술후보조 r20~r24(림프절 양성 등)는 수술을 먼저 한 환자의 요법이라 쓰지 않는다. 비고에 다른 수술 후 요법을 적은 행
-    (r06: FEC + trastuzumab ± pertuzumab)은 trastuzumab ± pertuzumab만의 근거가 아니다."""
+    (r06: FEC + trastuzumab ± pertuzumab)은 trastuzumab ± pertuzumab만의 근거가 아니다.
+    D #184 이후 행에 수술 후 요법(phase adjuvant)이 적혀 있으면, 항HER2 밖의 약이 든 후보(r06의 FEC + trastuzumab ±
+    pertuzumab)도 받은 선행 행의 수술 후 요법과 정확히 맞으면 그 행으로 판정한다 (2026-12-01)."""
     ctx = _POST_NEO.get()
     drugs = {d.lower() for d in option.get("drugs") or []}
-    if not ctx or "trastuzumab" not in ctx["neo_drugs"] or "trastuzumab" not in drugs or not drugs <= POST_NEO_HER2:
+    if not ctx or "trastuzumab" not in ctx["neo_drugs"] or "trastuzumab" not in drugs:
         return None
+    her2_only = drugs <= POST_NEO_HER2
     stage = _row_stage
 
     def other_postop(c):
         notes = " ".join(((c.get("reimbursement") or {}).get("conditions") or {}).get("notes") or [])
         return "수술후보조요법으로" in notes and "trastuzumab 단독" not in notes
+
+    def received(c):
+        # D #184: 선행 HER2 행에 수술 전(phase neoadjuvant)·수술 후(phase adjuvant) 인정 요법이 따로 있으면, 받은 선행 요법이
+        # 그 행의 수술 전 항목이고 후보가 그 행의 수술 후 항목과 정확히 맞아야 한다 (2026-12-01). 수술 후 요법이 다른 행
+        # (r06: FEC + trastuzumab ± pertuzumab)은 trastuzumab ± pertuzumab 후보와 맞지 않아 저절로 빠진다
+        regs = [r for r in (c.get("reimbursement") or {}).get("regimens") or [] if r.get("drugs")]
+        if any(r.get("phase") for r in regs):
+            got = any(r.get("phase") == "neoadjuvant" and {d.lower() for d in r["drugs"]} <= ctx["neo_drugs"] for r in regs)
+            return got and _regimen_for(option, c)[0] is not None
+        return (her2_only and {d.lower() for d in c["drugs"]} <= ctx["neo_drugs"] and drugs <= {d.lower() for d in c["drugs"]}
+                and not other_postop(c))   # 단계 칸이 없는 옛 청크
     neo = [c for c in rows if stage(c) == "neoadjuvant" and c.get("chunk_kind") != "section" and c.get("drugs")
-           and {d.lower() for d in c["drugs"]} <= ctx["neo_drugs"] and drugs <= {d.lower() for d in c["drugs"]}
-           and not other_postop(c)]
+           and received(c)]
+    if not her2_only and not neo:
+        return None   # 항HER2 밖의 약이 든 후보는 받은 선행 행의 수술 후 요법과 맞을 때만 선행 행을 쓴다
     return neo, _post_neo_adj_rows(rows)
 
 
@@ -310,7 +327,7 @@ def _base_match(option, chunk):
     """병용 행(40장)이 아닌 급여 행에서, 각주로 붙은 추가 약제를 뺀 요법(base_regimen)과 후보 약이 똑같은가.
     보조 내분비 행(공고 인쇄 p.51~52)은 요법이 'anastrozole' 단독인데, 각주(주2) 'abemaciclib과 병용 시 본인부담'
     때문에 D 청크 drugs에 abemaciclib이 함께 들어 있다. 그래도 그 행은 단독 요법의 급여 행이다 (2026-11-18 원문 확인)."""
-    if (chunk.get("reimbursement") or {}).get("stage") == "combination" or _regimens(chunk):
+    if (chunk.get("reimbursement") or {}).get("stage") == "combination" or _has_regimens(chunk):
         return False   # 인정 요법 칸이 있으면 그 칸으로만 맞춘다 (_drugs_match, D #175)
     added = set(_added_drugs(chunk)[0])
     base = {d.lower() for d in chunk.get("drugs") or []} - added
@@ -323,8 +340,20 @@ def _base_match(option, chunk):
 
 
 def _regimens(chunk):
-    """급여 행의 인정 요법 (D #175 reimbursement.regimens). 약이 비어 있는 요법(D가 약을 못 찾은 자리)은 뺀다."""
-    return [r for r in (chunk.get("reimbursement") or {}).get("regimens") or [] if r.get("drugs")]
+    """급여 행의 인정 요법 (D #175 reimbursement.regimens). 약이 비어 있는 요법(D가 약을 못 찾은 자리)은 뺀다.
+    항목에 단계(phase, D #184: 선행 HER2 행의 수술 전·수술 후 요법)가 있으면 이번 결정 단계의 항목만 쓴다. 결정 단계를
+    모르면 행의 단계로 본다. 단계가 없는 항목은 늘 쓴다 (2026-12-01: 안 거르면 수술 전 결정에서 항암 없는 trastuzumab ±
+    pertuzumab 후보가 선행 행의 수술 후 항목과 맞아 급여가 된다)"""
+    regs = [r for r in (chunk.get("reimbursement") or {}).get("regimens") or [] if r.get("drugs")]
+    if any(r.get("phase") for r in regs):
+        want = _PHASE.get() if _PHASE.get() in ("neoadjuvant", "adjuvant") else _row_stage(chunk)
+        regs = [r for r in regs if r.get("phase", want) == want]
+    return regs
+
+
+def _has_regimens(chunk):
+    """행에 인정 요법 칸이 있는지 (단계로 거르기 전). 있으면 대조는 그 칸으로만 하고 옛 규칙(행 drugs)으로 넘어가지 않는다."""
+    return any(r.get("drugs") for r in (chunk.get("reimbursement") or {}).get("regimens") or [])
 
 
 def _drug_sets(option):
@@ -417,7 +446,7 @@ def _drugs_match(option, chunk, exact=False):
         return True
     # 인정 요법 칸이 있으면 그 칸으로 맞춘다 (D #175: 'LHRH agonist', 'AC/EC', '±' 약, 각주 병용 약을 행이 직접 적음).
     # 없으면 옛 규칙 (행 drugs가 후보 약 안에 있어야, LHRH 약 여럿은 그중 하나)
-    if _regimens(chunk):
+    if _has_regimens(chunk):
         return _regimen_for(option, chunk)[0] is not None
     return _one_lhrh(have, union) <= union
 
@@ -739,7 +768,7 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
             if not (_valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
                     and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
                 continue
-            for r in _regimens(c) or [{"drugs": c.get("drugs") or []}]:
+            for r in _regimens(c) if _has_regimens(c) else [{"drugs": c.get("drugs") or []}]:
                 must = [d.lower() for d in r["drugs"]]
                 for drugs in [must] + ([must + [d.lower() for d in r["optional"]]] if r.get("optional") else []):
                     fit = next((r for r in rows if _fills_slots(set(drugs), r["members"].split("+"))), None)
@@ -815,6 +844,8 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
 # 요청으로 '비급여로 확정한 것은 아님'을 붙였는데 급여가 될 수도 있는 것처럼 읽혔다). 약을 정하지 못한 경우는 NO_CLASS_ROW_REASON
 NO_ROW_REASON = "후보 약과 맞는 시행 중인 급여 행 없음"
 NEAR_ROW_REASON = "후보 약 조합이 급여 인정 요법과 다름 (약을 확인하세요)"
+# schemas/recommendation.json $defs/copay_by_drug 값 목록 (시험이 스키마와 같은지 본다)
+COPAY_VALUES = {"급여", "30/100", "50/100", "100/100", "비급여"}
 NO_CLASS_ROW_REASON = ("약 확인 필요: 요법 이름이 계열이라 약을 정하지 못했고, 이번 결정 단계의 급여 행 검색에 "
                        "이 계열 행이 없음. 비급여로 확정한 것은 아님 (요법을 정한 뒤 확인)")
 
@@ -839,6 +870,14 @@ def _classify(option, reimb_by_id, today, conditions_checker, exact_only=False):
     cbd = None
     if option.get("drugs") and option.get("reimbursement") in ("covered", "covered_conditions_unverified"):
         cbd = _copay_by_drug(option, [reimb_by_id[i] for i in option.get("reimbursement_citations") or [] if i in reimb_by_id])
+    # recommendation.json 값 목록에 없는 본인부담(D #184 combo-r21의 '확인 필요')은 약별 칸에서 빼고 이유에 적는다
+    # (2026-12-01, D가 r21 값을 정하기 전까지. 공용 스키마는 바꾸지 않기로 함, #184 댓글 1번)
+    unknown = [d for d, v in (cbd or {}).items() if v not in COPAY_VALUES]
+    if unknown:
+        cbd = {d: v for d, v in cbd.items() if d not in unknown}
+        note = f"본인부담 확인 필요: {', '.join(unknown)}"
+        if note not in (option.get("reimbursement_reason") or ""):
+            option["reimbursement_reason"] = f"{option.get('reimbursement_reason') or ''}; {note}".lstrip("; ")
     if cbd:
         option["copay_by_drug"] = cbd
     else:
@@ -929,8 +968,11 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     # 약이 더 든 행(느슨한 대조)에서, 인정 요법의 한 단계를 반만 쓴 후보는 그 행의 급여로 두지 않고 이유에 인정 요법을 적는다
     # (2026-11-30 VC-0105 'trastuzumab + pertuzumab + paclitaxel + cyclophosphamide'는 AC → TH ± P 행 r22의 AC 단계에서
     # doxorubicin이 빠짐). 단계를 통째로 뺀 후보(수술 후 pembrolizumab, 받는 중인 내분비요법에 더하는 abemaciclib)는 그대로
-    loose = [] if exact or exact_only else [c for c in current if _drugs_match(option, c)]
-    near = [c for c in loose if _regimens(c) and not _partial_fit(option, c)]
+    # 선행 뒤 수술 후 항HER2 후보는 받은 선행 행의 수술 후 요법(_post_neo_her2)으로만 판정한다. 받지 않은 선행 행에 약이 더
+    # 들었다고 느슨하게 맞추지 않는다 (2026-12-01: 선행 PTD를 받은 환자의 P + T가 r04·r05 급여로 잡히던 것)
+    loose = [] if exact or exact_only else [c for c in current if _drugs_match(option, c)
+                                            and not (post_neo and _row_stage(c) == "neoadjuvant")]
+    near =[c for c in loose if _has_regimens(c) and not _partial_fit(option, c)]
     pool = exact or [c for c in loose if c not in near]
     matched = [c for c in valid if c in pool]
     if len(matched) < len(valid):
@@ -1177,6 +1219,7 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다.
     neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다."""
     today = today or date.today()
+    _PHASE.set(phase)
     _POST_NEO.set({"neo_drugs": {d.lower() for d in neo_drugs or []}, "pcr": pcr} if phase == "adjuvant" and neo_drugs else None)
     rec = {**recommendation, "options": [dict(o) for o in recommendation.get("options") or []],
            "supportive_options": [dict(o) for o in recommendation.get("supportive_options") or []],
