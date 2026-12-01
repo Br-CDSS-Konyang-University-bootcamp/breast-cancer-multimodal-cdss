@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4b N2a M0, stage IIIB (AJCC 6th)",
-          "char_start": 497,
-          "char_end": 531
+          "char_start": 509,
+          "char_end": 543
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4b N2a M0, stage IIIB (AJCC 6th)",
-          "char_start": 497,
-          "char_end": 531
+          "char_start": 509,
+          "char_end": 543
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4b N2a M0, stage IIIB (AJCC 6th)",
-          "char_start": 497,
-          "char_end": 531
+          "char_start": 509,
+          "char_end": 543
         }
       ]
     },
@@ -136,16 +136,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIB",
-          "char_start": 510,
-          "char_end": 520
+          "char_start": 522,
+          "char_end": 532
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "yes",
+      "system": "no",
       "system_source": "patient_state",
-      "confirmed": "yes",
+      "confirmed": "no",
       "status": "confirmed"
     },
     "grade": {
@@ -240,15 +240,15 @@
           "specimen": "primary",
           "test_date": "2024-08-24",
           "allred": {
-            "total": 8,
+            "total": 7,
             "ps": 5,
-            "is": 3
+            "is": 2
           }
         },
         "evidence_refs": [
           {
             "doc_id": "D2",
-            "quote": "PR 강양성 (Allred 8, 5+3)",
+            "quote": "PR 양성 (Allred 7, 5+2)",
             "char_start": null,
             "char_end": null
           }

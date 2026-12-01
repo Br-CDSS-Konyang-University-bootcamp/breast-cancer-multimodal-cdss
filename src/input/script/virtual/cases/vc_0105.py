@@ -34,7 +34,7 @@ def build() -> Chart:
     d = c.doc("pathology", D(156))
     d.t("[병리결과보고서]\n").ident(49, full=False)
     d.t(f"보고일: {kdate(D(156))}\n검체: ")
-    d.put("좌측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)", F("stage.operable", "yes")).t("\n\n진단\n  잔존 침윤암: ")
+    d.t("좌측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)").t("\n\n진단\n  잔존 침윤암: ")
     d.put("있음 (residual invasive carcinoma)", F("neoadjuvant_response.pcr", "no")).t("\n  잔존 종양 크기: 1.4 cm\n")
     d.t("  림프절: 1/3 (+), 최대 전이 4 mm\n  ypTNM: ")
     d.put("ypT1c ypN1a (sn) (AJCC 8th)",

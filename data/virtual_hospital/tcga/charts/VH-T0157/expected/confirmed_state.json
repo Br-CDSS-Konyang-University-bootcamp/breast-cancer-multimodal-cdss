@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 530,
-          "char_end": 563
+          "char_start": 542,
+          "char_end": 575
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 530,
-          "char_end": 563
+          "char_start": 542,
+          "char_end": 575
         }
       ]
     },
@@ -115,8 +115,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 530,
-          "char_end": 563
+          "char_start": 542,
+          "char_end": 575
         }
       ]
     },
@@ -137,16 +137,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIC",
-          "char_start": 542,
-          "char_end": 552
+          "char_start": 554,
+          "char_end": 564
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "yes",
+      "system": "no",
       "system_source": "patient_state",
-      "confirmed": "yes",
+      "confirmed": "no",
       "status": "confirmed"
     },
     "grade": {

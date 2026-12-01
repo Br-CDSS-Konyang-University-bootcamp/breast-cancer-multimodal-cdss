@@ -40,8 +40,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
-          "char_start": 378,
-          "char_end": 418
+          "char_start": 388,
+          "char_end": 428
         }
       },
       "grade": {
@@ -51,8 +51,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "II (Nottingham grade 2)",
-          "char_start": 430,
-          "char_end": 453
+          "char_start": 440,
+          "char_end": 463
         }
       }
     },
@@ -73,8 +73,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 6th)",
-          "char_start": 517,
-          "char_end": 548
+          "char_start": 527,
+          "char_end": 558
         }
       },
       "group": {
@@ -84,8 +84,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 528,
-          "char_end": 537
+          "char_start": 538,
+          "char_end": 547
         }
       },
       "positive_ln_count": {
@@ -98,8 +98,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 2개",
-          "char_start": 495,
-          "char_end": 508
+          "char_start": 505,
+          "char_end": 518
         }
       },
       "disease_extent": {
@@ -109,8 +109,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 528,
-          "char_end": 537
+          "char_start": 538,
+          "char_end": 547
         }
       },
       "metastatic_sites": {
@@ -120,19 +120,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0",
-          "char_start": 517,
-          "char_end": 526
+          "char_start": 527,
+          "char_end": 536
         }
       },
       "operable": {
         "status": "present",
         "value": "yes",
-        "raw": "좌측 유방 절제술 + 액와 림프절 수술",
+        "raw": "수술 가능 (operable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "좌측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 345,
-          "char_end": 366
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 252,
+          "char_end": 268
         }
       }
     },
@@ -153,8 +153,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 8, 5+3)",
-          "char_start": 559,
-          "char_end": 581
+          "char_start": 569,
+          "char_end": 591
         }
       },
       "pr_percent": {
@@ -173,8 +173,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 강양성 (Allred 8, 5+3)",
-          "char_start": 584,
-          "char_end": 606
+          "char_start": 594,
+          "char_end": 616
         }
       },
       "her2_ihc": {
@@ -188,8 +188,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 1+",
-          "char_start": 609,
-          "char_end": 623
+          "char_start": 619,
+          "char_end": 633
         }
       },
       "her2_ish": {
@@ -211,8 +211,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 5%",
-          "char_start": 626,
-          "char_end": 635
+          "char_start": 636,
+          "char_end": 645
         }
       }
     },
@@ -224,8 +224,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 305,
-          "char_end": 309
+          "char_start": 325,
+          "char_end": 329
         }
       },
       "age": {
@@ -235,8 +235,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 305,
-          "char_end": 309
+          "char_start": 325,
+          "char_end": 329
         }
       },
       "menopausal_status": {
@@ -323,8 +323,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         },
         "PIK3CA": {
@@ -342,8 +342,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA   c.1634A>C (p.E545A)   VAF 21.9%",
-            "char_start": 811,
-            "char_end": 851
+            "char_start": 821,
+            "char_end": 861
           }
         },
         "AKT1": {
@@ -354,8 +354,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         },
         "PTEN": {
@@ -366,8 +366,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         },
         "BRCA1": {
@@ -378,8 +378,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         },
         "BRCA2": {
@@ -390,8 +390,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         },
         "PALB2": {
@@ -402,8 +402,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 878,
-            "char_end": 915
+            "char_start": 888,
+            "char_end": 925
           }
         }
       }

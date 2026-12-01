@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,40 @@ BCNB_RAW = next((p for p in (LOCAL / "bcnb_raw", PROJECT / "virtual_hospital" / 
                  if (p / "patient-clinical-data.xlsx").exists()), LOCAL / "bcnb_raw")
 FEATURES = LOCAL / "features"                          # 슬라이드 벡터 (<묶음>.npz), 타일 벡터 (<묶음>/<파일>.h5)
 CREATED_AT = "2026-11-09T00:00:00+09:00"               # 같은 입력 → 같은 출력
+
+
+# D-14: TCGA 'other: <원문>' 전이 부위를 차트에 쓸 낱말로 (2026-12-01 사용자 결정: 전이 부위로 처방이 갈리지 않으므로
+# 차트로 쓸 수 있게만 한다). 원격 림프절·피부는 표준값으로, 나머지 장기는 'other: <한글>' (mini pipeline.SITES와 같은 이름)
+OTHER_SITES = [(r"lymph", "distant_ln"), (r"skin", "skin"), (r"ovar", "other: 난소"), (r"adrenal", "other: 부신"),
+               (r"omentum", "other: 대망"), (r"chest\s*wall", "other: 흉벽"), (r"breast", "other: 유방")]
+
+
+def chart_sites(sites: list[str]) -> list[str]:
+    """D-14: 'other: …'를 OTHER_SITES로 바꾸고 겹치면 하나만. 바꿀 수 없는 것은 그대로 둔다 (차트로 못 써서 그 환자는 빠짐)."""
+    out = []
+    for s in sites:
+        if s.startswith("other: ") and s.split(": ", 1)[1] not in {v.split(": ", 1)[-1] for _, v in OTHER_SITES}:
+            s = next((v for pat, v in OTHER_SITES if re.search(pat, s, re.I)), s)
+        if s not in out:
+            out.append(s)
+    # mini pipeline._sites가 SITES 순서로 돌려주므로 같은 순서로 (정답과 입력 모듈 결과를 같은 목록으로)
+    order = ["bone", "liver", "lung", "brain", "skin", "distant_ln"] + [v for _, v in OTHER_SITES if v.startswith("other: ")]
+    return sorted(out, key=lambda s: order.index(s) if s in order else len(order))
+
+
+OPERABLE_TEXT = {"yes": "수술 가능 (operable)", "no": "수술 불가 (inoperable)"}   # D-13 차트 표기 (mini 입력 모듈 판단 구절)
+
+
+def operable_by_tnm(t: str | None, n: str | None, m: str | None) -> str | None:
+    """D-13: 수술 가능 = 수술해도 암 전체를 치료할 수 없는 상태가 아닌지 (실제로 수술했는지와 무관).
+    M1 → no (ABC 6/7: 진행성 = 수술 불가 LABC + 전이성, ESMO MBC 2026 원발 국소치료 권하지 않음 [II, D]).
+    T4(염증성 T4d 포함)·N3 → no (ABC 6/7 Section X 절제 불가 LABC, Br J Radiol 2019 표 1: IIIB·IIIC 수술 불가).
+    T0~3·N0~2 → yes (같은 표: IIB·IIIA 수술 가능). T·N이 X이거나 없으면 판단하지 않는다 (None)."""
+    if (m or "").startswith("M1"):
+        return "no"
+    if not t or not n or t.startswith("TX") or n.startswith("NX"):
+        return None
+    return "no" if t.startswith("T4") or n.startswith("N3") else "yes"
 
 
 def mini_on_path() -> None:

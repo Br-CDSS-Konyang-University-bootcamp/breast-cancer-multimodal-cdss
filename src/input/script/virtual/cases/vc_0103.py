@@ -40,7 +40,7 @@ def build(adj_gap: int | None = None) -> Chart:
     d = c.doc("pathology", "2021-03-29")
     d.t("[병리결과보고서]\n").ident(52, F("patient.gender", "FEMALE"), F("patient.age", 52), full=False)
     d.t("접수일: 2021.3.23   보고일: 2021.3.29\n검체: ")
-    d.put("우측 유방 부분절제술 + 감시림프절 생검", F("stage.operable", "yes")).t("\n\n진단\n  ")
+    d.t("우측 유방 부분절제술 + 감시림프절 생검").t("\n\n진단\n  ")
     d.put("침윤성 유관암 (invasive ductal carcinoma, NST)", F("diagnosis.histology", "IDC")).t("\n")
     d.t("  조직학적 등급: ").put("II (Nottingham 2+2+2=6)", F("diagnosis.grade", 2)).t("\n")
     d.t("  종양 크기: ").put("2.3 cm", F("stage.pathologic_size_mm", 23, observed_date="2021-03-23")).t("\n")

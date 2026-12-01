@@ -18,8 +18,8 @@ import json
 import shutil
 
 from src.virtual_hospital.scripts import gates, render
-from src.virtual_hospital.scripts.common import MINI, OUT, REPORTS, Rec, read_csv, write_csv
-from src.virtual_hospital.scripts.tcga import build_all, entry
+from src.virtual_hospital.scripts.common import MINI, OUT, REPORTS, Rec, chart_sites, read_csv, write_csv
+from src.virtual_hospital.scripts.tcga import DAY_INDEX, DAY_PATH, build_all, entry
 
 ADJ_ENDOCRINE_DONE = 1640                      # D-R2: 보조 내분비를 약 4.5년(1,640일) 이상 쓰면 완료
 ADJ_ENDOCRINE_FULL = 1825                      # D-R5: 보조 내분비 5년
@@ -87,7 +87,7 @@ def treatments(ps: dict, index_day: int, mday: int, cls: dict) -> tuple[list[dic
     shown, later, problems = [], [], []
     for i, t in enumerate(items):
         if t.get("start_day") is None:
-            problems.append(f"투약 시작일 없음: {'+'.join(t['drugs'])}")
+            # D-R6: 시작일 없는 투약 줄은 차수·장면 순서를 정할 근거가 없어 지운다 (2026-12-01 사용자 결정)
             continue
         if t["start_day"] >= index_day:
             later.append(t)
@@ -126,25 +126,50 @@ def treatments(ps: dict, index_day: int, mday: int, cls: dict) -> tuple[list[dic
 
 def main() -> int:
     pts, _, pss, _ = build_all()
+    denovo, *_ = build_all(with_denovo=True)
     cls, env = classes(), gates.envelope(pss)
-    if (OUT_DIR / "charts").exists():
-        shutil.rmtree(OUT_DIR / "charts")
+    run("recur", [p for p in pts if entry(pss[p.source_id], "recurrence.status").get("value") == "distant"], pss, cls, env)
+    run("denovo", denovo, pss, cls, env)
+    return 0
+
+
+def run(branch: str, pts: list, pss: dict, cls: dict, env: set) -> None:
+    """branch: recur (TCGA ② 원격 재발) 또는 denovo (TCGA ③ 진단 시 IV기, 전이일 = 진단일 0일)."""
+    recur = branch == "recur"
+    out_dir = OUT_DIR if recur else OUT / "tcga_denovo"
+    name, title = ("tcga_recur", "TCGA ② 재발 갈래") if recur else ("tcga_denovo", "TCGA ③ 진단 시 IV기 갈래")
+    if (out_dir / "charts").exists():
+        shutil.rmtree(out_dir / "charts")
     kept, dropped, rows_t = [], [], []
     for p in pts:
         ps0 = pss[p.source_id]
-        rec = entry(ps0, "recurrence.status")
-        if rec.get("value") != "distant":
-            continue
-        mday = entry(ps0, "recurrence.metastasis_day").get("value")
-        rday = entry(ps0, "recurrence.recurrence_day").get("value")
-        sites = entry(ps0, "recurrence.metastatic_sites").get("value") or []
         problems = list(p.problems)
-        if mday is None:
-            problems.append("원격 전이일 없음")
-        elif rday not in (None, mday):
-            problems.append(f"국소 재발({rday}일)이 원격 전이({mday}일)보다 먼저: 이 갈래에서 다루지 않음")
-        if not sites or any(s not in render.SITE_KO for s in sites):
-            problems.append(f"전이 부위를 차트로 쓸 수 없음: {sites}")
+        if recur:
+            mday = entry(ps0, "recurrence.metastasis_day").get("value")
+            rday = entry(ps0, "recurrence.recurrence_day").get("value")
+            sites = chart_sites(entry(ps0, "recurrence.metastatic_sites").get("value") or [])   # D-14
+            if mday is None:
+                problems.append("원격 전이일 없음")
+            elif rday not in (None, mday):
+                problems.append(f"국소 재발({rday}일)이 원격 전이({mday}일)보다 먼저: 이 갈래에서 다루지 않음")
+            if not sites or any(s not in render.SITE_KO for s in sites):
+                problems.append(f"전이 부위를 차트로 쓸 수 없음: {sites}")
+        else:
+            mday = 0                                                 # 진단 시 IV기: 전이일 = 진단일
+            st = p.recs["stage.metastatic_sites"]
+            if st.status != "present":
+                problems.append("진단 시 전이 부위 기록 없음: 차트로 쓸 수 없음")
+            else:
+                sites = chart_sites(st.value)                        # D-14
+                if any(s not in render.SITE_KO for s in sites):
+                    problems.append(f"전이 부위를 차트로 쓸 수 없음: {sites}")
+                else:
+                    p.add(Rec("stage.metastatic_sites", "present", sites, "derived", "①", "D-14",
+                              note=f"원래 {st.value}" if sites != st.value else "그대로"))
+            # mini 규칙 (VC-0108): 진단 시 IV기는 재발이 아니라 재발 칸을 비우고, 전이 기준일은 0 ('stage IV' 구절)
+            p.recs.pop("recurrence.status", None)
+            p.add(Rec("recurrence.status", "not_recorded", None, "derived", "①", "D-03", note="진단 시 IV기는 재발 아님"))
+            p.add(Rec("recurrence.metastasis_day", "present", 0, "derived", "①", "D-03", note="진단 시 IV기 = 전이일 0"))
         if problems:
             dropped.append({"vp_id": p.vp_id, "reason": "; ".join(problems)})
             continue
@@ -158,28 +183,35 @@ def main() -> int:
             tag = (t.get("endocrine_line"), t.get("chemo_line"))
             if tag not in [g[0] for g in groups]:
                 groups.append((tag, t["start_day"]))
-        if not groups:
-            dropped.append({"vp_id": p.vp_id, "reason": "D-R1 고식 투약 기록 없음: 결정 장면을 만들 수 없음"})
-            continue
-        # 두 번째 요법 장면을 만들 수 없으면 (그 전 투약에 차트로 쓸 수 없는 줄) 첫 요법 장면으로 물러난다
-        options = ([(groups[1], groups[0][0])] if len(groups) > 1 else []) + [(groups[0], (None, None))]
-        for (tag, start), prev in options:
+        if groups:
+            # 두 번째 요법 장면을 만들 수 없으면 (그 전 투약에 차트로 쓸 수 없는 줄) 첫 요법 장면으로 물러난다
+            options = ([(groups[1], groups[0][0])] if len(groups) > 1 else []) + [(groups[0], (None, None))]
+            for (tag, start), prev in options:
+                tried = treatments(ps0, start, mday, cls)
+                if not tried[2]:
+                    break
+            kind = "endocrine" if tag[0] and tag[0] != prev[0] else "chemo"
+            k = tag[0] if kind == "endocrine" else tag[1]
+        else:
+            # D-R1: 전이 뒤 고식 투약 기록이 없으면 고식 1차 결정 (종류는 정하지 않음, 2026-12-01 사용자 결정).
+            # 기준일: 재발은 원격 전이 진단일, 진단 시 IV기는 TCGA ①과 같은 수술 후 외래일 (D-10의 49일)
+            start, prev, kind, k = (mday if recur else DAY_INDEX), (None, None), None, 1
             tried = treatments(ps0, start, mday, cls)
-            if not tried[2]:
-                break
-        kind = "endocrine" if tag[0] and tag[0] != prev[0] else "chemo"
-        key = SCENE_KEY[kind]
-        k = tag[0] if kind == "endocrine" else tag[1]
-        p.branch, p.scene_line, p.scene_kind = "TCGA_recur", k, kind
+        if not recur and start < DAY_PATH:
+            dropped.append({"vp_id": p.vp_id, "reason": f"장면 기준일({start}일)이 병리 보고일({DAY_PATH}일) 전"})
+            continue
+        p.branch, p.scene_line, p.scene_kind = ("TCGA_recur" if recur else "TCGA_denovo"), k, kind
         p.scene_prev = "·".join(f"{KIND_KO[x]} {n}차" for x, n in zip(SCENE_KEY, prev) if n) or None
         p.index_day = start
-        p.recs.pop("recurrence.status", None)
-        p.add(Rec("recurrence.status", "present", "distant", "real", rule_id="M-01", source_column="recurrence_status"))
-        p.add(Rec("recurrence.metastatic_sites", "present", sites, "real", rule_id="M-01", source_column="nte_sites"))
-        p.add(Rec("recurrence.metastasis_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
-        p.add(Rec("recurrence.recurrence_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
-        p.add(Rec("recurrence.recurrence_date", "present", render.Chart(p.vp_id, p.dx_date, 0).on(mday), "derived", "①",
-                  "D-01", note="가짜 진단일 + 실제 전이 일수"))
+        if recur:
+            p.recs.pop("recurrence.status", None)
+            p.add(Rec("recurrence.status", "present", "distant", "real", rule_id="M-01", source_column="recurrence_status"))
+            p.add(Rec("recurrence.metastatic_sites", "present", sites, "derived", "①", "M-01, D-14", source_column="nte_sites"))
+            p.add(Rec("recurrence.metastasis_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
+            p.add(Rec("recurrence.recurrence_day", "present", mday, "real", rule_id="M-01", source_column="metastasis_dx_days"))
+            p.add(Rec("stage.operable", "present", "no", "derived", "①", "D-13", note="원격 재발 = 지금 원격 전이 (M1)"))
+            p.add(Rec("recurrence.recurrence_date", "present", render.Chart(p.vp_id, p.dx_date, 0).on(mday), "derived", "①",
+                      "D-01", note="가짜 진단일 + 실제 전이 일수"))
         p.treatments, later, tproblems = tried
         ends = [t for t in p.treatments if t["adjuvant_endocrine"] and t["end_day"] is not None and not t["ongoing"]]
         if ends:
@@ -195,14 +227,15 @@ def main() -> int:
             dropped.append({"vp_id": p.vp_id, "reason": f"G2 표기 없음: {ex}"})
             continue
         res = gates.run(p, ps, errs, env, text)
-        seen = [t.get(key) for t in ps["fields"]["treatment_history"] if t.get(key)]
-        if (max(seen) if seen else 0) + 1 != k:                       # 차트만 읽은 mini 그 종류 차수 + 1 = 장면 차수
+        key = SCENE_KEY.get(kind)
+        seen = [t.get(key) for t in ps["fields"]["treatment_history"] if key and t.get(key)]
+        if key and (max(seen) if seen else 0) + 1 != k:               # 차트만 읽은 mini 그 종류 차수 + 1 = 장면 차수
             res["failed"] = res["failed"] + ["D-R1"]
             res["D-R1"] = [f"차트로 센 마지막 고식 {KIND_KO[kind]} 차수 {max(seen) if seen else 0} + 1 != 장면 {k}차"]
         if res["failed"]:
             dropped.append({"vp_id": p.vp_id, "reason": "; ".join(f"{k}: {res[k][0]}" for k in res["failed"])})
             continue
-        d = OUT_DIR / "charts" / p.vp_id
+        d = out_dir / "charts" / p.vp_id
         (d / "expected").mkdir(parents=True, exist_ok=True)
         (d / "chart.txt").write_text(text, encoding="utf-8", newline="\n")
         (d / "expected" / "patient_state.json").write_text(json.dumps(ps, ensure_ascii=False, indent=2) + "\n",
@@ -217,34 +250,37 @@ def main() -> int:
                            "stop_basis": t["stop_basis"], "best_response": t["best_response"] or "",
                            "endocrine_line (mini)": g.get("endocrine_line"), "chemo_line (mini)": g.get("chemo_line"),
                            "rule_id": "M-01, D-R2"})
-        p.truth["scene"] = f"고식 {KIND_KO[kind]} {k}차 결정"
+        p.truth["scene"] = scene_text(p)
         p.truth["actual_prescriptions_from_index_reference"] = " | ".join(
             f"{'+'.join(t['drugs'])} d{t['start_day']}" + "".join(
                 f" (mini {KIND_KO[x]} {t[SCENE_KEY[x]]}차)" for x in SCENE_KEY if t.get(SCENE_KEY[x])) for t in later)
         kept.append((p, ps))
 
-    write_csv(OUT_DIR / "patients.csv", [{"vp_id": p.vp_id, "branch": p.branch, "dx_date": p.dx_date,
-                                          "index_day": p.index_day, "scene_kind": p.scene_kind, "scene_line": p.scene_line,
-                                          "metastasis_day": p.recs["recurrence.metastasis_day"].value,
+    write_csv(out_dir / "patients.csv", [{"vp_id": p.vp_id, "branch": p.branch, "dx_date": p.dx_date,
+                                          "index_day": p.index_day, "scene_kind": p.scene_kind or "", "scene_line": p.scene_line,
+                                          "metastasis_day": p.recs["recurrence.metastasis_day"].value if recur else 0,
                                           "sex": "F", "age": p.recs["patient.age"].value} for p, _ in kept])
-    write_csv(OUT_DIR / "fields.csv", [r.row(p.vp_id) for p, _ in kept for r in p.recs.values()])
-    write_csv(OUT_DIR / "treatments.csv", rows_t)
-    write_csv(OUT_DIR / "truth.csv", [{"vp_id": p.vp_id, "항목": k, "값": "" if v is None else v}
+    write_csv(out_dir / "fields.csv", [r.row(p.vp_id) for p, _ in kept for r in p.recs.values()])
+    write_csv(out_dir / "treatments.csv", rows_t)
+    write_csv(out_dir / "truth.csv", [{"vp_id": p.vp_id, "항목": k, "값": "" if v is None else v}
                                       for p, _ in kept for k, v in p.truth.items()])
-    write_csv(REPORTS / "tcga_recur_excluded.csv", dropped, ["vp_id", "reason"])
-    lines = collections.Counter((ps["fields"].get("at_index") or {}).get("line") for _, ps in kept)
-    summary = {"세트": len(kept), "장면": dict(collections.Counter(f"고식 {KIND_KO[p.scene_kind]} {p.scene_line}차 결정" for p, _ in kept)),
+    write_csv(REPORTS / f"{name}_excluded.csv", dropped, ["vp_id", "reason"])
+    summary = {"세트": len(kept), "장면": dict(collections.Counter(scene_text(p) for p, _ in kept)),
                "뺀 환자": len(dropped), "요법 줄": len(rows_t),
                "중단 사유": dict(collections.Counter(r["stop_reason"] or "(비움)" for r in rows_t)),
                "중단 사유 근거": dict(collections.Counter(r["stop_basis"].split(" (")[0].split(" ")[0] for r in rows_t)),
                "뺀 이유": dict(collections.Counter(r["reason"].split(":")[0][:20] for r in dropped))}
-    (REPORTS / "tcga_recur.md").write_text("# TCGA ② 재발 갈래 — 생성 보고\n\n```\n" +
-                                           json.dumps(summary, ensure_ascii=False, indent=1) + "\n```\n",
-                                           encoding="utf-8", newline="\n")
-    print(json.dumps(summary, ensure_ascii=False))
+    (REPORTS / f"{name}.md").write_text(f"# {title} — 생성 보고\n\n```\n" +
+                                        json.dumps(summary, ensure_ascii=False, indent=1) + "\n```\n",
+                                        encoding="utf-8", newline="\n")
+    print(title, json.dumps(summary, ensure_ascii=False))
     for r in dropped:
         print("뺌", r["vp_id"], r["reason"][:150])
-    return 0
+
+
+def scene_text(p) -> str:
+    """'고식 내분비 2차 결정', 투약 기록이 없어 종류를 정하지 않았으면 '고식 1차 결정'."""
+    return " ".join(x for x in ("고식", KIND_KO.get(p.scene_kind), f"{p.scene_line}차 결정") if x)
 
 
 if __name__ == "__main__":

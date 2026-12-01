@@ -40,8 +40,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Infiltrating Lobular Carcinoma",
-          "char_start": 381,
-          "char_end": 411
+          "char_start": 393,
+          "char_end": 423
         }
       },
       "grade": {
@@ -51,8 +51,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "II (Nottingham grade 2)",
-          "char_start": 423,
-          "char_end": 446
+          "char_start": 435,
+          "char_end": 458
         }
       }
     },
@@ -73,8 +73,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N3 M0, stage IIIB (AJCC 5th)",
-          "char_start": 489,
-          "char_end": 521
+          "char_start": 501,
+          "char_end": 533
         }
       },
       "group": {
@@ -84,8 +84,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIB",
-          "char_start": 500,
-          "char_end": 510
+          "char_start": 512,
+          "char_end": 522
         }
       },
       "positive_ln_count": {
@@ -98,8 +98,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIB",
-          "char_start": 500,
-          "char_end": 510
+          "char_start": 512,
+          "char_end": 522
         }
       },
       "metastatic_sites": {
@@ -109,19 +109,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N3 M0",
-          "char_start": 489,
-          "char_end": 498
+          "char_start": 501,
+          "char_end": 510
         }
       },
       "operable": {
         "status": "present",
-        "value": "yes",
-        "raw": "우측 유방 절제술 + 액와 림프절 수술",
+        "value": "no",
+        "raw": "수술 불가 (inoperable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "우측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 348,
-          "char_end": 369
+          "doc_id": "D1",
+          "quote": "수술 불가 (inoperable)",
+          "char_start": 253,
+          "char_end": 271
         }
       }
     },
@@ -142,8 +142,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 7, 4+3)",
-          "char_start": 532,
-          "char_end": 554
+          "char_start": 544,
+          "char_end": 566
         }
       },
       "pr_percent": {
@@ -162,8 +162,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 강양성 (Allred 8, 5+3)",
-          "char_start": 557,
-          "char_end": 579
+          "char_start": 569,
+          "char_end": 591
         }
       },
       "her2_ihc": {
@@ -177,8 +177,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 0",
-          "char_start": 582,
-          "char_end": 595
+          "char_start": 594,
+          "char_end": 607
         }
       },
       "her2_ish": {
@@ -193,8 +193,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 FISH: not amplified",
-          "char_start": 598,
-          "char_end": 622
+          "char_start": 610,
+          "char_end": 634
         }
       },
       "pdl1": {
@@ -213,8 +213,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 60%",
-          "char_start": 625,
-          "char_end": 635
+          "char_start": 637,
+          "char_end": 647
         }
       }
     },
@@ -226,8 +226,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/70",
-          "char_start": 306,
-          "char_end": 310
+          "char_start": 328,
+          "char_end": 332
         }
       },
       "age": {
@@ -237,8 +237,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/70",
-          "char_start": 306,
-          "char_end": 310
+          "char_start": 328,
+          "char_end": 332
         }
       },
       "menopausal_status": {
@@ -325,8 +325,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "PIK3CA": {
@@ -337,8 +337,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "AKT1": {
@@ -349,8 +349,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "PTEN": {
@@ -361,8 +361,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "BRCA1": {
@@ -373,8 +373,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "BRCA2": {
@@ -385,8 +385,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         },
         "PALB2": {
@@ -397,8 +397,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 841,
-            "char_end": 886
+            "char_start": 853,
+            "char_end": 898
           }
         }
       }

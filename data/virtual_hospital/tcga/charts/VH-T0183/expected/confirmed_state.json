@@ -38,8 +38,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4 N0 M0, stage IIIB (AJCC 7th)",
-          "char_start": 517,
-          "char_end": 549
+          "char_start": 529,
+          "char_end": 561
         }
       ]
     },
@@ -63,8 +63,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4 N0 M0, stage IIIB (AJCC 7th)",
-          "char_start": 517,
-          "char_end": 549
+          "char_start": 529,
+          "char_end": 561
         }
       ]
     },
@@ -88,8 +88,8 @@
         {
           "doc_id": "D2",
           "quote": "pT4 N0 M0, stage IIIB (AJCC 7th)",
-          "char_start": 517,
-          "char_end": 549
+          "char_start": 529,
+          "char_end": 561
         }
       ]
     },
@@ -103,8 +103,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 5개",
-          "char_start": 495,
-          "char_end": 508
+          "char_start": 507,
+          "char_end": 520
         }
       ]
     },
@@ -118,16 +118,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIB",
-          "char_start": 528,
-          "char_end": 538
+          "char_start": 540,
+          "char_end": 550
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "yes",
+      "system": "no",
       "system_source": "patient_state",
-      "confirmed": "yes",
+      "confirmed": "no",
       "status": "confirmed"
     },
     "grade": {

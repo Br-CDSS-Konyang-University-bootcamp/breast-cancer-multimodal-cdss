@@ -139,15 +139,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "좌측 유방 부분절제술 + 액와 림프절 절제 (선행 항암 후)",
-        "source": {
-          "doc_id": "D5",
-          "quote": "좌측 유방 부분절제술 + 액와 림프절 절제 (선행 항암 후)",
-          "char_start": 1350,
-          "char_end": 1383
-        }
+        "status": "not_recorded"
       },
       "clinical_size_mm": {
         "status": "present",

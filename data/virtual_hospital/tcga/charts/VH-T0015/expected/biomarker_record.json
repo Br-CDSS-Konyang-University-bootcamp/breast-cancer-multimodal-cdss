@@ -5,15 +5,15 @@
     {
       "marker": "ER",
       "status": "positive",
-      "reason": "Allred 총점 6 (6~8, 양성)",
-      "rule_id": "BM2-ER-ALLRED-TOTAL",
+      "reason": "Allred 총점 5, 비율로 판정: Allred 비율 점수 PS 4 (11% 이상)",
+      "rule_id": "BM2-ER-ALLRED-5",
       "evidence": {
         "specimen": "primary",
         "test_date": "2023-09-26"
       },
       "source_span": {
         "doc_id": "D2",
-        "quote": "ER 양성 (Allred 6, 4+2)"
+        "quote": "ER 양성 (Allred 5, 4+1)"
       },
       "rag_tags": []
     },

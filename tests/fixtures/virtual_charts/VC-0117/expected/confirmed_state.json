@@ -123,13 +123,6 @@
         }
       ]
     },
-    "operable": {
-      "scope": "diagnosis",
-      "system": "yes",
-      "system_source": "patient_state",
-      "confirmed": "yes",
-      "status": "confirmed"
-    },
     "grade": {
       "scope": "diagnosis",
       "system": 3,

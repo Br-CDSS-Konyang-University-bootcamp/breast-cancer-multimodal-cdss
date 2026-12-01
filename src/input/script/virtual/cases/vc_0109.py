@@ -53,7 +53,7 @@ def build(pr: tuple[int, int] = (3, 2), surgery: str = "yes") -> Chart:
     d = c.doc("pathology", D(20))
     d.t("[병리결과보고서]\n").ident(58, F("patient.gender", "FEMALE"), F("patient.age", 58), full=False)
     d.t(f"접수일: {kdate(D(14))}   보고일: {kdate(D(20))}\n검체: ")
-    d.put("좌측 유방 부분절제술 + 감시림프절 생검", F("stage.operable", "yes")).t("\n\n진단\n  조직형: ")
+    d.t("좌측 유방 부분절제술 + 감시림프절 생검").t("\n\n진단\n  조직형: ")
     d.put("침윤성 유관암", F("diagnosis.histology", "IDC")).t("\n  조직학적 등급: ")
     d.put("II (Nottingham 2+2+1=5)", F("diagnosis.grade", 2)).t("\n  종양 크기: ")
     d.put("2.4 cm", F("stage.pathologic_size_mm", 24, observed_date=D(14))).t("\n  림프절: ")

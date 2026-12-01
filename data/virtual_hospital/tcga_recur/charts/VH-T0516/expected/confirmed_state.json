@@ -1,0 +1,551 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VH-T0516-R",
+  "version": 1,
+  "visit_type": "initial",
+  "decision_context": "metastatic",
+  "index_day": 231,
+  "confirmed_at": "2026-11-09T00:00:00+09:00",
+  "confirmed_by": "virtual-hospital",
+  "based_on": {
+    "patient_state_created_at": "2026-11-09T00:00:00+09:00",
+    "biomarker_record_version": "0.1-draft"
+  },
+  "supersedes": null,
+  "items": {
+    "setting.disease": {
+      "scope": "current",
+      "system": "metastatic",
+      "system_source": "biomarker_record",
+      "confirmed": "metastatic",
+      "status": "confirmed"
+    },
+    "subtype": {
+      "scope": "current",
+      "system": "HR+/HER2+",
+      "system_source": "biomarker_record",
+      "confirmed": "HR+/HER2+",
+      "status": "confirmed"
+    },
+    "setting.line_endocrine": {
+      "scope": "current",
+      "system": "1L",
+      "system_source": "biomarker_record",
+      "confirmed": "1L",
+      "status": "confirmed"
+    },
+    "setting.line_chemo": {
+      "scope": "current",
+      "system": "1L",
+      "system_source": "biomarker_record",
+      "confirmed": "1L",
+      "status": "confirmed"
+    },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "postmenopausal",
+      "system_source": "patient_state",
+      "confirmed": "postmenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "not_recorded"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 163,
+          "char_end": 167
+        }
+      ]
+    },
+    "age_at_index": {
+      "scope": "current",
+      "system": 56,
+      "system_source": "patient_state",
+      "confirmed": 56,
+      "status": "confirmed"
+    },
+    "stage.t": {
+      "scope": "diagnosis",
+      "system": "T1c",
+      "system_source": "patient_state",
+      "confirmed": "T1c",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0, stage I (AJCC 6th)",
+          "char_start": 549,
+          "char_end": 579
+        }
+      ]
+    },
+    "stage.size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.n": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0, stage I (AJCC 6th)",
+          "char_start": 549,
+          "char_end": 579
+        }
+      ]
+    },
+    "stage.positive_ln_count": {
+      "scope": "diagnosis",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "전이 0개 / 검사 3개",
+          "char_start": 527,
+          "char_end": 540
+        }
+      ]
+    },
+    "stage.group": {
+      "scope": "diagnosis",
+      "system": "I",
+      "system_source": "patient_state",
+      "confirmed": "I",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "stage I",
+          "char_start": 561,
+          "char_end": 568
+        }
+      ]
+    },
+    "operable": {
+      "scope": "diagnosis",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed"
+    },
+    "grade": {
+      "scope": "diagnosis",
+      "system": 2,
+      "system_source": "patient_state",
+      "confirmed": 2,
+      "status": "confirmed"
+    },
+    "deemed_lines": {
+      "scope": "current",
+      "system": {
+        "DEEM-ANTHRA-TAXANE": "not_met",
+        "DEEM-SG-1Y": "met",
+        "DEEM-HER2ADC-6M": "met",
+        "DEEM-ENDO-ADJ-1Y": "not_met"
+      },
+      "system_source": "patient_state",
+      "confirmed": {
+        "DEEM-ANTHRA-TAXANE": "not_met",
+        "DEEM-SG-1Y": "met",
+        "DEEM-HER2ADC-6M": "met",
+        "DEEM-ENDO-ADJ-1Y": "not_met"
+      },
+      "status": "confirmed"
+    },
+    "endocrine_relapse_12m": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed",
+      "note": "보조 내분비요법 없음"
+    },
+    "recurrence_day": {
+      "scope": "current",
+      "system": 54,
+      "system_source": "patient_state",
+      "confirmed": 54,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "2024.2.17 골·간·유방 전이",
+          "char_start": 244,
+          "char_end": 263
+        }
+      ]
+    },
+    "metastasis_day": {
+      "scope": "current",
+      "system": 54,
+      "system_source": "patient_state",
+      "confirmed": 54,
+      "status": "confirmed"
+    },
+    "recurrence_type": {
+      "scope": "current",
+      "system": "distant",
+      "system_source": "patient_state",
+      "confirmed": "distant",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "골·간·유방 전이",
+          "char_start": 254,
+          "char_end": 263
+        }
+      ]
+    },
+    "metastatic_sites": {
+      "scope": "current",
+      "system": [
+        "bone",
+        "liver",
+        "other: 유방"
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        "bone",
+        "liver",
+        "other: 유방"
+      ],
+      "status": "confirmed"
+    },
+    "prior_regimens": {
+      "scope": "current",
+      "system": [
+        {
+          "drugs": [
+            "trastuzumab"
+          ],
+          "subclasses": [
+            "HER2-targeted Therapy"
+          ],
+          "setting": "adjuvant",
+          "start_day": 42,
+          "end_day": null,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "unknown",
+          "stop_reason": null,
+          "progression_day": null,
+          "cycles": null,
+          "ongoing": null
+        },
+        {
+          "drugs": [
+            "cyclophosphamide",
+            "docetaxel"
+          ],
+          "subclasses": [
+            "Chemotherapy",
+            "taxane"
+          ],
+          "setting": "adjuvant",
+          "start_day": 42,
+          "end_day": 42,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "unknown",
+          "stop_reason": "progression",
+          "progression_day": 42,
+          "cycles": {
+            "value": 1,
+            "interval_days": null
+          },
+          "ongoing": null
+        },
+        {
+          "drugs": [
+            "nab-paclitaxel"
+          ],
+          "subclasses": [
+            "taxane"
+          ],
+          "setting": "palliative",
+          "start_day": 63,
+          "end_day": 217,
+          "line_endocrine": null,
+          "line_chemo": 1,
+          "response": "unknown",
+          "stop_reason": null,
+          "progression_day": null,
+          "cycles": {
+            "value": 6,
+            "interval_days": null
+          },
+          "ongoing": null
+        }
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        {
+          "drugs": [
+            "trastuzumab"
+          ],
+          "subclasses": [
+            "HER2-targeted Therapy"
+          ],
+          "setting": "adjuvant",
+          "start_day": 42,
+          "end_day": null,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "unknown",
+          "stop_reason": null,
+          "progression_day": null,
+          "cycles": null,
+          "ongoing": null
+        },
+        {
+          "drugs": [
+            "cyclophosphamide",
+            "docetaxel"
+          ],
+          "subclasses": [
+            "Chemotherapy",
+            "taxane"
+          ],
+          "setting": "adjuvant",
+          "start_day": 42,
+          "end_day": 42,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "unknown",
+          "stop_reason": "progression",
+          "progression_day": 42,
+          "cycles": {
+            "value": 1,
+            "interval_days": null
+          },
+          "ongoing": null
+        },
+        {
+          "drugs": [
+            "nab-paclitaxel"
+          ],
+          "subclasses": [
+            "taxane"
+          ],
+          "setting": "palliative",
+          "start_day": 63,
+          "end_day": 217,
+          "line_endocrine": null,
+          "line_chemo": 1,
+          "response": "unknown",
+          "stop_reason": null,
+          "progression_day": null,
+          "cycles": {
+            "value": 6,
+            "interval_days": null
+          },
+          "ongoing": null
+        }
+      ],
+      "status": "confirmed"
+    },
+    "anthracycline_cumulative": {
+      "scope": "current",
+      "system": {},
+      "system_source": "patient_state",
+      "confirmed": {},
+      "status": "confirmed"
+    },
+    "recent_therapy_28d": {
+      "scope": "current",
+      "system": "yes",
+      "system_source": "patient_state",
+      "confirmed": "yes",
+      "status": "confirmed",
+      "note": "nab-paclitaxel 기준일 14일 전 종료"
+    },
+    "contraindicated_classes": {
+      "scope": "current",
+      "system": [],
+      "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "markers": {
+      "ER": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-01-15",
+          "allred": {
+            "total": 7,
+            "ps": 5,
+            "is": 2
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "ER 양성 (Allred 7, 5+2)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PR": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-01-15",
+          "allred": {
+            "total": 0,
+            "ps": 0,
+            "is": 0
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "PR 음성 (Allred 0, 0+0)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "HER2": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-01-15",
+          "ihc_score": "3+"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "HER2 (4B5): 3+",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "ESR1": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PIK3CA": {
+        "scope": "current",
+        "system": "vus",
+        "system_source": "biomarker_record",
+        "confirmed": "vus",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "variant": "p.X764_splice",
+          "vaf": 0.152
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "PIK3CA   c.2292C>T (p.X764_splice)   VAF 15.2%",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "AKT1": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PTEN": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PALB2": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2, PALB2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      }
+    }
+  }
+}

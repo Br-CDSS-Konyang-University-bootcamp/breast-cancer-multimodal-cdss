@@ -38,7 +38,7 @@ def build() -> Chart:
     d = c.doc("pathology", D(26))
     d.t("[병리결과보고서]\n").ident(58, full=False)
     d.t(f"접수일: {kdate(D(20))}   보고일: {kdate(D(26))}\n검체: ")
-    d.put("Left breast, partial mastectomy + axillary dissection", F("stage.operable", "yes")).t("\n\n진단 (DIAGNOSIS)\n  ")
+    d.t("Left breast, partial mastectomy + axillary dissection").t("\n\n진단 (DIAGNOSIS)\n  ")
     d.t("Invasive ductal carcinoma, NST\n  Histologic grade: ")
     d.put("NG2", F("diagnosis.grade", 2)).t("\n  Tumor size: ")
     d.put("2.6 cm", F("stage.pathologic_size_mm", 26, observed_date=D(20))).t("\n  Lymph node: ")

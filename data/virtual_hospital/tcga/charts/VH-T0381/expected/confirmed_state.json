@@ -38,8 +38,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N1 M0, stage IIIA (AJCC 5th)",
-          "char_start": 524,
-          "char_end": 556
+          "char_start": 534,
+          "char_end": 566
         }
       ]
     },
@@ -81,8 +81,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N1 M0, stage IIIA (AJCC 5th)",
-          "char_start": 524,
-          "char_end": 556
+          "char_start": 534,
+          "char_end": 566
         }
       ]
     },
@@ -106,8 +106,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N1 M0, stage IIIA (AJCC 5th)",
-          "char_start": 524,
-          "char_end": 556
+          "char_start": 534,
+          "char_end": 566
         }
       ]
     },
@@ -121,8 +121,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 4개 / 검사 6개",
-          "char_start": 502,
-          "char_end": 515
+          "char_start": 512,
+          "char_end": 525
         }
       ]
     },
@@ -136,8 +136,8 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 535,
-          "char_end": 545
+          "char_start": 545,
+          "char_end": 555
         }
       ]
     },

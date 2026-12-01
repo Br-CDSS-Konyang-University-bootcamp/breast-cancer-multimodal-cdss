@@ -1,5 +1,12 @@
 vp_id,reason
-VH-T0083,"전이 부위를 차트로 쓸 수 없음: ['lung', 'other: Mediastinal and Supraclavicular Lymph Nodes', 'brain']"
-VH-T0102,"전이 부위를 차트로 쓸 수 없음: ['lung', 'bone', 'liver', 'brain', 'other: Skin Nodules']"
-VH-T0516,"전이 부위를 차트로 쓸 수 없음: ['other: Breast', 'bone', 'liver']"
-VH-T0637,"전이 부위를 차트로 쓸 수 없음: ['bone', 'liver', 'other: Intrathoracic Lymph Node', 'brain']"
+VH-T0714,국소 재발(756일)이 원격 전이(798일)보다 먼저: 이 갈래에서 다루지 않음
+VH-T0083,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄; doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0718,국소 재발(419일)이 원격 전이(443일)보다 먼저: 이 갈래에서 다루지 않음
+VH-T0722,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0723,"G7: 입력 모듈 재현 차이 .fields.treatment_history[1].drugs: ['ifosfamide'] != ['ifosfamide', 'mesna', 'etoposide']"
+VH-T0724,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0725,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0732,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄; doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0734,epirubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0637,doxorubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄
+VH-T0735,epirubicin 1회 용량 없음 또는 여러 줄: mini가 용량 없는 안트라사이클린 줄을 schema 위반으로 냄

@@ -8,7 +8,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 -- 같은 환자가 두 장면에 있을 수 있다 (VH-T0043: 수술 후 + 재발). 열쇠는 (vp_id, branch)
 CREATE TABLE patients (
   vp_id TEXT NOT NULL,               -- VH-T0001, VH-B0002
-  branch TEXT NOT NULL,              -- tcga_postop / tcga_recur / bcnb_preop
+  branch TEXT NOT NULL,              -- tcga_postop / tcga_recur / tcga_denovo / bcnb_preop
   dataset TEXT NOT NULL,             -- TCGA-BRCA / BCNB
   dx_date TEXT, index_day INTEGER,   -- 가짜 진단일, 판정 기준일 (진단일 = 0)
   age INTEGER, sex TEXT,

@@ -47,7 +47,7 @@ def build(dfi: int = 240, pdl1: tuple[str, dict] = PDL1) -> Chart:
     d = c.doc("pathology", D(21))
     d.t("[병리결과보고서]\n").ident(45, full=False)
     d.t(f"접수일: {kdate(D(15))}   보고일: {kdate(D(21))}\n검체: ")
-    d.put("좌측 유방 부분절제술 + 액와 림프절 절제", F("stage.operable", "yes")).t("\n\n진단\n  조직형: ")
+    d.t("좌측 유방 부분절제술 + 액와 림프절 절제").t("\n\n진단\n  조직형: ")
     d.put("침윤성 유관암", F("diagnosis.histology", "IDC")).t("\n  조직학적 등급: ")
     d.put("III (Nottingham 3+3+3=9)", F("diagnosis.grade", 3)).t("\n  종양 크기: ")
     d.put("2.8 cm", F("stage.pathologic_size_mm", 28, observed_date=D(15))).t("\n  림프절: ")

@@ -11,7 +11,7 @@ def surgery_report(c: Chart, ki67: bool = True) -> None:
     d = c.doc("pathology", D(31))
     d.t("[병리결과보고서]\n").ident(55, F("patient.gender", "FEMALE"), F("patient.age", 55), full=False)
     d.t(f"접수일: {kdate(D(25))}   보고일: {kdate(D(31))}\n검체: ")
-    d.put("좌측 유방 전절제술 + 액와 림프절 절제", F("stage.operable", "yes")).t("\n\n진단 (DIAGNOSIS)\n  조직형: ")
+    d.t("좌측 유방 전절제술 + 액와 림프절 절제").t("\n\n진단 (DIAGNOSIS)\n  조직형: ")
     d.put("Invasive ductal carcinoma, NST", F("diagnosis.histology", "IDC")).t("\n  조직학적 등급: ")
     d.put("II (Nottingham 2+2+2=6)", F("diagnosis.grade", 2)).t("\n  종양 크기: ")
     d.put("5.5 cm", F("stage.pathologic_size_mm", 55, observed_date=D(25))).t("\n  림프절: ")

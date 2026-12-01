@@ -43,7 +43,7 @@ def build(er: tuple[int, int] = (5, 3)) -> Chart:
     d = c.doc("pathology", D(18))
     d.t("[병리결과보고서]  (가상의원 사본)\n").ident(38, full=False)
     d.t(f"접수일: {kdate(D(12))}   보고일: {kdate(D(18))}\n검체: ")
-    d.put("Left breast, partial mastectomy + sentinel LN biopsy", F("stage.operable", "yes")).t("\n\n")
+    d.t("Left breast, partial mastectomy + sentinel LN biopsy").t("\n\n")
     d.t("DIAGNOSIS\n  ").put("Invasive ductal carcinoma, NST", F("diagnosis.histology", "IDC")).t("\n  Histologic grade: ")
     d.put("NG3", F("diagnosis.grade", 3)).t("\n  Tumor size: ")
     d.put("1.8 cm", F("stage.pathologic_size_mm", 18, observed_date=D(12))).t("\n  Lymph node: ")

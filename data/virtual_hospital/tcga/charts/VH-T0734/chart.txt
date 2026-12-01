@@ -1,0 +1,50 @@
+<외래 경과기록>   2023.7.15   종양내과
+환자명: 김주원   등록번호: 10000734   F/58   주민번호: 650101-2******   연락처: 010-1000-0734
+병원: 가상대학교병원 종양내과   담당의: 이가상
+
+S) 수술 후 외래, 회복 양호.
+   폐경: 폐경 후
+O) ECOG PS 0
+
+A) Lt. breast cancer, 2023.6.5 core bx로 진단, 2023.6.26 수술
+   재발 소견 없음
+   수술 불가 (inoperable)
+
+P) 보조 전신 요법 결정
+
+
+[병리결과보고서]
+환자명: 김주원   등록번호: 10000734   F/58
+접수일: 2023.6.26   보고일: 2023.7.2
+검체: 좌측 유방 수술 검체
+
+진단
+  조직형: 침윤성 유관암 (invasive ductal carcinoma, NST)
+  조직학적 등급: III (Nottingham grade 3)
+    관 형성 3, 핵 다형성 3, 유사분열 3 (합 9)
+  림프절: 전이 14개 / 검사 15개
+  pTNM: pT2 N3b M0, stage IIIC (AJCC 7th)
+
+면역조직화학
+  ER 음성 (Allred 0, 0+0)
+  PR 음성 (Allred 0, 0+0)
+  HER2 (4B5): 2+
+  HER2 FISH: not amplified
+  Ki-67: 10%
+
+판독의: 박가상
+
+
+[분자병리 검사 결과]
+환자명: 김주원   등록번호: 10000734   F/58
+검사기관: 가상유전체검사센터   보고일: 2023.7.15
+검체: 원발 종양 조직 (수술 검체)
+검사법: 전장 엑솜 염기서열 분석
+
+검출된 변이 (Clinically significant variants)
+  없음
+
+검출되지 않음 (Not detected)
+  ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2
+
+* 분석 유전자: ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2

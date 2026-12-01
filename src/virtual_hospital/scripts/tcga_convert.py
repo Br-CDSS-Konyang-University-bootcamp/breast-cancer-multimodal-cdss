@@ -170,9 +170,9 @@ def stage(r) -> dict:
     # 진단 시 IV기인데 부위 기록이 없으면 검사가 끝나지 않은 것으로 본다 (사용자 결정, 2026-10-20)
     s["metastatic_sites"] = ({"status": "not_done"} if sites == "[Not Available]" and r.stage_disease_extent == "metastatic"
                              else present(sites, str(r.gdc_metastasis_site)))
-    # 원발 수술 기록이 있으면 수술 가능 (사용자 결정, 2026-10-20). 없거나 괄호 코드면 기록 없음
-    surgery = val(r.gdc_surgical_procedure_first)
-    s["operable"] = present("yes", surgery) if surgery else {"status": "not_recorded"}
+    # 수술 가능은 지금 수술할 수 있는지의 판단이라 과거 수술 기록으로 정하지 않는다 (2026-12-01 사용자 결정,
+    # 가상 병원 전 규칙 '원발 수술 기록이 있으면 수술 가능' 삭제). TCGA에는 그 판단이 없다
+    s["operable"] = {"status": "not_recorded"}
     return s
 
 

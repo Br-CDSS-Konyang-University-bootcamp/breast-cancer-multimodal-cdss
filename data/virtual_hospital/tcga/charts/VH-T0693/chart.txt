@@ -8,6 +8,7 @@ O) ECOG PS 1
 
 A) Rt. breast cancer, 2022.12.29 core bx로 진단, 2023.1.19 수술
    재발 소견 없음
+   수술 가능 (operable)
 
 P) 보조 전신 요법 결정
 

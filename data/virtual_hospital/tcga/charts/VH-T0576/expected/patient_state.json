@@ -40,8 +40,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Infiltrating Carcinoma NOS",
-          "char_start": 371,
-          "char_end": 397
+          "char_start": 391,
+          "char_end": 417
         }
       },
       "grade": {
@@ -51,8 +51,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "I (Nottingham grade 1)",
-          "char_start": 409,
-          "char_end": 431
+          "char_start": 429,
+          "char_end": 451
         }
       }
     },
@@ -73,8 +73,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N2 M0, stage IIIA (AJCC 7th)",
-          "char_start": 495,
-          "char_end": 527
+          "char_start": 515,
+          "char_end": 547
         }
       },
       "group": {
@@ -84,8 +84,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 506,
-          "char_end": 516
+          "char_start": 526,
+          "char_end": 536
         }
       },
       "positive_ln_count": {
@@ -98,8 +98,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 4개 / 검사 7개",
-          "char_start": 473,
-          "char_end": 486
+          "char_start": 493,
+          "char_end": 506
         }
       },
       "disease_extent": {
@@ -109,8 +109,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 506,
-          "char_end": 516
+          "char_start": 526,
+          "char_end": 536
         }
       },
       "metastatic_sites": {
@@ -120,12 +120,20 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N2 M0",
-          "char_start": 495,
-          "char_end": 504
+          "char_start": 515,
+          "char_end": 524
         }
       },
       "operable": {
-        "status": "not_recorded"
+        "status": "present",
+        "value": "yes",
+        "raw": "수술 가능 (operable)",
+        "source": {
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 254,
+          "char_end": 270
+        }
       }
     },
     "receptors": {
@@ -145,8 +153,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 8, 5+3)",
-          "char_start": 538,
-          "char_end": 560
+          "char_start": 558,
+          "char_end": 580
         }
       },
       "pr_percent": {
@@ -165,8 +173,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 강양성 (Allred 8, 5+3)",
-          "char_start": 563,
-          "char_end": 585
+          "char_start": 583,
+          "char_end": 605
         }
       },
       "her2_ihc": {
@@ -180,8 +188,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 3+",
-          "char_start": 588,
-          "char_end": 602
+          "char_start": 608,
+          "char_end": 622
         }
       },
       "her2_ish": {
@@ -196,8 +204,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 FISH: amplified",
-          "char_start": 605,
-          "char_end": 625
+          "char_start": 625,
+          "char_end": 645
         }
       },
       "pdl1": {
@@ -216,8 +224,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 40%",
-          "char_start": 628,
-          "char_end": 638
+          "char_start": 648,
+          "char_end": 658
         }
       }
     },
@@ -229,8 +237,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/41",
-          "char_start": 307,
-          "char_end": 311
+          "char_start": 327,
+          "char_end": 331
         }
       },
       "age": {
@@ -240,8 +248,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/41",
-          "char_start": 307,
-          "char_end": 311
+          "char_start": 327,
+          "char_end": 331
         }
       },
       "menopausal_status": {
@@ -328,8 +336,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "PIK3CA": {
@@ -340,8 +348,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "AKT1": {
@@ -352,8 +360,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "PTEN": {
@@ -364,8 +372,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "BRCA1": {
@@ -376,8 +384,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "BRCA2": {
@@ -388,8 +396,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         },
         "PALB2": {
@@ -400,8 +408,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 842,
-            "char_end": 887
+            "char_start": 862,
+            "char_end": 907
           }
         }
       }

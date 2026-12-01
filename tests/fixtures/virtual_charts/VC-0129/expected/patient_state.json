@@ -120,15 +120,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "좌측 유방 전절제술 + 감시림프절 생검",
-        "source": {
-          "doc_id": "D2",
-          "quote": "좌측 유방 전절제술 + 감시림프절 생검",
-          "char_start": 390,
-          "char_end": 411
-        }
+        "status": "not_recorded"
       },
       "pathologic_size_mm": {
         "status": "present",

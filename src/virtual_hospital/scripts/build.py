@@ -94,8 +94,9 @@ def main() -> int:
     private = ("source_slide", "gdc_file_id", "thumb_path", "thumb_abs", "wsi_note")
     write_csv(out / "images" / "slides.csv", slides, [k for k in slides[0] if k not in private])
     write_csv(LOCAL / "slide_map.csv", slides, ["slide_id", "vp_id", *private[:-2], "wsi_note"])
+    denovo, *_ = build_all(with_denovo=True)                 # TCGA ③ 진단 시 IV기도 번호 대응에 넣는다 (fetch_hgvsc 대상)
     write_csv(LOCAL / "source_map.csv", [{"vp_id": p.vp_id, "dataset": "TCGA-BRCA", "source_id": p.source_id}
-                                        for p in pts])
+                                        for p in pts + denovo])
     write_csv(REPORTS / "excluded.csv", dropped, ["source_id", "rule", "reason"])
     write_csv(REPORTS / "handoff_candidates.csv", handoff, ["vp_id", "관문", "이유", "원인"])
     write_csv(REPORTS / "gates.csv", gate_rows, ["vp_id", "G1", "G2", "G3", "G4", "G5", "G6", "G7"])

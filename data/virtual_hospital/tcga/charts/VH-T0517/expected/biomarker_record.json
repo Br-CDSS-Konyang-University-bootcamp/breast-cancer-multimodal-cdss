@@ -20,7 +20,7 @@
     {
       "marker": "PR",
       "status": "positive",
-      "reason": "Allred 총점 7 (3 이상, 양성)",
+      "reason": "Allred 총점 6 (3 이상, 양성)",
       "rule_id": "BM2-PR-ALLRED-TOTAL",
       "evidence": {
         "specimen": "primary",
@@ -28,7 +28,7 @@
       },
       "source_span": {
         "doc_id": "D2",
-        "quote": "PR 양성 (Allred 7, 5+2)"
+        "quote": "PR 양성 (Allred 6, 5+1)"
       },
       "rag_tags": []
     },

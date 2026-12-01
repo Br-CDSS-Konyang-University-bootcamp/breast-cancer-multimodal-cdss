@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1a M0, stage IIB (AJCC 6th)",
-          "char_start": 522,
-          "char_end": 554
+          "char_start": 532,
+          "char_end": 564
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1a M0, stage IIB (AJCC 6th)",
-          "char_start": 522,
-          "char_end": 554
+          "char_start": 532,
+          "char_end": 564
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N1a M0, stage IIB (AJCC 6th)",
-          "char_start": 522,
-          "char_end": 554
+          "char_start": 532,
+          "char_end": 564
         }
       ]
     },
@@ -129,8 +129,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 1개 / 검사 23개",
-          "char_start": 499,
-          "char_end": 513
+          "char_start": 509,
+          "char_end": 523
         }
       ]
     },
@@ -144,8 +144,8 @@
         {
           "doc_id": "D2",
           "quote": "stage IIB",
-          "char_start": 534,
-          "char_end": 543
+          "char_start": 544,
+          "char_end": 553
         }
       ]
     },
@@ -224,15 +224,15 @@
           "specimen": "primary",
           "test_date": "2025-01-16",
           "allred": {
-            "total": 8,
+            "total": 7,
             "ps": 5,
-            "is": 3
+            "is": 2
           }
         },
         "evidence_refs": [
           {
             "doc_id": "D2",
-            "quote": "ER 강양성 (Allred 8, 5+3)",
+            "quote": "ER 양성 (Allred 7, 5+2)",
             "char_start": null,
             "char_end": null
           }

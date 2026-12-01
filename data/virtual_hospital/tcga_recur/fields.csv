@@ -8,7 +8,7 @@ VH-T0043,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0043,stage.positive_ln_count,not_recorded,,derived,①,N-05,,,,"원래 {'positive': 26, 'examined': '[Not Available]'}: 전이 수·검사 수 중 하나가 없으면 mini가 읽지 못해 쓰지 않음 (pN으로 남음)"
 VH-T0043,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0043,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0043,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0043,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0043,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-14,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0043,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-14,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0043,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2024-04-14,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -25,11 +25,103 @@ VH-T0043,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,③,Y-0
 VH-T0043,diagnosis.grade,present,1,synthetic,④,Y-05,,,,Thennavan 2021 판독 점수 없음
 VH-T0043,patient.ecog,present,0,synthetic,④,Y-01,,2024-05-12,,
 VH-T0043,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0043,recurrence.metastatic_sites,present,"[""bone""]",real,,M-01,nte_sites,,,
+VH-T0043,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0043,recurrence.metastasis_day,present,1353,real,,M-01,metastasis_dx_days,,,
 VH-T0043,recurrence.recurrence_day,present,1353,real,,M-01,metastasis_dx_days,,,
 VH-T0043,recurrence.recurrence_date,present,"""2027-12-07""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0043,recurrence.adjuvant_endocrine_end_date,present,"""2027-12-19""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0715,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0715,patient.age,present,39,real,,M-01,mini convert,,,
+VH-T0715,patient.menopausal_status,present,"""premenopausal""",real,,M-01,mini convert,,,
+VH-T0715,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0715,stage.ptnm,present,"{""t"": ""T3"", ""n"": ""N2a"", ""m"": ""M0"", ""edition"": null}",real,,M-01,mini convert,2022-08-22,,
+VH-T0715,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
+VH-T0715,stage.positive_ln_count,present,"{""positive"": 5, ""examined"": 18}",real,,M-01,mini convert,,,
+VH-T0715,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
+VH-T0715,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0715,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0715,receptors.er_percent,present,"{""allred"": {""total"": 3, ""ps"": 2, ""is"": 1}, ""result"": ""low_positive""}",derived,①,D-08,,2022-08-22,primary,"판정은 실제, PS는 구간 [1, 9]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0715,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",derived,①,D-08,,2022-08-22,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0715,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2022-08-22,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0715,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0715,diagnosis.diagnosis_date,present,"""2022-08-01""",derived,⑤,D-01,,,,
+VH-T0715,proliferation.ki67_percent,present,"{""percent"": 40}",synthetic,③,Y-04,,2022-08-22,primary,
+VH-T0715,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 3 = 9
+VH-T0715,patient.ecog,present,0,synthetic,④,Y-01,,2022-09-16,,
+VH-T0715,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0715,recurrence.metastatic_sites,present,"[""distant_ln""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0715,recurrence.metastasis_day,present,559,real,,M-01,metastasis_dx_days,,,
+VH-T0715,recurrence.recurrence_day,present,559,real,,M-01,metastasis_dx_days,,,
+VH-T0715,recurrence.recurrence_date,present,"""2024-02-11""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0716,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0716,patient.age,present,39,real,,M-01,mini convert,,,
+VH-T0716,patient.menopausal_status,present,"""premenopausal""",real,,M-01,mini convert,,,
+VH-T0716,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0716,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N1"", ""m"": ""M0"", ""edition"": ""7th""}",real,,M-01,mini convert,2024-01-24,,
+VH-T0716,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
+VH-T0716,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 8}",real,,M-01,mini convert,,,
+VH-T0716,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0716,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0716,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0716,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-24,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0716,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-24,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0716,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-01-24,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0716,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2024-01-24,primary,
+VH-T0716,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,molecular.mutations.BRCA1,present,"{""result"": ""detected"", ""variants"": [{""protein_change"": ""E720*"", ""variant_type"": ""Nonsense_Mutation"", ""vaf"": 0.8}]}",derived,①,D-05,,,primary,"M-03 c. 표기 추가, 변이 종류는 표기에서"
+VH-T0716,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0716,diagnosis.diagnosis_date,present,"""2024-01-03""",derived,⑤,D-01,,,,
+VH-T0716,proliferation.ki67_percent,present,"{""percent"": 50}",synthetic,③,Y-04,,2024-01-24,primary,
+VH-T0716,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 2 + 핵 다형성 3 + 유사분열 2 = 7
+VH-T0716,patient.ecog,present,1,synthetic,④,Y-01,,2024-02-21,,
+VH-T0716,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0716,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0716,recurrence.metastasis_day,present,1290,real,,M-01,metastasis_dx_days,,,
+VH-T0716,recurrence.recurrence_day,present,1290,real,,M-01,metastasis_dx_days,,,
+VH-T0716,recurrence.recurrence_date,present,"""2027-07-16""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0716,recurrence.adjuvant_endocrine_end_date,present,"""2027-07-16""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0102,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0102,patient.age,present,62,real,,M-01,mini convert,,,
+VH-T0102,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0102,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0102,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N1"", ""m"": ""M0"", ""edition"": null}",derived,①,D-06,,2022-04-25,,"원래 MX, 병기군 IIB → M0"
+VH-T0102,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
+VH-T0102,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 12}",real,,M-01,mini convert,,,
+VH-T0102,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0102,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
+VH-T0102,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0102,receptors.er_percent,present,"{""allred"": {""total"": 5, ""ps"": 3, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-04-25,primary,"판정은 실제, PS는 구간 [20, 29]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0102,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2022-04-25,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0102,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2022-04-25,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0102,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2022-04-25,primary,
+VH-T0102,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0102,diagnosis.diagnosis_date,present,"""2022-04-04""",derived,⑤,D-01,,,,
+VH-T0102,proliferation.ki67_percent,present,"{""percent"": 30}",synthetic,③,Y-04,,2022-04-25,primary,
+VH-T0102,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 3 = 9
+VH-T0102,patient.ecog,present,1,synthetic,④,Y-01,,2022-05-23,,
+VH-T0102,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0102,recurrence.metastatic_sites,present,"[""bone"", ""liver"", ""lung"", ""brain"", ""skin""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0102,recurrence.metastasis_day,present,556,real,,M-01,metastasis_dx_days,,,
+VH-T0102,recurrence.recurrence_day,present,556,real,,M-01,metastasis_dx_days,,,
+VH-T0102,recurrence.recurrence_date,present,"""2023-10-12""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0102,recurrence.adjuvant_endocrine_end_date,present,"""2023-10-12""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
 VH-T0107,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
 VH-T0107,patient.age,present,72,real,,M-01,mini convert,,,
 VH-T0107,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
@@ -39,7 +131,7 @@ VH-T0107,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
 VH-T0107,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 5}",real,,M-01,mini convert,,,
 VH-T0107,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0107,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0107,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0107,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0107,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-30,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0107,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-01-30,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0107,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-01-30,primary,"원래 {'score': '2+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
@@ -56,11 +148,42 @@ VH-T0107,proliferation.ki67_percent,present,"{""percent"": 50}",synthetic,④,Y-
 VH-T0107,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 2 = 7
 VH-T0107,patient.ecog,present,1,synthetic,④,Y-01,,2024-02-22,,
 VH-T0107,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0107,recurrence.metastatic_sites,present,"[""liver""]",real,,M-01,nte_sites,,,
+VH-T0107,recurrence.metastatic_sites,present,"[""liver""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0107,recurrence.metastasis_day,present,291,real,,M-01,metastasis_dx_days,,,
 VH-T0107,recurrence.recurrence_day,present,291,real,,M-01,metastasis_dx_days,,,
 VH-T0107,recurrence.recurrence_date,present,"""2024-10-26""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0107,recurrence.adjuvant_endocrine_end_date,present,"""2024-10-31""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0717,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0717,patient.age,present,79,real,,M-01,mini convert,,,
+VH-T0717,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0717,diagnosis.histology,present,"""mucinous""",real,,M-01,mini convert,,,
+VH-T0717,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": ""7th""}",real,,M-01,mini convert,2022-09-12,,
+VH-T0717,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
+VH-T0717,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 2}",real,,M-01,mini convert,,,
+VH-T0717,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0717,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0717,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0717,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-09-12,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0717,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2022-09-12,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0717,receptors.her2_ihc,present,"{""score"": ""0""}",synthetic,②,Y-07,,2022-09-12,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
+VH-T0717,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",synthetic,②,Y-07,,2022-09-12,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
+VH-T0717,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0717,diagnosis.diagnosis_date,present,"""2022-08-22""",derived,⑤,D-01,,,,
+VH-T0717,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,③,Y-04,,2022-09-12,primary,
+VH-T0717,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 1 = 6
+VH-T0717,patient.ecog,present,0,synthetic,④,Y-01,,2022-10-10,,
+VH-T0717,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0717,recurrence.metastatic_sites,present,"[""bone"", ""liver""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0717,recurrence.metastasis_day,present,174,real,,M-01,metastasis_dx_days,,,
+VH-T0717,recurrence.recurrence_day,present,174,real,,M-01,metastasis_dx_days,,,
+VH-T0717,recurrence.recurrence_date,present,"""2023-02-12""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0717,recurrence.adjuvant_endocrine_end_date,present,"""2023-02-12""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
 VH-T0203,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
 VH-T0203,patient.age,present,54,real,,M-01,mini convert,,,
 VH-T0203,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
@@ -70,7 +193,7 @@ VH-T0203,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0203,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 26}",real,,M-01,mini convert,,,
 VH-T0203,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0203,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0203,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0203,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0203,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2023-07-30,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0203,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 4, ""is"": 2}, ""result"": ""positive""}",derived,①,D-08,,2023-07-30,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0203,receptors.her2_ihc,present,"{""score"": ""0""}",derived,①,D-05,,2023-07-30,primary,"원래 {'score': '0', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -87,7 +210,7 @@ VH-T0203,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,③,Y-0
 VH-T0203,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 2 = 7
 VH-T0203,patient.ecog,present,0,synthetic,④,Y-01,,2023-08-27,,
 VH-T0203,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0203,recurrence.metastatic_sites,present,"[""liver""]",real,,M-01,nte_sites,,,
+VH-T0203,recurrence.metastatic_sites,present,"[""liver""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0203,recurrence.metastasis_day,present,1922,real,,M-01,metastasis_dx_days,,,
 VH-T0203,recurrence.recurrence_day,present,1922,real,,M-01,metastasis_dx_days,,,
 VH-T0203,recurrence.recurrence_date,present,"""2028-10-12""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
@@ -101,7 +224,7 @@ VH-T0213,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0213,stage.positive_ln_count,present,"{""positive"": 15, ""examined"": 32}",real,,M-01,mini convert,,,
 VH-T0213,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0213,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0213,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0213,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0213,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-27,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0213,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-12-27,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0213,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
@@ -118,7 +241,7 @@ VH-T0213,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,④,Y-0
 VH-T0213,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 2 = 8
 VH-T0213,patient.ecog,present,0,synthetic,④,Y-01,,2025-01-24,,
 VH-T0213,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0213,recurrence.metastatic_sites,present,"[""bone""]",real,,M-01,nte_sites,,,
+VH-T0213,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0213,recurrence.metastasis_day,present,1066,real,,M-01,metastasis_dx_days,,,
 VH-T0213,recurrence.recurrence_day,present,1066,real,,M-01,metastasis_dx_days,,,
 VH-T0213,recurrence.recurrence_date,present,"""2027-11-07""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
@@ -132,7 +255,7 @@ VH-T0214,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0214,stage.positive_ln_count,present,"{""positive"": 11, ""examined"": 11}",real,,M-01,mini convert,,,
 VH-T0214,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0214,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0214,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0214,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0214,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",derived,①,D-08,,2022-05-13,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0214,receptors.pr_percent,present,"{""allred"": {""total"": 3, ""ps"": 2, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-05-13,primary,"판정은 실제, PS는 구간 [1, 9]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
 VH-T0214,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2022-05-13,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -149,10 +272,101 @@ VH-T0214,proliferation.ki67_percent,present,"{""percent"": 30}",synthetic,③,Y-
 VH-T0214,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 1 = 6
 VH-T0214,patient.ecog,present,0,synthetic,④,Y-01,,2022-06-10,,
 VH-T0214,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0214,recurrence.metastatic_sites,present,"[""bone""]",real,,M-01,nte_sites,,,
+VH-T0214,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0214,recurrence.metastasis_day,present,143,real,,M-01,metastasis_dx_days,,,
 VH-T0214,recurrence.recurrence_day,present,143,real,,M-01,metastasis_dx_days,,,
 VH-T0214,recurrence.recurrence_date,present,"""2022-09-12""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0720,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0720,patient.age,present,54,real,,M-01,mini convert,,,
+VH-T0720,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0720,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0720,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": null}",real,,M-01,mini convert,2023-12-05,,
+VH-T0720,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
+VH-T0720,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 15}",real,,M-01,mini convert,,,
+VH-T0720,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0720,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0720,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0720,receptors.er_percent,present,"{""allred"": {""total"": 5, ""ps"": 3, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2023-12-05,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0720,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",derived,①,D-08,,2023-12-05,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0720,receptors.her2_ihc,present,"{""score"": ""1+""}",synthetic,②,Y-07,,2023-12-05,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
+VH-T0720,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0720,diagnosis.diagnosis_date,present,"""2023-11-14""",derived,⑤,D-01,,,,
+VH-T0720,proliferation.ki67_percent,present,"{""percent"": 60}",synthetic,③,Y-04,,2023-12-05,primary,
+VH-T0720,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 2 + 핵 다형성 3 + 유사분열 1 = 6
+VH-T0720,patient.ecog,present,0,synthetic,④,Y-01,,2024-01-02,,
+VH-T0720,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0720,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0720,recurrence.metastasis_day,present,544,real,,M-01,metastasis_dx_days,,,
+VH-T0720,recurrence.recurrence_day,present,544,real,,M-01,metastasis_dx_days,,,
+VH-T0720,recurrence.recurrence_date,present,"""2025-05-11""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0721,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0721,patient.age,present,47,real,,M-01,mini convert,,,
+VH-T0721,patient.menopausal_status,present,"""premenopausal""",real,,M-01,mini convert,,,
+VH-T0721,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0721,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N2"", ""m"": ""M0"", ""edition"": null}",real,,M-01,mini convert,2024-10-21,,
+VH-T0721,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
+VH-T0721,stage.positive_ln_count,present,"{""positive"": 4, ""examined"": 16}",real,,M-01,mini convert,,,
+VH-T0721,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
+VH-T0721,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0721,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0721,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-10-21,primary,"판정은 실제, PS는 구간 [10, 19]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0721,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-10-21,primary,"판정은 실제, PS는 구간 [80, 89]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0721,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-10-21,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0721,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0721,diagnosis.diagnosis_date,present,"""2024-09-30""",derived,⑤,D-01,,,,
+VH-T0721,proliferation.ki67_percent,present,"{""percent"": 60}",synthetic,③,Y-04,,2024-10-21,primary,
+VH-T0721,diagnosis.grade,present,1,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 1 + 핵 다형성 2 + 유사분열 1 = 4
+VH-T0721,patient.ecog,present,0,synthetic,④,Y-01,,2024-11-18,,
+VH-T0721,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0721,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0721,recurrence.metastasis_day,present,1609,real,,M-01,metastasis_dx_days,,,
+VH-T0721,recurrence.recurrence_day,present,1609,real,,M-01,metastasis_dx_days,,,
+VH-T0721,recurrence.recurrence_date,present,"""2029-02-25""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0721,recurrence.adjuvant_endocrine_end_date,present,"""2029-02-25""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0727,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0727,patient.age,present,79,real,,M-01,mini convert,,,
+VH-T0727,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0727,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0727,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": ""5th""}",real,,M-01,mini convert,2024-04-28,,
+VH-T0727,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
+VH-T0727,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 12}",real,,M-01,mini convert,,,
+VH-T0727,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0727,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0727,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0727,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-28,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0727,receptors.pr_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-04-28,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0727,receptors.her2_ihc,present,"{""score"": ""0""}",synthetic,②,Y-07,,2024-04-28,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
+VH-T0727,receptors.her2_ish,not_recorded,,real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.PIK3CA,present,"{""result"": ""detected"", ""variants"": [{""protein_change"": ""H1047R"", ""variant_type"": ""Missense_Mutation"", ""vaf"": 0.266}]}",derived,①,D-05,,,primary,"M-03 c. 표기 추가, 변이 종류는 표기에서"
+VH-T0727,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0727,diagnosis.diagnosis_date,present,"""2024-04-07""",derived,⑤,D-01,,,,
+VH-T0727,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,③,Y-04,,2024-04-28,primary,
+VH-T0727,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 2 = 7
+VH-T0727,patient.ecog,present,0,synthetic,④,Y-01,,2024-05-26,,
+VH-T0727,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0727,recurrence.metastatic_sites,present,"[""lung""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0727,recurrence.metastasis_day,present,396,real,,M-01,metastasis_dx_days,,,
+VH-T0727,recurrence.recurrence_day,present,396,real,,M-01,metastasis_dx_days,,,
+VH-T0727,recurrence.recurrence_date,present,"""2025-05-08""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0514,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
 VH-T0514,patient.age,present,64,real,,M-01,mini convert,,,
 VH-T0514,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
@@ -162,7 +376,7 @@ VH-T0514,stage.group,present,"""I""",real,,M-01,mini convert,,,
 VH-T0514,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 1}",real,,M-01,mini convert,,,
 VH-T0514,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0514,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0514,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0514,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0514,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-07-14,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0514,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-07-14,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0514,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-07-14,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -179,11 +393,41 @@ VH-T0514,proliferation.ki67_percent,present,"{""percent"": 30}",synthetic,③,Y-
 VH-T0514,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 2 + 핵 다형성 2 + 유사분열 3 = 7
 VH-T0514,patient.ecog,present,0,synthetic,④,Y-01,,2024-08-11,,
 VH-T0514,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0514,recurrence.metastatic_sites,present,"[""bone"", ""liver""]",real,,M-01,nte_sites,,,
+VH-T0514,recurrence.metastatic_sites,present,"[""bone"", ""liver""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0514,recurrence.metastasis_day,present,188,real,,M-01,metastasis_dx_days,,,
 VH-T0514,recurrence.recurrence_day,present,188,real,,M-01,metastasis_dx_days,,,
 VH-T0514,recurrence.recurrence_date,present,"""2024-12-28""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0514,recurrence.adjuvant_endocrine_end_date,present,"""2024-12-28""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0516,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0516,patient.age,present,56,real,,M-01,mini convert,,,
+VH-T0516,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0516,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0516,stage.ptnm,present,"{""t"": ""T1c"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": ""6th""}",real,,M-01,mini convert,2024-01-15,,
+VH-T0516,stage.group,present,"""I""",real,,M-01,mini convert,,,
+VH-T0516,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 3}",real,,M-01,mini convert,,,
+VH-T0516,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0516,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0516,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0516,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 5, ""is"": 2}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-01-15,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0516,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-01-15,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0516,receptors.her2_ihc,present,"{""score"": ""3+""}",derived,①,D-05,,2024-01-15,primary,"원래 {'score': '3+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
+VH-T0516,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.PIK3CA,present,"{""result"": ""detected"", ""variants"": [{""protein_change"": ""X764_splice"", ""variant_type"": null, ""vaf"": 0.152}]}",derived,①,D-05,,,primary,"M-03 c. 표기 추가, 변이 종류는 표기에서"
+VH-T0516,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0516,diagnosis.diagnosis_date,present,"""2023-12-25""",derived,⑤,D-01,,,,
+VH-T0516,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,④,Y-04,,2024-01-15,primary,
+VH-T0516,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 2 + 핵 다형성 2 + 유사분열 2 = 6
+VH-T0516,patient.ecog,present,0,synthetic,④,Y-01,,2024-02-05,,
+VH-T0516,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0516,recurrence.metastatic_sites,present,"[""bone"", ""liver"", ""other: 유방""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0516,recurrence.metastasis_day,present,54,real,,M-01,metastasis_dx_days,,,
+VH-T0516,recurrence.recurrence_day,present,54,real,,M-01,metastasis_dx_days,,,
+VH-T0516,recurrence.recurrence_date,present,"""2024-02-17""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0546,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
 VH-T0546,patient.age,present,61,real,,M-01,mini convert,,,
 VH-T0546,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
@@ -193,7 +437,7 @@ VH-T0546,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0546,stage.positive_ln_count,present,"{""positive"": 1, ""examined"": 3}",real,,M-01,mini convert,,,
 VH-T0546,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0546,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0546,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0546,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0546,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-05-31,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0546,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 3, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-05-31,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0546,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2024-05-31,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
@@ -210,7 +454,7 @@ VH-T0546,proliferation.ki67_percent,present,"{""percent"": 10}",synthetic,③,Y-
 VH-T0546,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 1 = 6
 VH-T0546,patient.ecog,present,0,synthetic,④,Y-01,,2024-06-28,,
 VH-T0546,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0546,recurrence.metastatic_sites,present,"[""liver""]",real,,M-01,nte_sites,,,
+VH-T0546,recurrence.metastatic_sites,present,"[""liver""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0546,recurrence.metastasis_day,present,1810,real,,M-01,metastasis_dx_days,,,
 VH-T0546,recurrence.recurrence_day,present,1810,real,,M-01,metastasis_dx_days,,,
 VH-T0546,recurrence.recurrence_date,present,"""2029-04-24""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
@@ -224,7 +468,7 @@ VH-T0561,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
 VH-T0561,stage.positive_ln_count,present,"{""positive"": 27, ""examined"": 28}",real,,M-01,mini convert,,,
 VH-T0561,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
 VH-T0561,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0561,stage.operable,present,"""yes""",real,,M-01,mini convert,,,
+VH-T0561,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0561,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2023-01-11,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0561,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2023-01-11,primary,"판정은 실제, 총점·PS·IS 모두 실제"
 VH-T0561,receptors.her2_ihc,present,"{""score"": ""3+""}",derived,①,D-05,,2023-01-11,primary,"원래 {'score': '3+', 'result': 'positive'} (판정은 점수에서 B가 정함)"
@@ -241,10 +485,71 @@ VH-T0561,proliferation.ki67_percent,present,"{""percent"": 60}",synthetic,④,Y-
 VH-T0561,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 2 = 8
 VH-T0561,patient.ecog,present,0,synthetic,④,Y-01,,2023-02-08,,
 VH-T0561,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0561,recurrence.metastatic_sites,present,"[""lung""]",real,,M-01,nte_sites,,,
+VH-T0561,recurrence.metastatic_sites,present,"[""lung""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0561,recurrence.metastasis_day,present,361,real,,M-01,metastasis_dx_days,,,
 VH-T0561,recurrence.recurrence_day,present,361,real,,M-01,metastasis_dx_days,,,
 VH-T0561,recurrence.recurrence_date,present,"""2023-12-17""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0729,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0729,patient.age,present,73,real,,M-01,mini convert,,,
+VH-T0729,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0729,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0729,stage.ptnm,present,"{""t"": ""T3"", ""n"": ""N2a"", ""m"": ""M0"", ""edition"": ""6th""}",derived,①,D-06,,2024-11-24,,"원래 MX, 병기군 IIIA → M0"
+VH-T0729,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
+VH-T0729,stage.positive_ln_count,present,"{""positive"": 5, ""examined"": 44}",real,,M-01,mini convert,,,
+VH-T0729,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
+VH-T0729,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0729,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0729,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2024-11-24,primary,"판정은 실제, 총점·PS·IS 모두 실제"
+VH-T0729,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2024-11-24,primary,"판정은 실제, 총점·PS·IS 모두 실제"
+VH-T0729,receptors.her2_ihc,present,"{""score"": ""1+""}",derived,①,D-05,,2024-11-24,primary,"원래 {'score': '1+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0729,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0729,diagnosis.diagnosis_date,present,"""2024-11-03""",derived,⑤,D-01,,,,
+VH-T0729,proliferation.ki67_percent,present,"{""percent"": 30}",synthetic,④,Y-04,,2024-11-24,primary,
+VH-T0729,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 3 = 9
+VH-T0729,patient.ecog,present,0,synthetic,④,Y-01,,2024-12-22,,
+VH-T0729,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0729,recurrence.metastatic_sites,present,"[""liver""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0729,recurrence.metastasis_day,present,1303,real,,M-01,metastasis_dx_days,,,
+VH-T0729,recurrence.recurrence_day,present,1303,real,,M-01,metastasis_dx_days,,,
+VH-T0729,recurrence.recurrence_date,present,"""2028-05-29""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0730,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0730,patient.age,present,78,real,,M-01,mini convert,,,
+VH-T0730,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0730,diagnosis.histology,present,"""ILC""",real,,M-01,mini convert,,,
+VH-T0730,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N3"", ""m"": ""M0"", ""edition"": ""7th""}",real,,M-01,mini convert,2022-08-21,,
+VH-T0730,stage.group,present,"""IIIC""",real,,M-01,mini convert,,,
+VH-T0730,stage.positive_ln_count,present,"{""positive"": 21, ""examined"": 25}",real,,M-01,mini convert,,,
+VH-T0730,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
+VH-T0730,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0730,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0730,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_er_positivity_method / gdc_er_positivity_scale_other,2022-08-21,primary,"판정은 실제, 총점은 실제, PS+IS는 같은 총점이 나눠 적힌 실제 환자 분포에서"
+VH-T0730,receptors.pr_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",real,,D-09,gdc_pr_positivity_define_method / gdc_pr_positivity_scale_other,2022-08-21,primary,"판정은 실제, 총점은 실제, PS+IS는 같은 총점이 나눠 적힌 실제 환자 분포에서"
+VH-T0730,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
+VH-T0730,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2022-08-21,primary,
+VH-T0730,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0730,diagnosis.diagnosis_date,present,"""2022-07-31""",derived,⑤,D-01,,,,
+VH-T0730,proliferation.ki67_percent,present,"{""percent"": 60}",synthetic,④,Y-04,,2022-08-21,primary,
+VH-T0730,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 2 = 8
+VH-T0730,patient.ecog,present,0,synthetic,④,Y-01,,2022-09-18,,
+VH-T0730,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0730,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0730,recurrence.metastasis_day,present,597,real,,M-01,metastasis_dx_days,,,
+VH-T0730,recurrence.recurrence_day,present,597,real,,M-01,metastasis_dx_days,,,
+VH-T0730,recurrence.recurrence_date,present,"""2024-03-19""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0730,recurrence.adjuvant_endocrine_end_date,present,"""2024-03-19""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
 VH-T0578,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
 VH-T0578,patient.age,present,52,real,,M-01,mini convert,,,
 VH-T0578,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
@@ -254,9 +559,9 @@ VH-T0578,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
 VH-T0578,stage.positive_ln_count,present,"{""positive"": 2, ""examined"": 10}",real,,M-01,mini convert,,,
 VH-T0578,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
 VH-T0578,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
-VH-T0578,stage.operable,not_recorded,,real,,M-01,mini convert,,,
+VH-T0578,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
 VH-T0578,receptors.er_percent,present,"{""allred"": {""total"": 7, ""ps"": 4, ""is"": 3}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-02-16,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
-VH-T0578,receptors.pr_percent,present,"{""allred"": {""total"": 5, ""ps"": 4, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-02-16,primary,"판정은 실제, PS는 구간 [40, 49]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0578,receptors.pr_percent,present,"{""allred"": {""total"": 5, ""ps"": 4, ""is"": 1}, ""result"": ""positive""}",synthetic,②,Y-06,,2024-02-16,primary,"판정은 실제, PS는 구간 [30, 39]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
 VH-T0578,receptors.her2_ihc,present,"{""score"": ""3+""}",synthetic,②,Y-07,,2024-02-16,primary,원래 IHC 판정 positive만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
 VH-T0578,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
 VH-T0578,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
@@ -271,8 +576,129 @@ VH-T0578,proliferation.ki67_percent,present,"{""percent"": 10}",synthetic,④,Y-
 VH-T0578,diagnosis.grade,present,3,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 3 + 유사분열 3 = 9
 VH-T0578,patient.ecog,present,0,synthetic,④,Y-01,,2024-03-15,,
 VH-T0578,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
-VH-T0578,recurrence.metastatic_sites,present,"[""bone"", ""liver""]",real,,M-01,nte_sites,,,
+VH-T0578,recurrence.metastatic_sites,present,"[""bone"", ""liver""]",derived,①,"M-01, D-14",nte_sites,,,
 VH-T0578,recurrence.metastasis_day,present,443,real,,M-01,metastasis_dx_days,,,
 VH-T0578,recurrence.recurrence_day,present,443,real,,M-01,metastasis_dx_days,,,
 VH-T0578,recurrence.recurrence_date,present,"""2025-04-13""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
 VH-T0578,recurrence.adjuvant_endocrine_end_date,present,"""2025-04-13""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0731,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0731,patient.age,present,55,real,,M-01,mini convert,,,
+VH-T0731,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0731,diagnosis.histology,present,"""invasive_NOS""",real,,M-01,mini convert,,,
+VH-T0731,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N1b"", ""m"": ""M0"", ""edition"": ""6th""}",derived,①,D-06,,2023-06-09,,"원래 MX, 병기군 IIB → M0"
+VH-T0731,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
+VH-T0731,stage.positive_ln_count,present,"{""positive"": 1, ""examined"": 21}",real,,M-01,mini convert,,,
+VH-T0731,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0731,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
+VH-T0731,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0731,receptors.er_percent,present,"{""allred"": {""total"": 8, ""ps"": 5, ""is"": 3}, ""result"": ""positive""}",derived,①,D-08,,2023-06-09,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0731,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2023-06-09,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0731,receptors.her2_ihc,present,"{""score"": ""1+""}",synthetic,②,Y-07,,2023-06-09,primary,원래 IHC 판정 negative만 있음 (점수·FISH 없음). 같은 판정 실제 조합 분포에서 뽑음
+VH-T0731,receptors.her2_ish,not_done,,real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.PIK3CA,present,"{""result"": ""detected"", ""variants"": [{""protein_change"": ""D939G"", ""variant_type"": ""Missense_Mutation"", ""vaf"": 0.529}]}",derived,①,D-05,,,primary,"M-03 c. 표기 추가, 변이 종류는 표기에서"
+VH-T0731,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0731,diagnosis.diagnosis_date,present,"""2023-05-19""",derived,⑤,D-01,,,,
+VH-T0731,proliferation.ki67_percent,present,"{""percent"": 10}",synthetic,③,Y-04,,2023-06-09,primary,
+VH-T0731,diagnosis.grade,present,2,synthetic,④,Y-05,,,,Thennavan 2021 판독 점수 없음
+VH-T0731,patient.ecog,present,1,synthetic,④,Y-01,,2023-07-07,,
+VH-T0731,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0731,recurrence.metastatic_sites,present,"[""distant_ln""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0731,recurrence.metastasis_day,present,1094,real,,M-01,metastasis_dx_days,,,
+VH-T0731,recurrence.recurrence_day,present,1094,real,,M-01,metastasis_dx_days,,,
+VH-T0731,recurrence.recurrence_date,present,"""2026-05-17""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0733,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0733,patient.age,present,59,real,,M-01,mini convert,,,
+VH-T0733,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0733,diagnosis.histology,present,"""IDC""",real,,M-01,mini convert,,,
+VH-T0733,stage.ptnm,present,"{""t"": ""T2"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": ""6th""}",derived,①,D-05,,2025-01-14,,원래 N0(i-) M0 (mini 입력 모듈은 (i-)·(i+) 꼬리표를 뗀다)
+VH-T0733,stage.group,present,"""IIA""",real,,M-01,mini convert,,,
+VH-T0733,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 2}",real,,M-01,mini convert,,,
+VH-T0733,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0733,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0733,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0733,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0733,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2025-01-14,primary,"판정은 실제, PS는 구간 [0, 0]에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0733,receptors.her2_ihc,present,"{""score"": ""2+""}",derived,①,D-05,,2025-01-14,primary,"원래 {'score': '2+', 'result': 'negative'} (판정은 점수에서 B가 정함)"
+VH-T0733,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2025-01-14,primary,
+VH-T0733,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0733,diagnosis.diagnosis_date,present,"""2024-12-24""",derived,⑤,D-01,,,,
+VH-T0733,proliferation.ki67_percent,present,"{""percent"": 50}",synthetic,④,Y-04,,2025-01-14,primary,
+VH-T0733,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 2 = 7
+VH-T0733,patient.ecog,present,0,synthetic,④,Y-01,,2025-02-11,,
+VH-T0733,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0733,recurrence.metastatic_sites,present,"[""distant_ln""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0733,recurrence.metastasis_day,present,729,real,,M-01,metastasis_dx_days,,,
+VH-T0733,recurrence.recurrence_day,present,729,real,,M-01,metastasis_dx_days,,,
+VH-T0733,recurrence.recurrence_date,present,"""2026-12-23""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0736,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0736,patient.age,present,73,real,,M-01,mini convert,,,
+VH-T0736,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0736,diagnosis.histology,present,"""ILC""",real,,M-01,mini convert,,,
+VH-T0736,stage.ptnm,present,"{""t"": ""T3"", ""n"": ""N1a"", ""m"": ""M0"", ""edition"": ""7th""}",derived,①,D-06,,2022-12-17,,"원래 MX, 병기군 IIIA → M0"
+VH-T0736,stage.group,present,"""IIIA""",real,,M-01,mini convert,,,
+VH-T0736,stage.positive_ln_count,present,"{""positive"": 3, ""examined"": 26}",real,,M-01,mini convert,,,
+VH-T0736,stage.disease_extent,present,"""locally_advanced""",real,,M-01,mini convert,,,
+VH-T0736,stage.metastatic_sites,present,"""[Not Applicable]""",derived,①,D-05,,,,원래 [Not Available] (M0이면 해당 없음)
+VH-T0736,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0736,receptors.er_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-12-17,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0736,receptors.pr_percent,present,"{""allred"": {""total"": 6, ""ps"": 5, ""is"": 1}, ""result"": ""positive""}",derived,①,D-08,,2022-12-17,primary,"판정은 실제, PS는 구간 [90, 99]에서 (D-07), IS는 실제 (TCGA 강도 점수 열)"
+VH-T0736,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
+VH-T0736,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2022-12-17,primary,
+VH-T0736,molecular.mutations.ESR1,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.PIK3CA,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.AKT1,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.PTEN,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.BRCA1,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.BRCA2,not_done,,real,,M-01,mini convert,,,
+VH-T0736,molecular.mutations.PALB2,not_done,,real,,M-01,mini convert,,,
+VH-T0736,diagnosis.diagnosis_date,present,"""2022-11-26""",derived,⑤,D-01,,,,
+VH-T0736,proliferation.ki67_percent,present,"{""percent"": 5}",synthetic,④,Y-04,,2022-12-17,primary,
+VH-T0736,diagnosis.grade,present,2,real,,M-05,"Thennavan 2021 Data S2: tubule, pleomorphism, mitosis",,,관 형성 3 + 핵 다형성 2 + 유사분열 1 = 6
+VH-T0736,patient.ecog,present,0,synthetic,④,Y-01,,2023-01-14,,
+VH-T0736,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0736,recurrence.metastatic_sites,present,"[""bone""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0736,recurrence.metastasis_day,present,681,real,,M-01,metastasis_dx_days,,,
+VH-T0736,recurrence.recurrence_day,present,681,real,,M-01,metastasis_dx_days,,,
+VH-T0736,recurrence.recurrence_date,present,"""2024-10-07""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수
+VH-T0736,recurrence.adjuvant_endocrine_end_date,present,"""2024-10-07""",derived,①,D-R2,drug_end_days,,,보조 내분비 투약 줄의 실제 종료일
+VH-T0737,patient.gender,present,"""FEMALE""",real,,M-01,mini convert,,,
+VH-T0737,patient.age,present,67,real,,M-01,mini convert,,,
+VH-T0737,patient.menopausal_status,present,"""postmenopausal""",real,,M-01,mini convert,,,
+VH-T0737,diagnosis.histology,present,"""invasive_NOS""",real,,M-01,mini convert,,,
+VH-T0737,stage.ptnm,present,"{""t"": ""T3"", ""n"": ""N0"", ""m"": ""M0"", ""edition"": ""7th""}",real,,M-01,mini convert,2024-02-24,,
+VH-T0737,stage.group,present,"""IIB""",real,,M-01,mini convert,,,
+VH-T0737,stage.positive_ln_count,present,"{""positive"": 0, ""examined"": 6}",real,,M-01,mini convert,,,
+VH-T0737,stage.disease_extent,present,"""early""",real,,M-01,mini convert,,,
+VH-T0737,stage.metastatic_sites,present,"""[Not Applicable]""",real,,M-01,mini convert,,,
+VH-T0737,stage.operable,present,"""no""",derived,①,D-13,,,,원격 재발 = 지금 원격 전이 (M1)
+VH-T0737,receptors.er_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-02-24,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0737,receptors.pr_percent,present,"{""allred"": {""total"": 0, ""ps"": 0, ""is"": 0}, ""result"": ""negative""}",synthetic,②,Y-06,,2024-02-24,primary,"판정은 실제, PS는 구간 None에서 (D-07), IS는 합성 (TCGA 같은 판정 실제 강도 분포)"
+VH-T0737,receptors.her2_ihc,not_done,,real,,M-01,mini convert,,primary,
+VH-T0737,receptors.her2_ish,present,"{""result"": ""not_amplified"", ""method"": ""FISH""}",real,,M-01,mini convert,2024-02-24,primary,
+VH-T0737,molecular.mutations.ESR1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.PIK3CA,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.AKT1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.PTEN,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.BRCA1,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.BRCA2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,molecular.mutations.PALB2,present,"{""result"": ""not_detected"", ""variants"": []}",real,,M-01,mini convert,,primary,
+VH-T0737,diagnosis.diagnosis_date,present,"""2024-02-03""",derived,⑤,D-01,,,,
+VH-T0737,proliferation.ki67_percent,present,"{""percent"": 30}",synthetic,④,Y-04,,2024-02-24,primary,
+VH-T0737,diagnosis.grade,present,3,synthetic,④,Y-05,,,,Thennavan 2021 판독 점수 없음
+VH-T0737,patient.ecog,present,0,synthetic,④,Y-01,,2024-03-23,,
+VH-T0737,recurrence.status,present,"""distant""",real,,M-01,recurrence_status,,,
+VH-T0737,recurrence.metastatic_sites,present,"[""lung""]",derived,①,"M-01, D-14",nte_sites,,,
+VH-T0737,recurrence.metastasis_day,present,275,real,,M-01,metastasis_dx_days,,,
+VH-T0737,recurrence.recurrence_day,present,275,real,,M-01,metastasis_dx_days,,,
+VH-T0737,recurrence.recurrence_date,present,"""2024-11-04""",derived,①,D-01,,,,가짜 진단일 + 실제 전이 일수

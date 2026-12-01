@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.virtual_hospital.scripts.common import FINAL, LOCAL, MINI, ROOT, Patient, Rec, boundary, mini_on_path, read_csv, ref, rng, thresholds
+from src.virtual_hospital.scripts.common import (FINAL, LOCAL, MINI, ROOT, Patient, Rec, boundary, mini_on_path, operable_by_tnm,
+                                                read_csv, ref, rng, thresholds)
 
 GENES = ["ESR1", "PIK3CA", "AKT1", "PTEN", "BRCA1", "BRCA2", "PALB2"]
 # M-01: 판정 기준일(수술 직후)까지 차트에 보이는 실제 칸
@@ -91,27 +92,33 @@ def postop_index(ps: dict) -> int:
     return DAY_INDEX if first is None else min(DAY_INDEX, first)
 
 
-def select(df: pd.DataFrame, pss: dict[str, dict]) -> tuple[list[str], list[dict], dict[str, str]]:
-    """S-02 ~ S-08. 남는 환자 ID와 뺀 환자·이유. 분할(학습·시험)은 나누지 않는다 (2026-11-10 사용자 결정)."""
+def is_denovo(ps: dict) -> bool:
+    """진단 시 IV기 (TCGA ③ 갈래, S-03 2026-12-01)."""
+    return entry(ps, "stage.group").get("value") == "IV" or entry(ps, "stage.disease_extent").get("value") == "metastatic"
+
+
+def select(df: pd.DataFrame, pss: dict[str, dict]) -> tuple[list[str], list[dict], list[str]]:
+    """S-02 ~ S-10. (TCGA ① 환자 ID, 뺀 환자·이유, TCGA ③ 진단 시 IV기 환자 ID). 분할은 나누지 않는다 (2026-11-10)."""
     slides = dx_slides()
     rows = df.set_index("patient_id")
-    keep, dropped = [], []
+    keep, dropped, denovo = [], [], []
     for pid in sorted(pss):
         ps = pss[pid]
         reason = None
         group = entry(ps, "stage.group")
+        iv = is_denovo(ps)
         if rows.loc[pid, "gdc_history_neoadjuvant_treatment"] == "Yes":
             reason = "S-02 선행요법"
-        elif group.get("status") != "present" or group["value"] in ("IV", "not_assessed") \
-                or entry(ps, "stage.disease_extent").get("value") == "metastatic":
-            reason = "S-03 진단 시 IV기 또는 병기 판정 불가"
+        elif not iv and (group.get("status") != "present" or group["value"] == "not_assessed"):
+            # S-03: 병기 판정 불가만 뺀다. 진단 시 IV기는 TCGA ③ 갈래로 (2026-12-01 사용자 결정)
+            reason = "S-03 병기 판정 불가"
         elif pid not in slides:
             reason = "S-04 H&E 진단 슬라이드 없음"
         elif her2_conflict(rows.loc[pid]):
             reason = "S-07 HER2 원자료 모순: " + her2_conflict(rows.loc[pid])
         elif rows.loc[pid, "gdc_ajcc_nodes_pathologic_pn"] == "NX" or rows.loc[pid, "gdc_ajcc_tumor_pathologic_pt"] == "TX":
             reason = "S-08 pN 또는 pT가 X (평가 안 됨)"
-        elif (first := first_drug_day(ps)) is not None and first < DAY_PATH:
+        elif not iv and (first := first_drug_day(ps)) is not None and first < DAY_PATH:
             reason = f"S-10 첫 투약({first}일)이 가짜 병리 보고일({DAY_PATH}일) 전: 수술 후 보조요법 결정 장면을 실제 순서로 못 만듦"
         else:
             need = ["patient.gender", "patient.age", "stage.group"]
@@ -127,8 +134,8 @@ def select(df: pd.DataFrame, pss: dict[str, dict]) -> tuple[list[str], list[dict
         if reason:
             dropped.append({"source_id": pid, "rule": reason.split()[0], "reason": reason})
         else:
-            keep.append(pid)
-    return keep, dropped
+            (denovo if iv else keep).append(pid)
+    return keep, dropped, denovo
 
 
 # ---------- 합성 근거 표 (②: 같은 데이터 안 실제 관계) ----------
@@ -558,6 +565,10 @@ def build(vp: str, pid: str, row: pd.Series, ps: dict, ctx: Context, slides: lis
     chart_path(p, ps, hgvsc, ctx)
 
     # D: 계산
+    tnm = p.recs["stage.ptnm"].value if p.recs["stage.ptnm"].status == "present" else {}
+    op = operable_by_tnm(tnm.get("t"), tnm.get("n"), tnm.get("m"))
+    p.add(Rec("stage.operable", "present" if op else "not_recorded", op, "derived", "①", "D-13",
+              note=f"pTNM {tnm.get('t')} {tnm.get('n')} {tnm.get('m')} (수술 여부와 무관, 지금의 퍼짐 정도)"))
     p.add(Rec("diagnosis.diagnosis_date", "present", dxd, "derived", "⑤", "D-01"))
     p.add(Rec("recurrence.status", "present", "none", "derived", "①", "D-03", note="판정 기준일 = 수술 직후"))
 
@@ -605,15 +616,25 @@ def build(vp: str, pid: str, row: pd.Series, ps: dict, ctx: Context, slides: lis
     return p
 
 
-def build_all() -> tuple[list[Patient], list[dict], dict[str, dict], pd.DataFrame]:
+def build_all(with_denovo: bool = False) -> tuple[list[Patient], list[dict], dict[str, dict], pd.DataFrame]:
+    """TCGA ① 환자 (with_denovo면 대신 ③ 진단 시 IV기 환자)."""
     df, pss = load()
-    keep, dropped = select(df, pss)
+    keep, dropped, denovo = select(df, pss)
     ctx, slides, hgvsc = Context(pss), dx_slides(), load_hgvsc()
     rows = df.set_index("patient_id")
     s10 = {d["source_id"] for d in dropped if d["rule"] == "S-10"}
-    ids = {pid: f"VH-T{i + 1:04d}" for i, pid in enumerate(sorted(set(keep) | s10))}   # S-10으로 뺀 환자도 번호 자리 유지
-    pts = [build(ids[pid], pid, rows.loc[pid], pss[pid], ctx, slides[pid], hgvsc) for pid in keep]
+    ids = vp_ids(set(keep) | s10, denovo)
+    pts = [build(ids[pid], pid, rows.loc[pid], pss[pid], ctx, slides[pid], hgvsc) for pid in (denovo if with_denovo else keep)]
     return pts, dropped, pss, df
+
+
+def vp_ids(numbered: set[str], denovo: list[str]) -> dict[str, str]:
+    """가상 번호. 2026-12-01 전에 번호가 있던 환자는 그대로 (원본 ID 순서, S-10으로 뺀 환자도 자리 유지),
+    그 뒤로 들어온 환자(크롭본에 되살린 crop_restored.csv, 진단 시 IV기 ③)는 원본 ID 순서로 뒤에 붙인다."""
+    restored = {r["patient_id"] for r in read_csv(ROOT / "source" / "crop_restored.csv")}
+    old = sorted(p for p in numbered if p not in restored)
+    new = sorted((numbered | set(denovo)) - set(old))
+    return {pid: f"VH-T{i + 1:04d}" for i, pid in enumerate(old + new)}
 
 
 def out_dir() -> Path:

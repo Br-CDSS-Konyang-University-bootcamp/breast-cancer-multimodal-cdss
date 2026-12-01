@@ -59,7 +59,7 @@ def build(her2: str = "1+") -> Chart:
     d = c.doc("pathology", D(26))
     d.t("[병리결과보고서]\n").ident(62, F("patient.gender", "FEMALE"), F("patient.age", 62), full=False)
     d.t(f"접수일: {kdate(D(20))}   보고일: {kdate(D(26))}\n검체: ")
-    d.put("좌측 유방 부분절제술 + 액와 림프절 절제", F("stage.operable", "yes")).t("\n\n진단 (DIAGNOSIS)\n  조직형: ")
+    d.t("좌측 유방 부분절제술 + 액와 림프절 절제").t("\n\n진단 (DIAGNOSIS)\n  조직형: ")
     d.put("Invasive ductal carcinoma, NST", F("diagnosis.histology", "IDC")).t("\n  조직학적 등급: ")
     d.put("Nottingham grade 2 (3+2+1=6)", F("diagnosis.grade", 2)).t("\n  종양 크기: ")
     d.put("3.2 cm", F("stage.pathologic_size_mm", 32, observed_date=D(20))).t("\n  림프절: ")

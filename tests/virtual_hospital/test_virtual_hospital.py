@@ -25,7 +25,7 @@ def test_rule_ids_in_code_are_in_table():
 def test_bcnb_outputs_stay_local():
     """BCNB 약관: BCNB에서 나온 산출물은 local/에만. 올라가는 차트 폴더(tcga, tcga_recur)에는 BCNB가 없어야 한다."""
     assert not any("BCNB" in f.read_text(encoding="utf-8", errors="ignore")
-                   for base in (OUT / "tcga", OUT / "tcga_recur") for f in base.rglob("*")
+                   for base in (OUT / "tcga", OUT / "tcga_recur", OUT / "tcga_denovo") for f in base.rglob("*")
                    if f.is_file() and f.suffix in (".csv", ".txt", ".json"))
 
 
@@ -82,7 +82,7 @@ def test_saved_answers_match_current_schemas(kind):
     from src.virtual_hospital.scripts.common import MINI
     schema = json.loads((MINI / "schemas" / f"{kind}.json").read_text(encoding="utf-8"))
     check = jsonschema.Draft202012Validator(schema)
-    files = [f for b in ("tcga", "tcga_recur") for f in (OUT / b / "charts").glob(f"*/expected/{kind}.json")]
+    files = [f for b in ("tcga", "tcga_recur", "tcga_denovo") for f in (OUT / b / "charts").glob(f"*/expected/{kind}.json")]
     assert files
     bad = [(f.parts[-4], f.parts[-3], next(check.iter_errors(json.loads(f.read_text(encoding="utf-8")))).message)
            for f in files if not check.is_valid(json.loads(f.read_text(encoding="utf-8")))]

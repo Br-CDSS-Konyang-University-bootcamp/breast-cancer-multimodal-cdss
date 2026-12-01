@@ -14,7 +14,8 @@ import shutil
 import pandas as pd
 
 from src.virtual_hospital.scripts import gates
-from src.virtual_hospital.scripts.common import BCNB_RAW, CREATED_AT, LOCAL, ROOT, Patient, Rec, mini_on_path, ref, rng, write_csv
+from src.virtual_hospital.scripts.common import (BCNB_RAW, CREATED_AT, LOCAL, ROOT, OPERABLE_TEXT, Patient, Rec, mini_on_path,
+                                                operable_by_tnm, ref, rng, write_csv)
 from src.virtual_hospital.scripts.render import HISTOLOGY as HISTOLOGY_KO, allred_word, ident, new_chart
 from src.virtual_hospital.scripts.tcga import GENES, Context, allred_is_choices, allred_ps, dx_date, load as load_tcga, pick, pick_is, synth_ecog, synth_meno
 
@@ -118,8 +119,9 @@ def build(vp: str, row: pd.Series, ctx: Context) -> Patient:
     p.add(Rec("stage.disease_extent", "present", "locally_advanced" if group.startswith("III") else "early",
               "derived", "①", "D-B3"))
     p.add(Rec("stage.metastatic_sites", "present", "[Not Applicable]", "derived", "①", "D-B3"))
-    p.add(Rec("stage.operable", "present", "yes", "derived", "①", "D-B6", source_column="Surgical",
-              note=f"실제로 수술받음 ({row['Surgical']}) → 수술 전 차트에 수술 가능"))
+    op = operable_by_tnm(t, n, "M0")
+    p.add(Rec("stage.operable", "present" if op else "not_recorded", op, "derived", "①", "D-13",
+              note=f"cTNM {t} {n} M0 (실제 수술 여부와 무관)"))
     p.add(Rec("patient.menopausal_status", "present", synth_meno(vp, age, ctx), "synthetic", "②", "Y-02",
               note="TCGA 나이대별 실제 비율"))
     p.add(Rec("patient.ecog", "present", synth_ecog(vp, age), "synthetic", "④", "Y-01", observed_date=on(DAY_INDEX)))
@@ -162,7 +164,10 @@ def chart(p: Patient):
     d.put(f"{tn}, stage {group}", F("stage.ctnm", ctnm, observed_date=D(0), within=tn),
           F("stage.group", group, within=f"stage {group}"), F("stage.disease_extent", extent, within=f"stage {group}"),
           F("stage.metastatic_sites", "[Not Applicable]", within=tn)).t("\n   ")
-    d.put("수술 가능 (operable)", F("stage.operable", "yes")).t("\n")          # D-B6
+    op = R["stage.operable"]
+    if op.status == "present":                                                  # D-13
+        d.put(OPERABLE_TEXT[op.value], F("stage.operable", op.value))
+    d.t("\n")
     d.t("   ").put(f"{', '.join(GENES)} 유전자 검사: 시행하지 않음",              # Y-B4 (TCGA render N-04와 같은 표기)
                    *(F(f"molecular.mutations.{g}", status="not_done", raw="시행하지 않음") for g in GENES)).t("\n\n")
     d.t("P) 다학제 회의에서 수술 범위와 선행요법 여부 결정\n")
