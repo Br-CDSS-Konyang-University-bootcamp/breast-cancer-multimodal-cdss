@@ -277,9 +277,12 @@ def _post_neo_adj_rows(rows):
 
 
 def _gate(option, records, disease):
-    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과."""
+    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과. 약 칸이 빈 계열 이름 후보는 이름에 적힌 약으로 본다 (2026-12-01
+    VC-0118 "ChT 6-8 주기 + olaparib": 약 칸만 보아 gBRCA 확인이 빠졌다). 예를 든 괄호의 약("(e.g. trastuzumab)")은 보지 않는다."""
     tests, conflicts = [], []
-    for drug in option.get("drugs") or []:
+    drugs = option.get("drugs") or [g[0] for g in _fixed_groups(EXAMPLE_PAREN_RE.sub(" ", option.get("therapy") or ""))[0]
+                                    if len(g) == 1]
+    for drug in drugs:
         row = _drug_table().get(drug.lower())
         if not row or (row["disease"] and row["disease"] != disease):
             continue
@@ -607,6 +610,9 @@ CHT_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|항암|화학요법")
 OTHER_CLASS_RE = re.compile(r"\bICI\b|PARP")
 # 항HER2 계열 이름 (2026-11-26): 사전의 HER2 행(항HER2만), HER2_ET 행(ET와 함께 쓰는 항HER2)으로 펼친다
 HER2_RE = re.compile(r"[Aa]nti-HER2|HER2-(?:directed|targeted)|항HER2")
+# "HP"는 trastuzumab + pertuzumab (ESMO EBC her2pos 5bc4eb "anti-HER2 therapy comprising HP")
+HP_RE = re.compile(r"\bHP\b")
+HP_DRUGS = {"trastuzumab", "pertuzumab"}
 WITHOUT_CHT_RE = re.compile(r"without\s+(?:ChT|chemotherapy)|(?:항암|화학요법)\s*없이", re.IGNORECASE)
 # "(e.g. an AI)", "(capecitabine, taxane 등)"처럼 예를 든 괄호의 약은 고정 약으로 넣지 않는다
 EXAMPLE_PAREN_RE = re.compile(r"\([^()]*(?:\be\.g\.|예:|\s등)[^()]*\)")
@@ -655,6 +661,14 @@ def _allowed_drugs(tokens):
     return out
 
 
+def _fills_slots(drugs, slots):
+    """약 집합이 사전 요법의 자리(세부 계열 이름 또는 약 이름)를 하나씩 정확히 채우는지. 남는 약도 빈 자리도 없어야 한다."""
+    if len(drugs) != len(slots):
+        return False
+    choices = [{g[0] for g in _member_choices(t)} for t in slots]
+    return any(all(d in ch for d, ch in zip(order, choices)) for order in itertools.permutations(drugs))
+
+
 def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     """ET·ChT·항HER2 계열 이름 후보를 펼쳐 조합마다 급여를 판정한다. 펼칠 수 없으면 (None, 메모). ctx: disease, subtype,
     menopausal, high_risk(ESMO yes/no/None), phase, prior_chemo(bool), pcr(yes/no/None)."""
@@ -666,19 +680,33 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     has_et, has_cht, has_her2 = bool(ET_RE.search(text)), bool(CHT_RE.search(text)), bool(HER2_RE.search(text))
     if not (has_et or has_cht or has_her2):
         return None, None
-    note = None
-    if has_her2 and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
-        if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
-            has_cht, note = False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
-        else:
-            return None, None   # 항암과 항HER2를 함께 시작하는 요법은 이번 범위 밖
+    note, cht_her2 = None, False
+    after_neo_chemo = ctx["phase"] == "adjuvant" and ctx["prior_chemo"]
+    # 항HER2를 계열 단어 대신 약 이름(trastuzumab·pertuzumab)이나 HP로 적은 항암 이름도 항HER2로 본다 (2026-12-01,
+    # "Trastuzumab-ChT", "Dual blockade with HP … combined with ChT"). 예를 든 괄호의 약은 보지 않는다
+    plain = EXAMPLE_PAREN_RE.sub(" ", text)
+    named_her2 = has_cht and bool(HP_RE.search(plain) or {g for rx, g in _name_patterns() if rx.search(plain.lower())} & HP_DRUGS)
+    if (has_her2 or named_her2) and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
+        if after_neo_chemo:
+            has_her2, has_cht, note = True, False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
+        else:   # 항암과 항HER2를 함께 시작: 사전의 ChT_HER2 행 범위의 급여 인정 요법으로 펼친다 (2026-11-30)
+            has_her2, cht_her2 = False, True   # 항HER2 자리를 HER2 행으로 고르지 않는다
+            if has_et:
+                note = "항암·항HER2를 먼저 펼침 (내분비요법은 다음 단계)"
     elif has_et and has_cht:   # "ChT followed by ET"
         if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
             has_cht, note = False, "선행 항암을 이미 받아 내분비요법을 펼침"
         else:
             has_et, note = False, "항암을 먼저 펼침 (내분비요법은 항암·수술 뒤 다음 단계)"
-    rows = [r for r in _class_rows() if r["class"] == ("ET" if has_et else "ChT") and r["disease"] == disease
-            and ctx["subtype"] in r["subtypes"].split(";")]
+    # HER2 양성에서 항암만 적은 이름(예: "anthracycline–taxane or taxane-carboplatin as ChT backbone")은 항암 + 항HER2로
+    # 펼친다 (2026-12-01). ESMO는 HER2 양성 항암을 늘 항HER2와 함께 권고하고(EBC her2pos 16dd9e, 그림 6의 모든 경로,
+    # MBC her2-1l 8cddda), 항암만 쓰는 권고는 없다. 선행 항암을 이미 받은 수술 후 결정이면 다시 줄 항암이 없어 펼치지 않는다
+    if has_cht and not cht_her2 and ctx["subtype"] in ("HR+/HER2+", "HR-/HER2+"):
+        if after_neo_chemo:
+            return None, None
+        cht_her2 = True
+    rows = [r for r in _class_rows() if r["class"] == ("ChT_HER2" if cht_her2 else "ET" if has_et else "ChT")
+            and r["disease"] == disease and ctx["subtype"] in r["subtypes"].split(";")]
     # 항HER2 자리: ET와 함께면 HER2_ET 행, 아니면 HER2 행. 조기 행은 선행요법 반응(pCR)이 맞는 것만 (사전의 pcr 칸)
     her2 = []
     if has_her2:
@@ -697,7 +725,27 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     want_lhrh = any(set(g) == {"goserelin", "leuprolide"} for g in fixed)
     extra = [g for g in fixed if not is_endo(g) and not (has_her2 and is_her2(g))]
     combos = []
-    if has_her2 and not has_et:
+    if cht_her2:
+        # 항암 + 항HER2 함께 시작 (ESMO EBC her2pos 16dd9e·c8f4e5, MBC her2-1l 8cddda): 이번 결정 단계 급여 행의 인정 요법
+        # (regimens) 중 사전의 ESMO 요법 하나와 약이 정확히 맞는 것 (자리마다 약 하나, 남는 약 없음). ± 약(optional)은 뺀
+        # 조합과 넣은 조합을 따로 맞춘다. 약 범위로 고르면 ESMO가 적지 않은 요법(수술 후 TC + H, 선행 PTD, 전이성 1차 TH)이
+        # 섞여서 요법 모양으로 맞춘다 (2026-12-01). 이름에 적힌 항HER2 약("with pertuzumab", "comprising HP")은 들어야 한다.
+        # 항암 약 이름으로는 좁히지 않는다 ("anthracycline–taxane or taxane-carboplatin"에서 cyclophosphamide가 빠지지 않게)
+        need = {d for g in extra if len(g) == 1 and g[0] in HP_DRUGS for d in g} | (HP_DRUGS if HP_RE.search(therapy) else set())
+        # 사전 요법에 없는 항암 아닌 약(margetuximab, neratinib 등)이 이름에 있으면 맞출 요법이 없다
+        if any(not all("chemotherapy" in _drug_classes().get(d, set()) for d in g) and not set(g) <= HP_DRUGS for g in extra):
+            return None, None
+        for c in reimb_by_id.values():
+            if not (_valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
+                    and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
+                continue
+            for r in _regimens(c) or [{"drugs": c.get("drugs") or []}]:
+                must = [d.lower() for d in r["drugs"]]
+                for drugs in [must] + ([must + [d.lower() for d in r["optional"]]] if r.get("optional") else []):
+                    fit = next((r for r in rows if _fills_slots(set(drugs), r["members"].split("+"))), None)
+                    if fit and need <= set(drugs):
+                        combos.append(([[d] for d in dict.fromkeys(drugs)], fit["source"]))
+    elif has_her2 and not has_et:
         combos = [(groups + extra, source) for groups, source in her2]
     elif has_et:
         if ctx["menopausal"] not in ("premenopausal", "postmenopausal"):
