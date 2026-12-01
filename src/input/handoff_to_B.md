@@ -718,7 +718,7 @@ TCGA 기준으로 쓴 표다. "draft7 칸"이 적힌 줄은 가상·실제 차�
 | 아형 | HR+/HER2-, HR+/HER2+, HR-/HER2+, TNBC, 정할 수 없으면 `unknown`. ER low와 ER 음성·PR 양성은 HR+ | 같음 (`subtype_of`) |
 | 분자 아형 | Luminal A / Luminal B(HER2 negative) / Luminal B(HER2 positive) / HER2_enriched / Basal_like / unknown. 규칙 함수만 있고 출력에는 넣지 않음 | 같음 (`molecular_subtype_of`) |
 | BM-4 수용체 검사 공백 | ER·PR·HER2 미시행, HER2 ISH 권고(2+), 전이성 HER2 재판정, 전이성 TNBC PD-L1 미시행 | 같음 (`tests_needed_of`) |
-| 유전자 7개 BM-2 (1차 규칙, PR #2) | ESR1, PIK3CA, AKT1, PTEN, BRCA1/2, PALB2. 허가 동반진단 변이 목록 또는 절단 변이로 양성, 나머지 검출 변이는 VUS, ESR1 재검 필요 | 같음 (`judge_gene`), `src/biomarker/actionable_variants.csv` |
+| 유전자 7개 BM-2 (1차 규칙, PR #2) | ESR1, PIK3CA, AKT1, PTEN, BRCA1/2, PALB2. 허가 동반진단 변이 목록 또는 절단 변이로 양성, 나머지 검출 변이는 VUS, ESR1 재검 필요 | 같음 (`judge_gene`), `data/dictionaries/actionable_variants.csv` |
 | 유전자 BM-4 (PR #2) | 전이성 + 미시행일 때 gBRCA·PALB2, PIK3CA·AKT1·PTEN, ESR1 검사, ESR1 재검 | 같음 (`tests_needed_of`) |
 | 테스트 | 판정 규칙 케이스 → BM 출력 스키마 확인 (TCGA 크롭본 검사는 2026-11-18 삭제) | `tests/biomarker/test_bm.py` |
 | PD-L1 약제별 판정 (2026-10-16) | 22C3 CPS ≥ 10, SP142 IC ≥ 1% (§6.5) | `BM1_…py` |

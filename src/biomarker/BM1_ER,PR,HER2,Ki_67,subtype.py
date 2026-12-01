@@ -512,7 +512,7 @@ NON_PROTEIN_TYPES = {"Silent", "Splice_Region", "Intron", "3'UTR", "5'UTR", "3'F
 # (TCGA: ClinVar 병원성 또는 절단 변이). PALB2는 5.4절에 ClinVar 기준만 있어 넣지 않는다
 TRUNCATING_GENES = {"BRCA1", "BRCA2"}
 TRUNCATING_TYPES = {"Nonsense_Mutation", "Frame_Shift_Del", "Frame_Shift_Ins", "Splice_Site"}
-ACTIONABLE_CSV = Path(__file__).resolve().parent / "actionable_variants.csv"
+ACTIONABLE_CSV = DRUG_CLASSES_CSV.parent / "actionable_variants.csv"   # data/dictionaries (2026-12-01 옮김)
 # rag_tags는 청크 biomarker_tags와 같은 어휘 (src/rag/rag_guideline_chunking_design_update.md 3.5절 표준 태그)
 GENE_TAGS = {"PIK3CA": "PIK3CA-mut", "AKT1": "AKT1-mut", "PTEN": "PTEN-alt", "ESR1": "ESR1-mut",
              "PALB2": "gPALB2", "gBRCA1": "gBRCA", "gBRCA2": "gBRCA", "sBRCA1": "sBRCA", "sBRCA2": "sBRCA"}

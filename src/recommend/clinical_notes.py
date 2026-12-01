@@ -11,7 +11,7 @@ from src.recommend.conditions_eval import _drug_classes, _present
 
 # 병용·순서 주의 (2026-11-18): ESMO 주의(caution) 권고를 B 사전으로 둔다. 그 청크가 검색에 없어도 두 약이 후보에
 # 함께 나오면 경고한다 (VC-0119: 5b21e4가 검색 11위라 넘어오지 않음). 인용은 넘어온 청크일 때만 단다
-CAUTION_RULES_CSV = Path(__file__).resolve().parent / "dictionaries" / "caution_rules.csv"
+CAUTION_RULES_CSV = Path(__file__).resolve().parents[2] / "data" / "dictionaries" / "caution_rules.csv"
 
 # 동반질환·PS 때문에 CDK4/6·항HER2를 못 쓸 때의 ESMO 권고 청크 (A 답 2026-10-29, C가 동반질환 질의로 찾는 청크)
 COMORBIDITY_CHUNKS = ("esmo-mbc-2026-05-luminal-1l-e03e88", "esmo-mbc-2026-05-her2-1l-2cded5",

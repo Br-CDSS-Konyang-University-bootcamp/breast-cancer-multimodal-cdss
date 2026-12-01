@@ -328,7 +328,7 @@ def test_neoadjuvant_drops_class_name_post_surgery_options():
     assert sum("선행요법 결정이라" in m for m in log) == 1
 
 
-# 2026-11-18 넓은 계열(ET·ChT) 펼치기 (B 사전 src/recommend/dictionaries/class_candidates.csv)
+# 2026-11-18 넓은 계열(ET·ChT) 펼치기 (B 사전 data/dictionaries/class_candidates.csv)
 def _broad(therapy, rows, **ctx):
     from src.recommend.postprocess import _broad_candidates
     base = {"disease": "early", "subtype": "HR+/HER2-", "menopausal": "premenopausal", "high_risk": "yes",
