@@ -15,7 +15,7 @@
 | `history` | 배열 | `{notice_no, effective_from}` (시행일 순) | §2.4 |
 | `regimen_parsed` | 객체 | `sequence`, `optional_drugs`, `routes`, `copay_by_drug`, `fixed_dose_combination` | §8.4 |
 | `regimen_list` | 배열 | `{regimen, setting, drugs}` (G-CSF 예방 요법 목록) | §10.2 |
-| `combination` | 객체 | `added_drug[]`, `added_drug_coverage`(비급여, 100/100, null), `base_regimen[]` | §1.4, §2.1 |
+| `combination` | 객체 | `added_drug[]`, `added_drug_coverage`(비급여, 100/100, null; 40장 행은 표시가 없으면 100/100, 2026-12-01), `base_regimen[]` | §1.4, §2.1 |
 | `conditions_inherited_from` | 문자열 또는 null | 예: `r01` (병합 셀을 물려받은 위 연번) | §2.2 |
 | `regimens` | 배열 | `{drugs, optional, steps?, copay_by_drug}` (인정 요법, 아래 "`reimbursement.regimens`") | B 요청 2026-11-26, `chunk.json`에 넣음 (4명 검토) |
 
@@ -55,7 +55,8 @@ goserelin, leuprolide는 둘 중 하나다. 그래서 행이 인정하는 약 �
 | `drugs` | 같이 쓰는 약 (순차 요법이면 모든 단계의 약) |
 | `optional` | 더해도 되는 약 (`±` 약, 보조요법 주2의 abemaciclib 병용) |
 | `steps` | 순차 요법(`→`)일 때만. 단계마다 약 목록 |
-| `copay_by_drug` | `drugs`와 `optional`의 약마다 급여, 30/100, 50/100, 100/100, 비급여. 값이 적히지 않은 약은 급여 |
+| `copay_by_drug` | `drugs`와 `optional`의 약마다 급여, 30/100, 50/100, 100/100, 비급여, 확인 필요. 값이 적히지 않은 약은 급여 (40장 병용 행은 아래 예외) |
+| `phase` | 선행요법 행에 수술 후 단계가 있을 때만. `neoadjuvant`(수술 전) 또는 `adjuvant`(수술 후 이어 씀). 없으면 행의 단계 |
 
 펼치는 규칙 (`chunks.build_regimens`):
 
@@ -68,6 +69,18 @@ goserelin, leuprolide는 둘 중 하나다. 그래서 행이 인정하는 약 �
   combo-r30). 폐경 전인지는 조건(`menopause`)으로 가린다.
 - 본인부담은 요법 글의 'X(30/100)', 'X (비급여)', 각주·40장 추가 약제의 급여(`combination.added_drug_coverage`)에서 가져온다.
   고정용량 복합제(`fixed_dose_combination`)의 본인부담은 제형 하나에만 붙어 여기에 넣지 않는다.
+- 40장 병용 행 (2026-12-01, B #175 후속과 같은 해석): 40장 머리말에 따라 급여 요법 칸(기존 항암요법)의 약만 기존 본인부담률을
+  따르고, 더한 약은 약값 전액본인부담(U항, 100/100)이나 비급여다. 비급여 약은 '(비급여)'로 적혀 있으므로(r22, r23, r30),
+  표시가 없는 추가 약제는 100/100이다 (총칙 '허가 범위이지만 급여 범위 이외에 투여하는 경우에는 약값 전액을 환자가 부담함'과 같음).
+  `combination.added_drug_coverage`도 같은 값이다. 2026-11-01 책자: r21·r24·r25 pembrolizumab, r26~r29 ribociclib, r31 olaparib.
+  급여 요법 칸에도 추가 약제에도 없는 약은 근거가 없어 '확인 필요'다 (r21의 carboplatin, AC/EC 중 EC의 epirubicin).
+- 선행 HER2 행(bc-neo-her2pos 연번 1~6)은 수술 후 이어 쓰는 요법을 `phase: adjuvant` 항목으로 더하고, 수술 전 요법에는
+  `phase: neoadjuvant`를 붙인다 (B 검토 #175 2번, 2026-12-01). 같은 pertuzumab이 수술 전 30/100, 수술 후 100/100이라 항목마다
+  본인부담을 따로 적는다.
+  - 연번 4~6: '※ 허가사항에 따라 수술후보조요법으로 A 또는 B를 시행함'의 A, B (연번 4·5 trastuzumab, trastuzumab + pertuzumab(100/100);
+    연번 6 FEC + trastuzumab, FEC + trastuzumab + pertuzumab(100/100)).
+  - 연번 1~3: '(선행화학요법과 수술후보조요법을 합한 총 trastuzumab 투여 주기: 18주기 이하)'에서 trastuzumab.
+  - 단원 머리말의 '선행화학요법에 효과가 있는 경우' 수술 후 이어 쓴다는 조건은 칸으로 두지 않았다 (머리말 글에 남아 있음).
 - 요법 글에서 약을 못 찾은 자리가 있으면 `[]`로 두고 사람이 확인한다. Ⅳ 기타 약제(G-CSF 등)는 요법이 아니라 칸이 없다.
 
 2026-11-01 책자: 요법 행 121개 모두 펼쳐진다 (요법 151개, 요법 2개 이상인 행 15개).
@@ -218,7 +231,7 @@ A가 전이 기준일로 세라고 한 것은 3가뿐이라, 그 밖에 '재발'
 - 칸을 두지 않는 조건 (A 답변 2026-10-21):
   - 재발 병소 절제 가능 여부(`recurrence_operable`): 데이터에 없고 의학적 판단이라, 재발 후 실제 수술 여부로 대신한다.
     `recurrence.surgery = yes`이고 `surgery_intent = curative`면 절제했으므로 '절제 불가능한 국소 재발성'은 거짓.
-    `recurrence.surgery = planned`(수술 예정, 2026-11-12)도 절제할 수 있다고 본 것이라 거짓 (B `conditions_eval`과 같음).
+    `recurrence.surgery = planned`(수술 예정, 2026-11-12)도 `surgery_intent = curative`일 때만 거짓 (D 결정 2026-12-01).
     그 밖(`no`, `unknown`, `palliative`)은 알 수 없음, 사유 "재발 병소 절제 가능 여부 확인 필요". 수술하지 않은 것을 절제 불가로 읽지 않는다.
 - 심장 병력·종격동 방사선(`cardiac_history`, `mediastinal_radiation`): 2026-10-22에 `patient` 칸이 생겨 제외 조항을 없앴다
   (A draft7 체크리스트 §3.1). `yes` → true, `no` → false, 기록 없음은 알 수 없음. 4나-19 '심장위험요소'의 공고 원문 정의는

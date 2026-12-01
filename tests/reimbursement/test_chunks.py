@@ -188,6 +188,9 @@ def test_extract_drugs():
     ("삼중음성 유방암", ["TNBC"]),
     ("가. 림프절 양성 유방암\n나. HER2 음성이며 림프절 음성", ["any"]),
     ("전이성 유방암", ["any"]),
+    # ※ 병용 문구의 '호르몬 수용체 양성'은 대상을 좁히지 않는다 (bc-adj-r25 T-DM1, B 검토 2026-12-01)
+    ("침습적 잔존 병변이 있는 HER2양성 유방암 (투여주기: 14주기)\n※ 호르몬 수용체 양성으로 내분비(항호르몬)요법의 대상에\n"
+     "해당하는 경우 내분비요법과 병용 투여를 인정함", ["HR+/HER2+", "HR-/HER2+"]),
 ])
 def test_subtypes(text, expected):
     assert subtypes_from(text) == expected
@@ -397,6 +400,36 @@ def test_build_regimens_footnote_and_combination():
     assert [(x["drugs"], x["optional"]) for x in r] == [
         (["olaparib", "anastrozole"], []), (["olaparib", "exemestane", "goserelin"], []),
         (["olaparib", "exemestane", "leuprolide"], []), (["olaparib", "goserelin"], ["tamoxifen"])]
+    # 40장 머리말: 추가 약제는 100/100 또는 비급여. '(비급여)' 표시가 없으면 100/100 (2026-12-01, B와 같은 해석)
+    assert {x["copay_by_drug"]["olaparib"] for x in r} == {"100/100"}
+    assert r[0]["copay_by_drug"]["anastrozole"] == "급여" and r[3]["copay_by_drug"]["tamoxifen"] == "급여"
+    # 급여 요법 칸에도 추가 약제에도 없는 약(combo-r21 carboplatin, EC의 epirubicin)은 근거가 없어 확인 필요
+    comb = {"added_drug": ["pembrolizumab"], "added_drug_coverage": None, "base_regimen": ["AC → paclitaxel"]}
+    r = _regs("[선행화학요법] paclitaxel + carboplatin + pembrolizumab → AC/EC + pembrolizumab → "
+              "[수술후보조요법] pembrolizumab", comb, stage="combination")
+    cbd = r[1]["copay_by_drug"]
+    assert cbd["pembrolizumab"] == "100/100" and cbd["carboplatin"] == cbd["epirubicin"] == "확인 필요"
+    assert cbd["paclitaxel"] == cbd["cyclophosphamide"] == "급여"
+
+
+def test_build_regimens_adjuvant_after_neoadjuvant():
+    """선행 HER2 행: 수술 후 이어 쓰는 요법을 phase: adjuvant로 더하고, 단계마다 본인부담을 따로 적는다."""
+    note = ("pertuzumab(30/100) + trastuzumab(IV, SC)주1 + docetaxel\n투여대상: HER2 양성 유방암\n"
+            "※ 허가사항에 따라 수술후보조요법으로 trastuzumab 단독요법 또는 trastuzumab과\npertuzumab(100/100)주1 병용요법을 시행함.")
+    parsed = {"copay_by_drug": {"pertuzumab": "30/100"}}
+    r = build_regimens("pertuzumab(30/100) + trastuzumab(IV, SC) + docetaxel", parsed, row_text=note, stage="neoadjuvant")
+    assert [(x["phase"], x["drugs"], x["copay_by_drug"].get("pertuzumab")) for x in r] == [
+        ("neoadjuvant", ["pertuzumab", "trastuzumab", "docetaxel"], "30/100"),
+        ("adjuvant", ["trastuzumab"], None),
+        ("adjuvant", ["trastuzumab", "pertuzumab"], "100/100")]
+    # 연번 1~3: '선행화학요법과 수술후보조요법을 합한 총 trastuzumab 투여 주기' -> 수술 후 trastuzumab
+    total = "AC → trastuzumab + paclitaxel\n(선행화학요법과 수술후보조요법을 합한 총 trastuzumab 투여 주기: 18주기 이하)"
+    r = build_regimens("AC(doxorubicin + cyclophosphamide) → trastuzumab(IV, SC) + paclitaxel", {}, row_text=total,
+                       stage="neoadjuvant")
+    assert [x["phase"] for x in r] == ["neoadjuvant", "adjuvant"] and r[1]["drugs"] == ["trastuzumab"]
+    # 수술 후 단계가 없는 행·선행이 아닌 행은 phase를 두지 않는다
+    assert "phase" not in _regs("AC(doxorubicin + cyclophosphamide) → paclitaxel", stage="neoadjuvant")[0]
+    assert "phase" not in build_regimens("trastuzumab", {}, row_text=total, stage="adjuvant")[0]
 
 
 def test_build_regimens_premenopausal_lhrh_note():
@@ -457,6 +490,27 @@ def test_real_booklet_chunks(booklet):
     stages = {int(c["chunk_id"][-2:]): c["reimbursement"]["conditions"]["line_rule"]["stage"]
               for c in bc.chunks if "-combo-r" in c["chunk_id"]}
     assert stages[29] == "palliative_endocrine" and stages[27] == "adjuvant" and stages[20] == "neoadjuvant"
+    # 표시 없는 40장 추가 약제는 100/100, '(비급여)'는 비급여 (2026-12-01)
+    regs = {int(c["chunk_id"][-2:]): c["reimbursement"]["regimens"] for c in bc.chunks if "-combo-r" in c["chunk_id"]}
+    assert {g["copay_by_drug"]["pembrolizumab"] for g in regs[20]} == {"100/100"}
+    assert {g["copay_by_drug"]["capivasertib"] for g in regs[21]} == {"비급여"}
+    assert combo[20]["added_drug_coverage"] == "100/100"
+    # 병합 칸 (2026-12-01 B 검토): ribociclib 허가사항 칸은 연번 25~28(10-01 책자 번호)이 한 칸, 급여기준은 27~28이 한 칸.
+    # 아래 행 청크에도 그 글이 있어야 한다 (원문이 빠지면 안 됨)
+    combo_text = {int(c["chunk_id"][-2:]): c["text"] for c in bc.chunks if "-combo-r" in c["chunk_id"]}
+    for n in (26, 27, 28):
+        assert "(허가사항 칸 병합, 연번 25 글)" in combo_text[n] and "재발 위험이 높은" in combo_text[n]
+    assert "(급여기준 칸 병합, 연번 27 글)" in combo_text[28] and "① 40세 미만" in combo_text[28]
+    assert "2∼3" in combo_text[28].split("(급여기준 칸 병합")[1]
+    assert all("칸 병합" not in combo_text[n] for n in combo_text if n not in (26, 27, 28))
+    # T-DM1 수술후보조: ※ 내분비 병용 문구가 아형을 HR+로 좁히지 않는다
+    assert by_id["hira-booklet-20261001-bc-adj-r25"]["subtype"] == ["HR+/HER2+", "HR-/HER2+"]
+    # 선행 HER2 행의 수술 후 단계 (B 검토 #175 2번): 연번 1~3 trastuzumab, 4~6은 pertuzumab 병용 100/100까지
+    for n in range(1, 7):
+        adj = [g for g in by_id[f"hira-booklet-20261001-bc-neo-her2pos-r{n:02d}"]["reimbursement"]["regimens"]
+               if g.get("phase") == "adjuvant"]
+        assert [g["drugs"][-1] for g in adj] == (["trastuzumab"] if n <= 3 else ["trastuzumab", "pertuzumab"])
+        assert all(g["copay_by_drug"].get("pertuzumab", "100/100") == "100/100" for g in adj)
     # Ⅳ 기타 약제 (§10.2): 유방암 줄만, 다른 암종 줄은 없음
     supp = {c["chunk_id"].split("-supp-")[1]: c for c in bc.chunks if "-supp-" in c["chunk_id"]}
     assert set(supp) >= {"gcsf-a", "gcsf-b1", "gcsf-b2", "zoledronic-a", "zoledronic-b", "denosumab-1",

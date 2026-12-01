@@ -12,7 +12,9 @@
   chunk_id 예: `hira-booklet-20261101-bc-pal-endo-1l-r01`, `…-combo-r22`, `…-supp-zoledronic-b`
 - 설계가 제안한 새 칸(stage, line_rule, history, combination 등)은 공용 스키마에 아직 없다. 개정안: `schema_proposal.md`
 - 요법 행마다 인정 요법 `reimbursement.regimens`를 둔다 (B 제안 형식, 2026-11-26). 'LHRH agonist', 'AC/EC', '내분비요법'을
-  실제 약 조합으로 펼치고, 약마다 본인부담(급여, 30/100, 50/100, 100/100, 비급여)을 적는다. 규칙: `schema_proposal.md` "`reimbursement.regimens`"
+  실제 약 조합으로 펼치고, 약마다 본인부담(급여, 30/100, 50/100, 100/100, 비급여, 확인 필요)을 적는다. 40장 병용 행에서 '(비급여)' 표시가
+  없는 추가 약제는 100/100, 급여 요법 칸에도 추가 약제에도 없는 약은 '확인 필요'다 (2026-12-01). 40장 표에서 위 행과
+  병합된 칸(허가사항, 급여기준)은 그 글을 아래 행 청크에도 옮겨 적는다 (ribociclib 27~29, 2026-12-01). 선행 HER2 행은 수술 후 이어 쓰는 요법도 `phase: adjuvant` 항목으로 넣는다 (2026-12-01). 규칙: `schema_proposal.md` "`reimbursement.regimens`"
 - 입력: 심평원 게시판 (항암화학요법, 공고, 공고예고)
 - 출력: `schemas/chunk.json` 형식의 급여 청크 (doc_type = reimbursement), SQLite 레지스트리
 - 색인 반영은 `src/rag/`의 색인 함수를 호출한다. 색인 코드를 이 폴더에 따로 만들지 않는다.
@@ -138,7 +140,7 @@ Claude Code로 돌리려면 터미널에서 `claude`를 한 번 실행해 `/logi
 병기·크기는 치료 시기에 맞는 칸을 따로 둔다 (체크리스트 §4): 선행요법 행은 `ct_stage`·`cn_status`·`clinical_size_mm`, 수술후보조요법 행은 `pt_stage`·`pn_status`·`pathologic_size_mm` (수술 병리 병기: 수술을 먼저 했으면 `ptnm`, 선행요법 뒤 수술이면 `yptnm`). 그 칸이 비면 다른 병기로 대신하지 않고 '알 수 없음'이다. 크기(cm) 조건은 T 범주로 바꾸지 않고 mm 값으로 둔다 ('직경 > 2㎝' → `clinical_size_mm gt 20`). 옛 `t_stage`·`ln_status`는 없앴다.
 `cardiac_history`, `mediastinal_radiation`은 `patient.cardiac_history`·`mediastinal_radiation` (yes → true, no → false, 기록 없음은 알 수 없음)을 본다. 4나-19 '심장위험요소'의 공고 원문 정의에 LVEF 기준은 없다.
 `bone_metastasis`는 '영상으로 입증'이라 `imaging_findings[]`의 bone + `confirmed`를 본다. 누적 용량은 `treatment_history[].doses[]` (mg면 키·몸무게로 mg/m²로 바꿈, 체표면적은 Mosteller: B 제안, D 동의 2026-10-29). cisplatin 1회 용량은 `per_admin_dose_mg_m2`.
-`recurrence_operable`은 환자 JSON에 칸을 두지 않고, 재발 후 수술 여부(`recurrence.surgery`, `surgery_intent`)로 대신 읽는다. `surgery = yes`이고 `surgery_intent = curative`면 절제 가능, 그 밖은 '알 수 없음'이다 (A 결정 2026-10-21, PROJECT.md). 수술 예정(`surgery = planned`, 2026-11-12)도 절제 가능으로 본다 (B `conditions_eval`과 같음).
+`recurrence_operable`은 환자 JSON에 칸을 두지 않고, 재발 후 수술 여부(`recurrence.surgery`, `surgery_intent`)로 대신 읽는다. `surgery = yes`이고 `surgery_intent = curative`면 절제 가능, 그 밖은 '알 수 없음'이다 (A 결정 2026-10-21, PROJECT.md). 수술 예정(`surgery = planned`, 2026-11-12)도 `surgery_intent = curative`일 때만 절제 가능으로 본다 (D 결정 2026-12-01, 고식 목적 부분 절제 예정을 절제 가능으로 보지 않음).
 차수 간주 규칙 `counts_as_prior_line`은 draft6의 `fields.deemed_lines[]`와 대응한다. 항목에 `rule_id`가 있으면 그 규칙을 그대로 본다 (`schema_proposal.md`).
 조건 131행 모두 D가 원문과 대조한 검수 기록이 있다 (`reports/review_decisions_20261001.tsv`, 일부는 B 확인). 2026-10-22까지 84행을 검수했고, 10-20 비교에서 두 작성본이 같아 기록이 없던 47행은 2026-11-03에 원문과 대조했다.
 이때 형제 행까지 14행을 고쳤다. 주2 abemaciclib 고위험 각주(수술후보조 연번 1~9)와 trastuzumab LVEF 중단 기준(연번 20~24)은 `unmapped`·`human_review`에서 `notes`로 옮겼다. 각주는 abemaciclib 병용 때의 허가 기준이고 LVEF는 투여 시작 뒤의 중단 기준이라 투여 대상 조건이 아닌데, 그대로 두면 그 행이 늘 '알 수 없음'이 되기 때문이다. zoledronic acid 가에는 빠진 구절을 더했다.

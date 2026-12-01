@@ -481,7 +481,10 @@ def subtypes_from(text: str, hr_implied: bool = False) -> list[str]:
         return ["TNBC"]
     her2_pos = bool(re.search(r"HER2\s*(양성|과발현)|HER2\+", t))
     her2_neg = bool(re.search(r"HER2\s*음성|HER2-(?!/)", t))
-    hr_pos = hr_implied or bool(re.search(r"호르몬\s*(수용체\s*)?(-\s*)?양성|에스트로겐\s*수용체\s*(\(ER\)\s*)?양성|HR\s*\+|HR\(Hormone Receptor\)\s*양성", t))
+    # ※ 문구는 투여 대상이 아니라 덧붙인 설명이라 HR 판단에서 뺀다. 예: bc-adj-r25 T-DM1 'HER2양성 유방암'의
+    # '※ 호르몬 수용체 양성으로 … 내분비요법과 병용 투여를 인정함'은 HR-/HER2+를 빼라는 뜻이 아니다 (B 검토 2026-12-01)
+    t_hr = re.sub(r"※.*?(?=※|\(제\s*\d{4}|$)", " ", t)
+    hr_pos = hr_implied or bool(re.search(r"호르몬\s*(수용체\s*)?(-\s*)?양성|에스트로겐\s*수용체\s*(\(ER\)\s*)?양성|HR\s*\+|HR\(Hormone Receptor\)\s*양성", t_hr))
     her2 = "pos" if her2_pos and not her2_neg else "neg" if her2_neg and not her2_pos else None
     if her2 == "pos":
         return ["HR+/HER2+"] if hr_pos else ["HR+/HER2+", "HR-/HER2+"]
@@ -757,11 +760,14 @@ def copay_text(parsed: dict, drugs: list[str]) -> str | None:
 
 # ---------- 인정 요법 펼치기 (reimbursement.regimens, B 제안 형식 2026-11-26) ----------
 # 행 하나의 요법 글을 실제로 처방하는 약 조합으로 펼친다. drugs = 같이 쓰는 약, optional = 더해도 되는 약(±, 각주 병용),
-# steps = 순차 요법 단계(순차일 때만), copay_by_drug = 약마다 급여·30/100·50/100·100/100·비급여.
+# steps = 순차 요법 단계(순차일 때만), copay_by_drug = 약마다 급여·30/100·50/100·100/100·비급여·확인 필요.
 # 'LHRH agonist'는 goserelin, leuprolide 중 하나 (공고: '4주 간격의 goserelin과 leuprolide만 인정'),
 # 'AC/EC'는 둘 중 하나, '내분비요법'은 그 행 급여 요법 칸에 적힌 요법 하나.
 
-COPAY_VALUES = ["급여", "30/100", "50/100", "100/100", "비급여"]
+# '확인 필요' = 공고 글로 본인부담을 정할 수 없는 약 (2026-12-01). 40장 병용 행에서 급여 요법 칸에도
+# 추가 약제에도 없는 약(combo-r21 carboplatin·epirubicin)을 급여로 채우지 않으려는 것
+COPAY_UNKNOWN = "확인 필요"
+COPAY_VALUES = ["급여", "30/100", "50/100", "100/100", "비급여", COPAY_UNKNOWN]
 _LHRH_AGONIST = re.compile(r"LHRH\s*agonist", re.I)
 _SETTING_BRACKET = re.compile(r"\[\s*(?:선행\s*화학\s*요법|수술\s*후\s*보조\s*요법)\s*\]")
 _ABBR_PAIR = re.compile(r"^([A-Z]{2,4})\s*/\s*([A-Z]{2,4})$")
@@ -829,6 +835,35 @@ def _expand(regimen: str) -> list[dict]:
     return regs
 
 
+# 선행 HER2 행의 수술 후 단계 (B 검토 #175 2번, 2026-12-01). 연번 4~6:
+# '※ 허가사항에 따라 수술후보조요법으로 trastuzumab 단독요법 또는 trastuzumab과 pertuzumab(100/100)주1 병용요법을 시행함'.
+# 연번 1~3: '(선행화학요법과 수술후보조요법을 합한 총 trastuzumab 투여 주기: 18주기 이하)' -> 수술 후 trastuzumab
+_ADJ_AFTER_NEO = re.compile(r"※\s*허가사항에\s*따라\s*수술\s*후\s*보조\s*요법으로\s*(.+?)\s*(?:을|를)\s*시행함")
+_ADJ_TRASTUZUMAB_TOTAL = re.compile(r"선행\s*화학\s*요법과\s*수술\s*후\s*보조\s*요법을\s*합한\s*총\s*trastuzumab\s*투여\s*주기")
+
+
+def _adjuvant_after_neo(row_text: str) -> list[dict]:
+    """선행요법 행 글 -> 수술 후 이어 쓰는 요법들 [{drugs, optional, copay_by_drug, phase: adjuvant}]."""
+    t = re.sub(r"\s+", " ", row_text)
+    alts: list[str] = []
+    if (m := _ADJ_AFTER_NEO.search(t)):
+        alts = re.split(r"\s+또는\s+", m.group(1))
+    elif _ADJ_TRASTUZUMAB_TOTAL.search(t):
+        alts = ["trastuzumab"]
+    out = []
+    for alt in alts:
+        a = re.sub(r"주\d+|[‘’'\"]", " ", alt)
+        a = re.sub(r"(단독|병용)?\s*요법", " ", a)
+        a = re.sub(r"(?<=[a-z)])\s*(?:과|와)\s+", " + ", a)
+        copay = {d: f"{m.group(2)}/100" for m in _COPAY_AFTER.finditer(a) if (d := _last_drug(m.group(1)))}
+        for r in _expand(a):
+            if "steps" in r:        # 수술 후 단계는 한 묶음으로 쓴다
+                continue
+            out.append({**r, "copay_by_drug": {d: copay.get(d, "급여") for d in r["drugs"] + r["optional"]},
+                        "phase": "adjuvant"})
+    return out
+
+
 def build_regimens(regimen: str, parsed: dict, combination: dict | None = None, row_text: str = "",
                    stage: str | None = None) -> list[dict]:
     """reimbursement.regimens: 행이 인정하는 약 조합 목록.
@@ -861,10 +896,27 @@ def build_regimens(regimen: str, parsed: dict, combination: dict | None = None, 
             copay[d] = "비급여"
     if combination.get("added_drug_coverage") in ("비급여", "100/100"):
         copay.update({d: combination["added_drug_coverage"] for d in added})
+    if stage == "combination":
+        # 40장 머리말: 기존 항암요법(급여 요법 칸)만 기존 본인부담률을 따르고, 더한 약은 약값 전액본인부담(U항,
+        # 100/100) 또는 비급여다. 비급여는 '(비급여)'로 적혀 있으므로 표시 없는 추가 약제는 100/100
+        # (총칙 '허가 범위이지만 급여 범위 밖이면 약값 전액 환자 부담'과 같음. B #175 후속과 같은 해석, 2026-12-01).
+        # 급여 요법 칸에도 추가 약제에도 없는 약(combo-r21의 carboplatin·epirubicin)은 근거가 없어 '확인 필요'.
+        # 폐경 전 LHRH 함께 투여 문구로 더한 goserelin·leuprolide는 급여 요법 쪽이라 그대로 둔다
+        copay.update({d: "100/100" for d in added if d not in copay})
+        base = {d for b in combination.get("base_regimen") or [] for x in _expand(b) for d in x["drugs"] + x["optional"]}
+        known = base | {"goserelin", "leuprolide"} | set(added)
+        for r in regs:
+            for d in r["drugs"] + r["optional"]:
+                if d not in known and d not in copay:
+                    copay[d] = COPAY_UNKNOWN
     out = []
     for r in regs:
         cbd = {d: copay.get(d, "급여") for d in r["drugs"] + r["optional"]}
         out.append({**r, "copay_by_drug": cbd})
+    # 선행요법 행에 수술 후 단계가 있으면 항목마다 단계(phase)를 붙인다. 같은 약도 단계마다 본인부담이 다르다
+    # (pertuzumab 수술 전 30/100, 수술 후 100/100). 단계가 없는 행은 phase를 두지 않는다 (= 행의 단계)
+    if stage == "neoadjuvant" and (after := _adjuvant_after_neo(row_text)):
+        out = [{**r, "phase": "neoadjuvant"} for r in out] + after
     return out
 
 
@@ -943,11 +995,24 @@ def combo_columns(r: ComboRow, learned_added: set[str]) -> dict:
         else:
             prev = ""
     base = [clean_regimen(" ".join(g)) for g in groups if _regimen_drugs(" ".join(g))]
-    coverage = "비급여" if re.search(r"\(\s*비급여\s*\)", combined + " ".join(lines[i:start])) else None
+    # 40장 머리말: 더한 약은 100/100 또는 비급여. '(비급여)' 표시가 없으면 100/100 (2026-12-01)
+    coverage = "비급여" if re.search(r"\(\s*비급여\s*\)", combined + " ".join(lines[i:start])) else "100/100"
     # 급여기준 칸 이후의 글 (치료 단계를 정할 때 허가사항 문구에 속지 않게)
     criteria = "\n".join(lines[first_base:]) if first_base is not None else "\n".join(lines)
+    # 허가사항 칸 글 (추가 약제 줄부터 급여 요법 칸 앞까지). 병합된 행은 빈 글이고 위 행의 글을 쓴다
+    license_text = "" if merged else "\n".join(lines[i:first_base if first_base is not None else start])
+    # 급여기준 칸이 위 행과 병합되면(ribociclib 29) 급여 요법 칸 뒤에 공고 번호 말고는 글이 없다
+    # 급여 요법 칸 줄: 약이 나온 묶음의 줄만 ('2∼3', '2025.12.1.)' 같은 줄을 요법으로 보지 않게)
+    base_lines = {ln for g in groups if _regimen_drugs(" ".join(g)) for ln in g}
+    rest = " ".join(ln for ln in (lines[first_base:] if first_base is not None else lines) if ln not in base_lines)
+    rest = re.sub(r"\(\s*제\s*\d{4}\s*-\s*\d+\s*호[^)]*\)", " ", rest)
+    criteria_merged = not re.search(r"[가-힣]{2,}", rest)
+    # 급여기준 칸 글만 (급여 요법 칸 줄과 공고 번호를 뺌): 아래 병합 행에 옮겨 적을 글
+    criteria_only = "\n".join(ln for ln in (lines[first_base:] if first_base is not None else []) if ln not in base_lines)
+    criteria_only = re.sub(r"\(\s*제\s*\d{4}\s*-\s*\d+\s*호[^)]*\)", "", criteria_only).strip()
     return {"combined": clean_regimen(combined), "added_drug": added, "added_drug_coverage": coverage,
-            "base_regimen": base, "merged": merged, "criteria": criteria}
+            "base_regimen": base, "merged": merged, "criteria": criteria,
+            "license": license_text, "criteria_merged": criteria_merged, "criteria_only": criteria_only}
 
 
 def _combo_stage(text: str) -> tuple[str, str | None]:
@@ -1232,15 +1297,27 @@ def booklet_chunks(b: Booklet) -> BookletChunks:
         row_texts = []
         learned: set[str] = set()
         prev_stage = None
+        last_license: tuple[int, str] | None = None      # (연번, 허가사항 칸 글)
+        last_criteria: tuple[int, str] | None = None     # (연번, 급여기준 칸 글)
         for r in combo.breast:
             no, d = _latest_tag(r.text, b.doc_no, b.file_date)
             ps, pe = _pages(b, r.pages)
             heading = f"{COMBO_TITLE} > 유방암 > 연번 {r.no}"
+            cols = combo_columns(r, learned)
             body = f"연번 {r.no}\n{r.text}"
-            row_texts.append(body)
+            # 위 행과 병합된 칸은 글이 위 행에만 있다. 청크 글에 그대로 옮겨 적어 원문이 빠지지 않게 한다
+            # (2026-12-01 B 검토: ribociclib 27~29 허가사항, 29 급여기준이 청크에 없었음)
+            if cols["merged"] and last_license:
+                body += f"\n(허가사항 칸 병합, 연번 {last_license[0]} 글)\n{last_license[1]}"
+            elif cols["license"]:
+                last_license = (r.no, cols["license"])
+            if cols["criteria_merged"] and last_criteria:
+                body += f"\n(급여기준 칸 병합, 연번 {last_criteria[0]} 글)\n{last_criteria[1]}"
+            elif not cols["criteria_merged"]:
+                last_criteria = (r.no, cols["criteria_only"])
+            row_texts.append(f"연번 {r.no}\n{r.text}")     # 단원 청크에는 원문 그대로 (옮겨 적은 글 없이)
             setting, line = combo_filters(r.text)
             chunk_id = f"{combo_id}-r{r.no:02d}"
-            cols = combo_columns(r, learned)
             learned |= set(cols["added_drug"])
             scans[chunk_id] = scan = scan_drugs(r.text)
             stage, line_rule = _combo_stage(cols["criteria"])
@@ -1260,13 +1337,10 @@ def booklet_chunks(b: Booklet) -> BookletChunks:
                      "conditions": _line_rule(stage, line_rule), "text_normalized": _normalized(text)}
             reimb["regimens"] = build_regimens(cols["combined"], parsed, reimb["combination"], text, "combination")
             chunks.append(_base(chunk_id, "HIRA-booklet", ver, heading, text, "reimbursement_condition",
-                                setting, subtypes_from(r.text), line, scan.drugs, reimb,
+                                setting, subtypes_from(body), line, scan.drugs, reimb,
                                 parent_id=combo_id, page_start=ps, page_end=pe))
-            ctx = [f"[{COMBO_TITLE} > 유방암]", *combo.intro]
-            if cols["merged"] and "유방암" not in r.text and row_texts[:-1]:
-                # 급여기준 칸까지 위 행과 병합된 행(ribociclib 28): 조건 근거가 위 행에만 있다
-                ctx += ["(급여기준 칸이 위 행과 병합됨. 위 행:)", row_texts[-2]]
-            contexts[chunk_id] = "\n".join(ctx)
+            # 병합된 칸의 글은 위에서 청크 글(body)에 옮겨 적었다 (예전에는 급여기준 병합 행만 문맥에 위 행을 넣었음)
+            contexts[chunk_id] = "\n".join([f"[{COMBO_TITLE} > 유방암]", *combo.intro])
             items.append(_item(f"breast|combo|{_norm_key(cols['combined'])}", seen_keys, r.text,
                                d if row_tags(r.text) else None, ps, chunk_id))
         pages = set().union(*(r.pages for r in combo.breast))
