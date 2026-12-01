@@ -524,6 +524,26 @@ def test_cht_her2_concurrent_class_name():
     assert _broad("ChT + HER2-directed therapy", rows, **{**MET, "subtype": "HR-/HER2+"}) == (None, None)
 
 
+def test_cht_her2_by_drug_name_hp_and_her2_subtype():
+    """항HER2를 약 이름이나 HP로 적은 항암 이름, HER2 양성에서 항암만 적은 이름도 항암 + 항HER2로 펼친다 (2026-12-01.
+    ESMO는 HER2 양성 항암을 늘 항HER2와 함께 권고: EBC her2pos 16dd9e·그림 6, MBC her2-1l 8cddda). 선행 항암을 받은 수술 후
+    결정에서 항암만 적은 이름은 펼치지 않고, 'ChT followed by ET'는 예전처럼 ET를 펼친다. 사전 요법에 없는 항HER2 약은 펼치지 않는다."""
+    neo = {"subtype": "HR-/HER2+", "phase": "neoadjuvant", "prior_chemo": False}
+    cands, _ = _broad("Dual blockade with HP (versus trastuzumab alone) combined with ChT", _her2_rows(), **neo)
+    assert {c["reimbursement_citations"][0] for c in cands} == {"ac-th-p", "tchp"} and all("pertuzumab" in c["drugs"] for c in cands)
+    cands, _ = _broad("Trastuzumab-ChT", _her2_rows(), **{**MET, "subtype": "HR-/HER2+"})
+    assert [c["drugs"] for c in cands] == [["pertuzumab", "trastuzumab", "docetaxel"]]
+    assert _broad("Margetuximab-ChT", _her2_rows(), **{**MET, "subtype": "HR-/HER2+"}) == (None, None)
+    backbone = "Anthracycline–taxane or taxane-carboplatin as ChT backbone"
+    cands, _ = _broad(backbone, _her2_rows(), **{**neo, "subtype": "HR+/HER2+", "phase": "adjuvant"})
+    assert {c["reimbursement_citations"][0] for c in cands} == {"ac-th-p", "tchp"}
+    assert all({"trastuzumab"} <= set(c["drugs"]) for c in cands)          # 항암만 쓰는 조합은 없다
+    post_neo = {"subtype": "HR+/HER2+", "phase": "adjuvant", "prior_chemo": True, "menopausal": "postmenopausal"}
+    assert _broad(backbone, _her2_rows(), **post_neo) == (None, None)
+    cands, note = _broad("ChT followed by ET", [], **post_neo)
+    assert cands and "내분비요법" in note
+
+
 # 2026-11-30 VH-B0006 (선행 TNBC): 계열 이름 후보 정리
 TNBC_REC = {"patient_ref": "T", "subtype": "TNBC", "setting": {"disease": "early", "line": "neoadjuvant"},
             "records": [], "tests_needed": []}

@@ -681,9 +681,14 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     if not (has_et or has_cht or has_her2):
         return None, None
     note, cht_her2 = None, False
-    if has_her2 and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
-        if ctx["phase"] == "adjuvant" and ctx["prior_chemo"]:
-            has_cht, note = False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
+    after_neo_chemo = ctx["phase"] == "adjuvant" and ctx["prior_chemo"]
+    # 항HER2를 계열 단어 대신 약 이름(trastuzumab·pertuzumab)이나 HP로 적은 항암 이름도 항HER2로 본다 (2026-12-01,
+    # "Trastuzumab-ChT", "Dual blockade with HP … combined with ChT"). 예를 든 괄호의 약은 보지 않는다
+    plain = EXAMPLE_PAREN_RE.sub(" ", text)
+    named_her2 = has_cht and bool(HP_RE.search(plain) or {g for rx, g in _name_patterns() if rx.search(plain.lower())} & HP_DRUGS)
+    if (has_her2 or named_her2) and has_cht:   # "HER2-directed therapy (with initial concurrent ChT)"
+        if after_neo_chemo:
+            has_her2, has_cht, note = True, False, "선행 항암·항HER2를 이미 받아 남은 항HER2를 펼침"
         else:   # 항암과 항HER2를 함께 시작: 사전의 ChT_HER2 행 범위의 급여 인정 요법으로 펼친다 (2026-11-30)
             has_her2, cht_her2 = False, True   # 항HER2 자리를 HER2 행으로 고르지 않는다
             if has_et:
@@ -693,6 +698,13 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
             has_cht, note = False, "선행 항암을 이미 받아 내분비요법을 펼침"
         else:
             has_et, note = False, "항암을 먼저 펼침 (내분비요법은 항암·수술 뒤 다음 단계)"
+    # HER2 양성에서 항암만 적은 이름(예: "anthracycline–taxane or taxane-carboplatin as ChT backbone")은 항암 + 항HER2로
+    # 펼친다 (2026-12-01). ESMO는 HER2 양성 항암을 늘 항HER2와 함께 권고하고(EBC her2pos 16dd9e, 그림 6의 모든 경로,
+    # MBC her2-1l 8cddda), 항암만 쓰는 권고는 없다. 선행 항암을 이미 받은 수술 후 결정이면 다시 줄 항암이 없어 펼치지 않는다
+    if has_cht and not cht_her2 and ctx["subtype"] in ("HR+/HER2+", "HR-/HER2+"):
+        if after_neo_chemo:
+            return None, None
+        cht_her2 = True
     rows = [r for r in _class_rows() if r["class"] == ("ChT_HER2" if cht_her2 else "ET" if has_et else "ChT")
             and r["disease"] == disease and ctx["subtype"] in r["subtypes"].split(";")]
     # 항HER2 자리: ET와 함께면 HER2_ET 행, 아니면 HER2 행. 조기 행은 선행요법 반응(pCR)이 맞는 것만 (사전의 pcr 칸)
@@ -720,6 +732,9 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
         # 섞여서 요법 모양으로 맞춘다 (2026-12-01). 이름에 적힌 항HER2 약("with pertuzumab", "comprising HP")은 들어야 한다.
         # 항암 약 이름으로는 좁히지 않는다 ("anthracycline–taxane or taxane-carboplatin"에서 cyclophosphamide가 빠지지 않게)
         need = {d for g in extra if len(g) == 1 and g[0] in HP_DRUGS for d in g} | (HP_DRUGS if HP_RE.search(therapy) else set())
+        # 사전 요법에 없는 항암 아닌 약(margetuximab, neratinib 등)이 이름에 있으면 맞출 요법이 없다
+        if any(not all("chemotherapy" in _drug_classes().get(d, set()) for d in g) and not set(g) <= HP_DRUGS for g in extra):
+            return None, None
         for c in reimb_by_id.values():
             if not (_valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
                     and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
