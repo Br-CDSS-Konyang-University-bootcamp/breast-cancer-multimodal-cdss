@@ -119,15 +119,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "우측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)",
-        "source": {
-          "doc_id": "D3",
-          "quote": "우측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)",
-          "char_start": 820,
-          "char_end": 852
-        }
+        "status": "not_recorded"
       },
       "yptnm": {
         "status": "present",

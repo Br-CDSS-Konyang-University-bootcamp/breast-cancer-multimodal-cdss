@@ -125,15 +125,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "Left breast, partial mastectomy + sentinel LN biopsy",
-        "source": {
-          "doc_id": "D3",
-          "quote": "Left breast, partial mastectomy + sentinel LN biopsy",
-          "char_start": 663,
-          "char_end": 715
-        }
+        "status": "not_recorded"
       },
       "pathologic_size_mm": {
         "status": "present",

@@ -37,7 +37,8 @@ from src.virtual_hospital.scripts.common import BCNB_RAW, CODE, FEATURES, LOCAL,
 
 DB_PATH = LOCAL / "virtual_hospital.db"
 SCHEMA = CODE / "db_schema.sql"
-BRANCHES = {"tcga_postop": OUT / "tcga", "tcga_recur": OUT / "tcga_recur", "bcnb_preop": LOCAL / "bcnb"}
+BRANCHES = {"tcga_postop": OUT / "tcga", "tcga_recur": OUT / "tcga_recur", "tcga_denovo": OUT / "tcga_denovo",
+            "bcnb_preop": LOCAL / "bcnb"}
 STATE_KINDS = ("patient_state", "biomarker_record", "confirmed_state")
 # 슬라이드 벡터 묶음 이름 → (데이터셋, 파일 이름 → slide_id 찾는 방법)
 FEATURE_SETS = {"tcga_hoptimus0": "TCGA-BRCA", "bcnb_hoptimus0": "BCNB"}

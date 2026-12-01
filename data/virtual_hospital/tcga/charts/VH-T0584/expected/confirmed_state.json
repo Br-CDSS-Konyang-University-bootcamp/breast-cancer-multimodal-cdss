@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
-          "char_start": 510,
-          "char_end": 541
+          "char_start": 530,
+          "char_end": 561
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
-          "char_start": 510,
-          "char_end": 541
+          "char_start": 530,
+          "char_end": 561
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
-          "char_start": 510,
-          "char_end": 541
+          "char_start": 530,
+          "char_end": 561
         }
       ]
     },
@@ -129,8 +129,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 5개",
-          "char_start": 488,
-          "char_end": 501
+          "char_start": 508,
+          "char_end": 521
         }
       ]
     },
@@ -144,10 +144,17 @@
         {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 521,
-          "char_end": 530
+          "char_start": 541,
+          "char_end": 550
         }
       ]
+    },
+    "operable": {
+      "scope": "diagnosis",
+      "system": "yes",
+      "system_source": "patient_state",
+      "confirmed": "yes",
+      "status": "confirmed"
     },
     "grade": {
       "scope": "diagnosis",

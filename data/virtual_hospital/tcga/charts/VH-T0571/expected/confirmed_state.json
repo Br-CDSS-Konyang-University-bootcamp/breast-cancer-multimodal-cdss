@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N2 M0, stage IIIA (AJCC 7th)",
-          "char_start": 563,
-          "char_end": 595
+          "char_start": 573,
+          "char_end": 605
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N2 M0, stage IIIA (AJCC 7th)",
-          "char_start": 563,
-          "char_end": 595
+          "char_start": 573,
+          "char_end": 605
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N2 M0, stage IIIA (AJCC 7th)",
-          "char_start": 563,
-          "char_end": 595
+          "char_start": 573,
+          "char_end": 605
         }
       ]
     },
@@ -136,8 +136,8 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 574,
-          "char_end": 584
+          "char_start": 584,
+          "char_end": 594
         }
       ]
     },

@@ -21,6 +21,7 @@ from src.virtual_hospital.scripts.common import CREATED_AT, LOCAL, OUT, REPORTS,
 
 CONFIRMED_BY = "virtual-hospital"
 SETS = {"TCGA ①": (OUT / "tcga" / "charts", REPORTS), "TCGA ②": (OUT / "tcga_recur" / "charts", REPORTS),
+        "TCGA ③": (OUT / "tcga_denovo" / "charts", REPORTS),
         "BCNB": (LOCAL / "bcnb" / "charts", LOCAL / "reports")}
 
 
@@ -80,16 +81,17 @@ def main() -> int:
     # TCGA ② 장면 차수(A 입력 모듈이 실제 전체 투약으로 센 차수)와 B 확정값(이번 결정 차수)이 다른 환자.
     # A는 끝난 이유를 모르면 다음 차수, B는 진행 기록이 있을 때만 다음 차수로 본다 (mini 규칙 차이, 이 폴더에서 고치지 않음)
     diff = []
-    for r in read_csv(OUT / "tcga_recur" / "patients.csv"):
-        path = OUT / "tcga_recur" / "charts" / r["vp_id"] / "expected" / "confirmed_state.json"
-        if not path.exists():
+    rows = [(b, r) for b in ("tcga_recur", "tcga_denovo") for r in read_csv(OUT / b / "patients.csv")]
+    for b, r in rows:
+        path = OUT / b / "charts" / r["vp_id"] / "expected" / "confirmed_state.json"
+        if not path.exists() or not r["scene_kind"]:      # 투약 기록이 없는 고식 1차 장면은 종류가 없다
             continue
         it = json.loads(path.read_text(encoding="utf-8"))["items"]
         key = "setting.line_endocrine" if r["scene_kind"] == "endocrine" else "setting.line_chemo"
         got = (it.get(key) or {}).get("confirmed")
         if got != f"{r['scene_line']}L":
             diff.append(f"  - {r['vp_id']}: 장면 {r['scene_kind']} {r['scene_line']}차, B 확정값 {key} = {got}")
-    lines += ["", f"TCGA ② 장면 차수와 B 확정값이 다른 환자 {len(diff)}명 (A: 이유 모르면 다음 차수, B: 진행 기록 있을 때만)"] + diff
+    lines += ["", f"TCGA ②·③ 장면 차수와 B 확정값이 다른 환자 {len(diff)}명 (A: 이유 모르면 다음 차수, B: 진행 기록 있을 때만)"] + diff
     (REPORTS / "confirmed.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return 0
 

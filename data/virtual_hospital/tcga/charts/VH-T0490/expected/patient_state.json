@@ -40,8 +40,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Infiltrating Lobular Carcinoma",
-          "char_start": 377,
-          "char_end": 407
+          "char_start": 387,
+          "char_end": 417
         }
       },
       "grade": {
@@ -51,8 +51,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "III (Nottingham grade 3)",
-          "char_start": 419,
-          "char_end": 443
+          "char_start": 429,
+          "char_end": 453
         }
       }
     },
@@ -73,8 +73,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
-          "char_start": 473,
-          "char_end": 504
+          "char_start": 483,
+          "char_end": 514
         }
       },
       "group": {
@@ -84,8 +84,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 484,
-          "char_end": 493
+          "char_start": 494,
+          "char_end": 503
         }
       },
       "positive_ln_count": {
@@ -98,8 +98,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 2개",
-          "char_start": 451,
-          "char_end": 464
+          "char_start": 461,
+          "char_end": 474
         }
       },
       "disease_extent": {
@@ -109,8 +109,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 484,
-          "char_end": 493
+          "char_start": 494,
+          "char_end": 503
         }
       },
       "metastatic_sites": {
@@ -120,19 +120,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0",
-          "char_start": 473,
-          "char_end": 482
+          "char_start": 483,
+          "char_end": 492
         }
       },
       "operable": {
         "status": "present",
         "value": "yes",
-        "raw": "우측 유방 절제술 + 액와 림프절 수술",
+        "raw": "수술 가능 (operable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "우측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 344,
-          "char_end": 365
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 251,
+          "char_end": 267
         }
       }
     },
@@ -153,8 +153,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 8, 5+3)",
-          "char_start": 515,
-          "char_end": 537
+          "char_start": 525,
+          "char_end": 547
         }
       },
       "pr_percent": {
@@ -173,8 +173,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 약양성 (Allred 3, 2+1)",
-          "char_start": 540,
-          "char_end": 562
+          "char_start": 550,
+          "char_end": 572
         }
       },
       "her2_ihc": {
@@ -188,8 +188,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 1+",
-          "char_start": 565,
-          "char_end": 579
+          "char_start": 575,
+          "char_end": 589
         }
       },
       "her2_ish": {
@@ -198,8 +198,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 ISH: 시행하지 않음",
-          "char_start": 582,
-          "char_end": 599
+          "char_start": 592,
+          "char_end": 609
         }
       },
       "pdl1": {
@@ -218,8 +218,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 5%",
-          "char_start": 602,
-          "char_end": 611
+          "char_start": 612,
+          "char_end": 621
         }
       }
     },
@@ -231,8 +231,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 304,
-          "char_end": 308
+          "char_start": 324,
+          "char_end": 328
         }
       },
       "age": {
@@ -242,8 +242,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/62",
-          "char_start": 304,
-          "char_end": 308
+          "char_start": 324,
+          "char_end": 328
         }
       },
       "menopausal_status": {
@@ -337,8 +337,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1   c.1138G>C (p.E380Q)   VAF 32.7%",
-            "char_start": 787,
-            "char_end": 825
+            "char_start": 797,
+            "char_end": 835
           }
         },
         "PIK3CA": {
@@ -349,8 +349,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA, AKT1, BRCA1, PALB2",
-            "char_start": 940,
-            "char_end": 966
+            "char_start": 950,
+            "char_end": 976
           }
         },
         "AKT1": {
@@ -361,8 +361,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA, AKT1, BRCA1, PALB2",
-            "char_start": 940,
-            "char_end": 966
+            "char_start": 950,
+            "char_end": 976
           }
         },
         "PTEN": {
@@ -380,8 +380,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PTEN   c.1041C>A (p.F347L)   VAF 20.2%",
-            "char_start": 828,
-            "char_end": 866
+            "char_start": 838,
+            "char_end": 876
           }
         },
         "BRCA1": {
@@ -392,8 +392,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA, AKT1, BRCA1, PALB2",
-            "char_start": 940,
-            "char_end": 966
+            "char_start": 950,
+            "char_end": 976
           }
         },
         "BRCA2": {
@@ -411,8 +411,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "BRCA2   c.2808del (p.K936Nfs*24)   VAF 11.4%",
-            "char_start": 869,
-            "char_end": 913
+            "char_start": 879,
+            "char_end": 923
           }
         },
         "PALB2": {
@@ -423,8 +423,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA, AKT1, BRCA1, PALB2",
-            "char_start": 940,
-            "char_end": 966
+            "char_start": 950,
+            "char_end": 976
           }
         }
       }

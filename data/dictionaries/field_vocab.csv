@@ -123,3 +123,6 @@ receptors.her2_ish.result,not_amplified,음성,ko,chart,ISH 칸에서만 (FISH �
 receptors.her2_ish.result,amplified,양성,ko,chart,
 patient.menopausal_status,postmenopausal,menopause (+),en,chart,2026-10-28 표현 변형
 patient.menopausal_status,premenopausal,menopause (-),en,chart,
+patient.menopausal_status,perimenopausal,Peri,en,chart,2026-11-30 TCGA 표기 앞 단어만 옮긴 경우
+patient.menopausal_status,premenopausal,Pre,en,chart,
+patient.menopausal_status,postmenopausal,Post,en,chart,

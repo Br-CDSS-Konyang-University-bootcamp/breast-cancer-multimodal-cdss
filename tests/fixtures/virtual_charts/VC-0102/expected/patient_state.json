@@ -154,15 +154,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "Left breast, partial mastectomy + axillary dissection",
-        "source": {
-          "doc_id": "D2",
-          "quote": "Left breast, partial mastectomy + axillary dissection",
-          "char_start": 493,
-          "char_end": 546
-        }
+        "status": "not_recorded"
       },
       "pathologic_size_mm": {
         "status": "present",

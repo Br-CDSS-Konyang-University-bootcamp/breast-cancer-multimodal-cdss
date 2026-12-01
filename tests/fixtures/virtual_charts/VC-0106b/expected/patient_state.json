@@ -130,15 +130,7 @@
         }
       },
       "operable": {
-        "status": "present",
-        "value": "yes",
-        "raw": "좌측 유방 전절제술 + 액와 림프절 절제",
-        "source": {
-          "doc_id": "D3",
-          "quote": "좌측 유방 전절제술 + 액와 림프절 절제",
-          "char_start": 439,
-          "char_end": 461
-        }
+        "status": "not_recorded"
       },
       "pathologic_size_mm": {
         "status": "present",

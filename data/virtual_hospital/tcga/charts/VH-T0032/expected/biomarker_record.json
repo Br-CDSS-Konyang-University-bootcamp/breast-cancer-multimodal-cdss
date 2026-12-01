@@ -5,7 +5,7 @@
     {
       "marker": "ER",
       "status": "positive",
-      "reason": "Allred 총점 8 (6~8, 양성)",
+      "reason": "Allred 총점 7 (6~8, 양성)",
       "rule_id": "BM2-ER-ALLRED-TOTAL",
       "evidence": {
         "specimen": "primary",
@@ -13,7 +13,7 @@
       },
       "source_span": {
         "doc_id": "D2",
-        "quote": "ER 강양성 (Allred 8, 5+3)"
+        "quote": "ER 양성 (Allred 7, 5+2)"
       },
       "rag_tags": []
     },

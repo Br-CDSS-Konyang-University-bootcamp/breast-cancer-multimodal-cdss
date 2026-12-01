@@ -45,8 +45,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Infiltrating Lobular Carcinoma",
-          "char_start": 425,
-          "char_end": 455
+          "char_start": 437,
+          "char_end": 467
         }
       },
       "grade": {
@@ -56,8 +56,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "III (Nottingham grade 3)",
-          "char_start": 467,
-          "char_end": 491
+          "char_start": 479,
+          "char_end": 503
         }
       }
     },
@@ -78,8 +78,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N3 M0, stage IIIC",
-          "char_start": 557,
-          "char_end": 578
+          "char_start": 569,
+          "char_end": 590
         }
       },
       "group": {
@@ -89,8 +89,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIC",
-          "char_start": 568,
-          "char_end": 578
+          "char_start": 580,
+          "char_end": 590
         }
       },
       "positive_ln_count": {
@@ -103,8 +103,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 15개 / 검사 32개",
-          "char_start": 533,
-          "char_end": 548
+          "char_start": 545,
+          "char_end": 560
         }
       },
       "disease_extent": {
@@ -114,8 +114,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIC",
-          "char_start": 568,
-          "char_end": 578
+          "char_start": 580,
+          "char_end": 590
         }
       },
       "metastatic_sites": {
@@ -125,19 +125,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N3 M0",
-          "char_start": 557,
-          "char_end": 566
+          "char_start": 569,
+          "char_end": 578
         }
       },
       "operable": {
         "status": "present",
-        "value": "yes",
-        "raw": "우측 유방 절제술 + 액와 림프절 수술",
+        "value": "no",
+        "raw": "수술 불가 (inoperable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "우측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 392,
-          "char_end": 413
+          "doc_id": "D1",
+          "quote": "수술 불가 (inoperable)",
+          "char_start": 294,
+          "char_end": 312
         }
       }
     },
@@ -158,8 +158,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 8, 5+3)",
-          "char_start": 589,
-          "char_end": 611
+          "char_start": 601,
+          "char_end": 623
         }
       },
       "pr_percent": {
@@ -178,8 +178,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 강양성 (Allred 7, 4+3)",
-          "char_start": 614,
-          "char_end": 636
+          "char_start": 626,
+          "char_end": 648
         }
       },
       "her2_ihc": {
@@ -188,8 +188,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 IHC: 시행하지 않음",
-          "char_start": 639,
-          "char_end": 656
+          "char_start": 651,
+          "char_end": 668
         }
       },
       "her2_ish": {
@@ -204,8 +204,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 FISH: not amplified",
-          "char_start": 659,
-          "char_end": 683
+          "char_start": 671,
+          "char_end": 695
         }
       },
       "pdl1": {
@@ -224,8 +224,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 5%",
-          "char_start": 686,
-          "char_end": 695
+          "char_start": 698,
+          "char_end": 707
         }
       }
     },
@@ -237,8 +237,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/61",
-          "char_start": 351,
-          "char_end": 355
+          "char_start": 373,
+          "char_end": 377
         }
       },
       "age": {
@@ -248,8 +248,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/61",
-          "char_start": 351,
-          "char_end": 355
+          "char_start": 373,
+          "char_end": 377
         }
       },
       "menopausal_status": {
@@ -303,8 +303,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "cyclophosphamide + doxorubicin 60mg/m2   2025.3.1   2025.4.13   q2w #4   -   계획된 변경",
-          "char_start": 1148,
-          "char_end": 1231
+          "char_start": 1160,
+          "char_end": 1243
         },
         "doses": [
           {
@@ -345,8 +345,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "paclitaxel   2025.4.26   2025.4.26   #1   -   -",
-          "char_start": 1238,
-          "char_end": 1285
+          "char_start": 1250,
+          "char_end": 1297
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -373,8 +373,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "docetaxel   2025.5.16   2025.6.28   #3   -   -",
-          "char_start": 1292,
-          "char_end": 1338
+          "char_start": 1304,
+          "char_end": 1350
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -396,8 +396,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "anastrozole   2025.8.2   2027.9.25   -   -   -",
-          "char_start": 1345,
-          "char_end": 1391
+          "char_start": 1357,
+          "char_end": 1403
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -424,8 +424,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "zoledronic acid   2027.11.13   -   #4   -   -",
-          "char_start": 1398,
-          "char_end": 1443
+          "char_start": 1410,
+          "char_end": 1455
         },
         "endocrine_line": null,
         "chemo_line": null
@@ -447,8 +447,8 @@
         "source": {
           "doc_id": "D4",
           "quote": "exemestane   2027.11.13   2028.3.27   -   -   -",
-          "char_start": 1450,
-          "char_end": 1497
+          "char_start": 1462,
+          "char_end": 1509
         },
         "endocrine_line": 1,
         "chemo_line": null
@@ -480,8 +480,8 @@
           "source": {
             "doc_id": "D4",
             "quote": "cyclophosphamide + doxorubicin 60mg/m2   2025.3.1   2025.4.13   q2w #4   -   계획된 변경",
-            "char_start": 1148,
-            "char_end": 1231
+            "char_start": 1160,
+            "char_end": 1243
           }
         }
       ]
@@ -580,8 +580,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "PIK3CA": {
@@ -592,8 +592,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "AKT1": {
@@ -604,8 +604,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "PTEN": {
@@ -616,8 +616,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "BRCA1": {
@@ -628,8 +628,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "BRCA2": {
@@ -640,8 +640,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         },
         "PALB2": {
@@ -652,8 +652,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2",
-            "char_start": 900,
-            "char_end": 945
+            "char_start": 912,
+            "char_end": 957
           }
         }
       }

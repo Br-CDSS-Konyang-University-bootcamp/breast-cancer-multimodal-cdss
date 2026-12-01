@@ -75,7 +75,7 @@ def surgery_path(c: Chart, day: int, age: int, *, op: str, grade: int, size_mm: 
     fs = (F("patient.gender", gender), F("patient.age", age)) if first else ()
     d.t("[병리결과보고서]\n").ident(age, *fs, full=False)
     d.t(f"접수일: {kdate(D(day))}   보고일: {kdate(D(day + 6))}\n검체: ")
-    d.put(op, F("stage.operable", "yes")).t("\n\n진단\n  조직형: ")
+    d.t(op).t("\n\n진단\n  조직형: ")
     d.put("침윤성 유관암 (invasive ductal carcinoma, NST)", F("diagnosis.histology", "IDC")).t("\n  조직학적 등급: ")
     d.put(f"{'I' * grade} (Nottingham grade {grade})", F("diagnosis.grade", grade)).t("\n  종양 크기: ")
     size = f"{size_mm} mm" if size_mm < 10 else f"{size_mm / 10:g} cm"
@@ -563,7 +563,7 @@ def vc_0117() -> Chart:
     d = c.doc("pathology", D(203))
     d.t("[병리결과보고서]\n").ident(44, full=False)
     d.t(f"보고일: {kdate(D(203))}\n검체: ")
-    d.put("좌측 유방 부분절제술 + 액와 림프절 절제 (선행 항암 후)", F("stage.operable", "yes")).t("\n\n진단\n  잔존 침윤암: ")
+    d.t("좌측 유방 부분절제술 + 액와 림프절 절제 (선행 항암 후)").t("\n\n진단\n  잔존 침윤암: ")
     d.put("있음 (residual invasive carcinoma)", F("neoadjuvant_response.pcr", "no")).t("\n  잔존 종양 크기: 0.8 cm\n")
     d.t("  림프절: 1/12 (+)\n  ypTNM: ")
     d.put("ypT1b ypN1a (AJCC 8th)",
@@ -622,7 +622,7 @@ def vc_0119() -> Chart:
     d = c.doc("pathology", D(195))
     d.t("[병리결과보고서]\n").ident(41, full=False)
     d.t(f"보고일: {kdate(D(195))}\n검체: ")
-    d.put("좌측 유방 전절제술 + 액와 림프절 절제 (선행 항암 후)", F("stage.operable", "yes")).t("\n\n진단\n  잔존 침윤암: ")
+    d.t("좌측 유방 전절제술 + 액와 림프절 절제 (선행 항암 후)").t("\n\n진단\n  잔존 침윤암: ")
     d.put("있음 (residual invasive carcinoma)", F("neoadjuvant_response.pcr", "no")).t("\n  잔존 종양 크기: 2.5 cm\n")
     d.t("  림프절: 2/15 (+)\n  ypTNM: ")
     d.put("ypT2 ypN1a (AJCC 8th)",
@@ -654,7 +654,7 @@ def vc_0120() -> Chart:
     d = c.doc("pathology", D(153))
     d.t("[병리결과보고서]\n").ident(50, full=False)
     d.t(f"보고일: {kdate(D(153))}\n검체: ")
-    d.put("우측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)", F("stage.operable", "yes")).t("\n\n진단\n  잔존 침윤암: ")
+    d.t("우측 유방 부분절제술 + 감시림프절 생검 (선행 항암 후)").t("\n\n진단\n  잔존 침윤암: ")
     d.put("없음 (no residual invasive carcinoma, pCR)", F("neoadjuvant_response.pcr", "yes")).t("\n  림프절: 0/3\n  ypTNM: ")
     d.put("ypT0 ypN0 (AJCC 8th)",
           F("stage.yptnm", {"t": "T0", "n": "N0", "m": "M0", "edition": "8th", "residual_size_mm": 0,

@@ -95,7 +95,8 @@ def g4(p: Patient, ps: dict) -> list[tuple[str, str]]:
     if (meno.value == "premenopausal" and age >= 70) or (meno.value == "postmenopausal" and age < 30):
         out.append((f"나이 {age}와 폐경 {meno.value}", meno.origin))
     group, extent = p.recs["stage.group"].value, p.recs["stage.disease_extent"].value
-    want = "early" if group.startswith(("I", "II")) and not group.startswith("III") else \
+    want = "metastatic" if group == "IV" else \
+        "early" if group.startswith(("I", "II")) and not group.startswith("III") else \
         "locally_advanced" if group.startswith("III") else None
     if want and extent != want:
         out.append((f"병기군 {group}와 병기 범주 {extent}", "real"))
@@ -180,6 +181,8 @@ def envelope(tcga_pss: dict[str, dict]) -> set:
 ALLOW = {
     ("receptors.her2_ish", "method", "unknown"),           # mini pipeline._her2_ish: 방법 단어가 없으면 unknown
     ("proliferation.ki67_percent", "keys", ("range",)),    # mini PROJECT.md §5 Ki-67: percent → range → result 순서
+    ("stage.operable", "no"),                              # 스키마 enum, mini pipeline._operable: '수술 불가' → no (D-13, 2026-12-01)
+    ("stage.operable", "yes"),                             # 같은 근거: '수술 가능' → yes (가상 차트 정답에서 검체 줄 표시를 뗀 뒤)
 }
 
 

@@ -8,6 +8,7 @@ O) ECOG PS 1
 
 A) Rt. breast cancer, 2024.5.20 core bx로 진단, 2024.6.10 수술
    재발 소견 없음
+   수술 가능 (operable)
 
 P) 보조 전신 요법 결정
 
@@ -24,7 +25,7 @@ P) 보조 전신 요법 결정
   pTNM: pT1 N0 M0, stage I (AJCC 5th)
 
 면역조직화학
-  ER 강양성 (Allred 8, 5+3)
+  ER 양성 (Allred 7, 5+2)
   PR 강양성 (Allred 8, 5+3)
   HER2 (4B5): 2+
   HER2 FISH: not amplified

@@ -1,0 +1,79 @@
+vp_id,항목,값
+VH-T0710,subtype_rule,HR+/HER2-
+VH-T0710,pam50,BRCA_LumA
+VH-T0710,recurrence_status,none
+VH-T0710,metastasis_dx_days,0
+VH-T0710,actual_prescriptions_reference,anastrozole [Hormone Therapy] d190~? | zoledronic acid [Bone-modifying Agent] d217~d597
+VH-T0710,os_months,77.19367459
+VH-T0710,os_status,1:DECEASED
+VH-T0710,pfs_months,77.19367459
+VH-T0710,pfs_status,0:CENSORED
+VH-T0710,dfs_months,
+VH-T0710,dfs_status,
+VH-T0710,scene,고식 내분비 1차 결정
+VH-T0710,actual_prescriptions_from_index_reference,anastrozole d190 (mini 내분비 1차) | zoledronic acid d217
+VH-T0711,subtype_rule,HR+/HER2-
+VH-T0711,pam50,BRCA_LumB
+VH-T0711,recurrence_status,none
+VH-T0711,metastasis_dx_days,0
+VH-T0711,actual_prescriptions_reference,zoledronic acid [Bone-modifying Agent] d65~d253 | anastrozole [Hormone Therapy] d79~d168 | fulvestrant [Hormone Therapy] d170~d223 | capecitabine [Chemotherapy] d304~?
+VH-T0711,os_months,27.12299043
+VH-T0711,os_status,1:DECEASED
+VH-T0711,pfs_months,27.12299043
+VH-T0711,pfs_status,1:PROGRESSION
+VH-T0711,dfs_months,
+VH-T0711,dfs_status,
+VH-T0711,scene,고식 내분비 2차 결정
+VH-T0711,actual_prescriptions_from_index_reference,fulvestrant d170 (mini 내분비 2차) | capecitabine d304 (mini 항암 1차)
+VH-T0712,subtype_rule,HR+/HER2-
+VH-T0712,pam50,BRCA_LumB
+VH-T0712,recurrence_status,none
+VH-T0712,metastasis_dx_days,0
+VH-T0712,actual_prescriptions_reference,anastrozole [Hormone Therapy] d85~d479 | tamoxifen [Hormone Therapy] d479~d1365
+VH-T0712,os_months,44.87622054
+VH-T0712,os_status,1:DECEASED
+VH-T0712,pfs_months,21.46825788
+VH-T0712,pfs_status,1:PROGRESSION
+VH-T0712,dfs_months,
+VH-T0712,dfs_status,
+VH-T0712,scene,고식 내분비 2차 결정
+VH-T0712,actual_prescriptions_from_index_reference,tamoxifen d479 (mini 내분비 2차)
+VH-T0713,subtype_rule,TNBC
+VH-T0713,pam50,BRCA_Basal
+VH-T0713,recurrence_status,none
+VH-T0713,metastasis_dx_days,0
+VH-T0713,actual_prescriptions_reference,capecitabine [Chemotherapy] d105~d225
+VH-T0713,os_months,8.38346977
+VH-T0713,os_status,1:DECEASED
+VH-T0713,pfs_months,8.38346977
+VH-T0713,pfs_status,1:PROGRESSION
+VH-T0713,dfs_months,
+VH-T0713,dfs_status,
+VH-T0713,scene,고식 항암 1차 결정
+VH-T0713,actual_prescriptions_from_index_reference,capecitabine d105 (mini 항암 1차)
+VH-T0726,subtype_rule,HR+/HER2-
+VH-T0726,pam50,BRCA_LumA
+VH-T0726,recurrence_status,none
+VH-T0726,metastasis_dx_days,0
+VH-T0726,actual_prescriptions_reference,
+VH-T0726,os_months,20.12032745
+VH-T0726,os_status,1:DECEASED
+VH-T0726,pfs_months,20.12032745
+VH-T0726,pfs_status,1:PROGRESSION
+VH-T0726,dfs_months,
+VH-T0726,dfs_status,
+VH-T0726,scene,고식 1차 결정
+VH-T0726,actual_prescriptions_from_index_reference,
+VH-T0738,subtype_rule,HER2+
+VH-T0738,pam50,BRCA_Her2
+VH-T0738,recurrence_status,none
+VH-T0738,metastasis_dx_days,0
+VH-T0738,actual_prescriptions_reference,
+VH-T0738,os_months,3.813656837
+VH-T0738,os_status,1:DECEASED
+VH-T0738,pfs_months,3.813656837
+VH-T0738,pfs_status,1:PROGRESSION
+VH-T0738,dfs_months,
+VH-T0738,dfs_status,
+VH-T0738,scene,고식 1차 결정
+VH-T0738,actual_prescriptions_from_index_reference,

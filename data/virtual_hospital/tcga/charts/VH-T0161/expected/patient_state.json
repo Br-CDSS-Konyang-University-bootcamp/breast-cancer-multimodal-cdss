@@ -35,8 +35,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Infiltrating Lobular Carcinoma",
-          "char_start": 443,
-          "char_end": 473
+          "char_start": 453,
+          "char_end": 483
         }
       },
       "grade": {
@@ -46,8 +46,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "II (Nottingham grade 2)",
-          "char_start": 485,
-          "char_end": 508
+          "char_start": 495,
+          "char_end": 518
         }
       }
     },
@@ -68,8 +68,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT3 N2a M0, stage IIIA (AJCC 7th)",
-          "char_start": 573,
-          "char_end": 606
+          "char_start": 583,
+          "char_end": 616
         }
       },
       "group": {
@@ -79,8 +79,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 585,
-          "char_end": 595
+          "char_start": 595,
+          "char_end": 605
         }
       },
       "positive_ln_count": {
@@ -93,8 +93,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 5개 / 검사 14개",
-          "char_start": 550,
-          "char_end": 564
+          "char_start": 560,
+          "char_end": 574
         }
       },
       "disease_extent": {
@@ -104,8 +104,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIIA",
-          "char_start": 585,
-          "char_end": 595
+          "char_start": 595,
+          "char_end": 605
         }
       },
       "metastatic_sites": {
@@ -115,19 +115,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT3 N2a M0",
-          "char_start": 573,
-          "char_end": 583
+          "char_start": 583,
+          "char_end": 593
         }
       },
       "operable": {
         "status": "present",
         "value": "yes",
-        "raw": "좌측 유방 절제술 + 액와 림프절 수술",
+        "raw": "수술 가능 (operable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "좌측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 410,
-          "char_end": 431
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 252,
+          "char_end": 268
         }
       }
     },
@@ -148,8 +148,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 8, 5+3)",
-          "char_start": 617,
-          "char_end": 639
+          "char_start": 627,
+          "char_end": 649
         }
       },
       "pr_percent": {
@@ -168,8 +168,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 양성 (Allred 7, 5+2)",
-          "char_start": 642,
-          "char_end": 663
+          "char_start": 652,
+          "char_end": 673
         }
       },
       "her2_ihc": {
@@ -183,8 +183,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 1+",
-          "char_start": 666,
-          "char_end": 680
+          "char_start": 676,
+          "char_end": 690
         }
       },
       "her2_ish": {
@@ -193,8 +193,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 ISH: 시행하지 않음",
-          "char_start": 683,
-          "char_end": 700
+          "char_start": 693,
+          "char_end": 710
         }
       },
       "pdl1": {
@@ -213,8 +213,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 5%",
-          "char_start": 703,
-          "char_end": 712
+          "char_start": 713,
+          "char_end": 722
         }
       }
     },
@@ -226,8 +226,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/46",
-          "char_start": 370,
-          "char_end": 374
+          "char_start": 390,
+          "char_end": 394
         }
       },
       "age": {
@@ -237,8 +237,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/46",
-          "char_start": 370,
-          "char_end": 374
+          "char_start": 390,
+          "char_end": 394
         }
       },
       "menopausal_status": {
@@ -323,8 +323,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "PIK3CA": {
@@ -333,8 +333,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "AKT1": {
@@ -343,8 +343,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "PTEN": {
@@ -353,8 +353,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "BRCA1": {
@@ -363,8 +363,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "BRCA2": {
@@ -373,8 +373,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         },
         "PALB2": {
@@ -383,8 +383,8 @@
           "source": {
             "doc_id": "D1",
             "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음",
-            "char_start": 252,
-            "char_end": 313
+            "char_start": 272,
+            "char_end": 333
           }
         }
       }

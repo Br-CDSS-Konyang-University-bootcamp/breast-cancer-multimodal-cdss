@@ -230,6 +230,12 @@ SITES = [  # field_vocab.csv metastatic_sites 표준값 순서
     ("distant_ln", r"(?:종격동|기관\s*옆|대동맥\s*(?:주위|옆)|후복막|복강\s*내|경부|반대\s*[측편]\s*(?:액와|쇄골\S*)|원격)\s*"
                    r"림프절(?!\s*(?:비대\s*)?없음)|(?:mediastinal|para-?aortic|retroperitoneal|cervical|"
                    r"contralateral\s+(?:axillary|supraclavicular)|distant)\s+(?:lymph\s+nodes?|LNs?)\b"),
+    # 그 밖의 장기는 스키마의 'other: <자유 기재>'로 (2026-12-01, 전이 부위로 처방이 갈리지 않아 낱말만 옮긴다)
+    ("other: 난소", r"난소|ovar"),
+    ("other: 부신", r"부신|adrenal"),
+    ("other: 대망", r"대망|omentum"),
+    ("other: 흉벽", r"흉벽|chest\s*wall"),
+    ("other: 유방", r"(?<![가-힣])유방(?!암)|\bbreast\b(?!\s*cancer)"),
 ]
 ROMAN = {"0": "0", "1": "I", "2": "II", "3": "III", "I": "I", "II": "II", "III": "III"}
 
@@ -378,14 +384,13 @@ def _yes_no(text: str) -> str:
     return "no" if re.search(r"없음|아님|불가|inoperable|\bno\b", text, re.I) else "yes"
 
 
-# 수술 전 경과기록의 판단 구절 (예: 수술 가능 (operable), 수술 불가). 병리 검체 줄은 수술 이름 그대로 yes
+# 수술 가능 여부를 판단한 구절 (예: 수술 가능 (operable), 수술 불가)
 OPERABLE_JUDGMENT = re.compile(r"(?:수술|절제)\s*(?:가능|불가)|\b(?:in)?operable\b", re.I)
 
 
 def _operable(text: str, ctx: "Context") -> str | None:
-    """병리 검체 줄은 수술 이름 → yes/no. 그 밖의 문서는 판단 구절만 읽는다 ('수술 후' 같은 경과 문장은 버린다)."""
-    if ctx.doc.doc_type == "pathology":
-        return _yes_no(text)
+    """판단 구절만 읽는다. 수술 가능은 지금 수술할 수 있는지의 판단이라 병리 검체 줄(과거 수술)이나
+    '수술 후' 같은 경과 문장으로 정하지 않는다 (2026-12-01 사용자 결정)."""
     return _yes_no(text) if OPERABLE_JUDGMENT.search(text) else None
 
 
@@ -930,6 +935,7 @@ GROUP_ORDER = ["diagnosis", "stage", "receptors", "proliferation", "patient", "i
                "anthracycline_drug_dose", "neoadjuvant_response", "recurrence", "molecular", "genomic_reports"]
 LIST_FIELDS = {"treatment_history", "imaging_findings"}
 DERIVED = {"anthracycline_drug_dose.drugs"}     # 투약 줄에서 계산하므로 후보를 쓰지 않는다
+STAGE_IN_TNM = re.compile(r"(?<![A-Za-z])stage\s*(?:IV|III[A-C]?|II[AB]?|I[AB]?|0)(?![A-Za-z])", re.I)
 DE_NOVO_EMPTY = {"recurrence.status", "recurrence.metastatic_sites", "recurrence.recurrence_date",
                  "recurrence.recurrence_day"}  # 진단 시 IV기면 비우는 재발 칸
 
@@ -949,6 +955,15 @@ def assemble(docs: list[Document], candidates: list[dict], *, patient_ref: str, 
             issues.append({"reason": "quote_not_found", "candidate": c})
             continue
         found.append((c, doc, src))
+    if not any(c["field"] == "stage.group" for c, *_ in found):
+        # LLM이 'pT3 N3 M0, stage IIIC'를 ptnm 한 구절로만 내고 병기군을 따로 내지 않은 경우,
+        # 그 구절 속 'stage IIIC'를 병기군 후보로 쓴다 (2026-11-30 가상 병원 전체 실행)
+        for c, doc, src in list(found):
+            m = c["field"] in ("stage.ptnm", "stage.ctnm") and STAGE_IN_TNM.search(src["quote"])
+            if m:
+                s = src["char_start"] + m.start()
+                found.append(({**c, "field": "stage.group", "quote": m.group(0)}, doc,
+                              {"doc_id": doc.doc_id, "quote": m.group(0), "char_start": s, "char_end": s + len(m.group(0))}))
     found.sort(key=lambda x: (order[x[0]["doc_id"]], x[2]["char_start"]))
 
     dx = _diagnosis_date(found)

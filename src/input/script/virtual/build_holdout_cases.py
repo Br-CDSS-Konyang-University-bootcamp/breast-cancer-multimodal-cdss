@@ -42,7 +42,7 @@ def _ypath(c: Chart, day: int, age: int, op: str, *, pcr: bool, yptnm: dict, siz
     d = c.doc("pathology", c.on(day))
     d.t("[병리결과보고서]\n").ident(age, full=False)
     d.t(f"보고일: {kdate(c.on(day))}\n검체: ")
-    d.put(op, F("stage.operable", "yes")).t("\n\n진단\n  잔존 침윤암: ")
+    d.t(op).t("\n\n진단\n  잔존 침윤암: ")
     if pcr:
         d.put("없음 (no residual invasive carcinoma, pCR)", F("neoadjuvant_response.pcr", "yes"))
     else:

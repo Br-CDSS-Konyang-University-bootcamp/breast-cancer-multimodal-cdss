@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 515,
-          "char_end": 548
+          "char_start": 527,
+          "char_end": 560
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 515,
-          "char_end": 548
+          "char_start": 527,
+          "char_end": 560
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT3 N3a M0, stage IIIC (AJCC 6th)",
-          "char_start": 515,
-          "char_end": 548
+          "char_start": 527,
+          "char_end": 560
         }
       ]
     },
@@ -129,8 +129,8 @@
         {
           "doc_id": "D2",
           "quote": "전이 10개 / 검사 22개",
-          "char_start": 491,
-          "char_end": 506
+          "char_start": 503,
+          "char_end": 518
         }
       ]
     },
@@ -144,16 +144,16 @@
         {
           "doc_id": "D2",
           "quote": "stage IIIC",
-          "char_start": 527,
-          "char_end": 537
+          "char_start": 539,
+          "char_end": 549
         }
       ]
     },
     "operable": {
       "scope": "diagnosis",
-      "system": "yes",
+      "system": "no",
       "system_source": "patient_state",
-      "confirmed": "yes",
+      "confirmed": "no",
       "status": "confirmed"
     },
     "grade": {

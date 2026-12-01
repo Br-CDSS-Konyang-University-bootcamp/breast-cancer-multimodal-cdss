@@ -46,8 +46,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 6th)",
-          "char_start": 485,
-          "char_end": 516
+          "char_start": 495,
+          "char_end": 526
         }
       ]
     },
@@ -89,8 +89,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 6th)",
-          "char_start": 485,
-          "char_end": 516
+          "char_start": 495,
+          "char_end": 526
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 6th)",
-          "char_start": 485,
-          "char_end": 516
+          "char_start": 495,
+          "char_end": 526
         }
       ]
     },
@@ -136,8 +136,8 @@
         {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 496,
-          "char_end": 505
+          "char_start": 506,
+          "char_end": 515
         }
       ]
     },
@@ -240,15 +240,15 @@
           "specimen": "primary",
           "test_date": "2023-08-09",
           "allred": {
-            "total": 7,
+            "total": 6,
             "ps": 4,
-            "is": 3
+            "is": 2
           }
         },
         "evidence_refs": [
           {
             "doc_id": "D2",
-            "quote": "PR 강양성 (Allred 7, 4+3)",
+            "quote": "PR 양성 (Allred 6, 4+2)",
             "char_start": null,
             "char_end": null
           }

@@ -40,8 +40,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
-          "char_start": 377,
-          "char_end": 417
+          "char_start": 387,
+          "char_end": 427
         }
       },
       "grade": {
@@ -51,8 +51,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "III (Nottingham grade 3)",
-          "char_start": 429,
-          "char_end": 453
+          "char_start": 439,
+          "char_end": 463
         }
       }
     },
@@ -73,8 +73,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0, stage IIA (AJCC 6th)",
-          "char_start": 517,
-          "char_end": 548
+          "char_start": 527,
+          "char_end": 558
         }
       },
       "group": {
@@ -84,8 +84,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 528,
-          "char_end": 537
+          "char_start": 538,
+          "char_end": 547
         }
       },
       "positive_ln_count": {
@@ -98,8 +98,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "전이 0개 / 검사 5개",
-          "char_start": 495,
-          "char_end": 508
+          "char_start": 505,
+          "char_end": 518
         }
       },
       "disease_extent": {
@@ -109,8 +109,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "stage IIA",
-          "char_start": 528,
-          "char_end": 537
+          "char_start": 538,
+          "char_end": 547
         }
       },
       "metastatic_sites": {
@@ -120,19 +120,19 @@
         "source": {
           "doc_id": "D2",
           "quote": "pT2 N0 M0",
-          "char_start": 517,
-          "char_end": 526
+          "char_start": 527,
+          "char_end": 536
         }
       },
       "operable": {
         "status": "present",
         "value": "yes",
-        "raw": "우측 유방 절제술 + 액와 림프절 수술",
+        "raw": "수술 가능 (operable)",
         "source": {
-          "doc_id": "D2",
-          "quote": "우측 유방 절제술 + 액와 림프절 수술",
-          "char_start": 344,
-          "char_end": 365
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 251,
+          "char_end": 267
         }
       }
     },
@@ -153,8 +153,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "ER 강양성 (Allred 6, 3+3)",
-          "char_start": 559,
-          "char_end": 581
+          "char_start": 569,
+          "char_end": 591
         }
       },
       "pr_percent": {
@@ -173,8 +173,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "PR 강양성 (Allred 8, 5+3)",
-          "char_start": 584,
-          "char_end": 606
+          "char_start": 594,
+          "char_end": 616
         }
       },
       "her2_ihc": {
@@ -188,8 +188,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 (4B5): 3+",
-          "char_start": 609,
-          "char_end": 623
+          "char_start": 619,
+          "char_end": 633
         }
       },
       "her2_ish": {
@@ -198,8 +198,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "HER2 ISH: 시행하지 않음",
-          "char_start": 626,
-          "char_end": 643
+          "char_start": 636,
+          "char_end": 653
         }
       },
       "pdl1": {
@@ -218,8 +218,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "Ki-67: 40%",
-          "char_start": 646,
-          "char_end": 656
+          "char_start": 656,
+          "char_end": 666
         }
       }
     },
@@ -231,8 +231,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/43",
-          "char_start": 304,
-          "char_end": 308
+          "char_start": 324,
+          "char_end": 328
         }
       },
       "age": {
@@ -242,8 +242,8 @@
         "source": {
           "doc_id": "D2",
           "quote": "F/43",
-          "char_start": 304,
-          "char_end": 308
+          "char_start": 324,
+          "char_end": 328
         }
       },
       "menopausal_status": {
@@ -337,8 +337,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "ESR1   c.738C>G (p.Y246*)   VAF 20.6%",
-            "char_start": 832,
-            "char_end": 869
+            "char_start": 842,
+            "char_end": 879
           }
         },
         "PIK3CA": {
@@ -356,8 +356,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "PIK3CA   c.1624G>A (p.E542K)   VAF 37.3%",
-            "char_start": 872,
-            "char_end": 912
+            "char_start": 882,
+            "char_end": 922
           }
         },
         "AKT1": {
@@ -368,8 +368,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "AKT1, PTEN, PALB2",
-            "char_start": 1025,
-            "char_end": 1042
+            "char_start": 1035,
+            "char_end": 1052
           }
         },
         "PTEN": {
@@ -380,8 +380,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "AKT1, PTEN, PALB2",
-            "char_start": 1025,
-            "char_end": 1042
+            "char_start": 1035,
+            "char_end": 1052
           }
         },
         "BRCA1": {
@@ -399,8 +399,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "BRCA1   c.4030G>C (p.D1344H)   VAF 29.4%",
-            "char_start": 915,
-            "char_end": 955
+            "char_start": 925,
+            "char_end": 965
           }
         },
         "BRCA2": {
@@ -418,8 +418,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "BRCA2   c.9529G>C (p.E3177Q)   VAF 32.3%",
-            "char_start": 958,
-            "char_end": 998
+            "char_start": 968,
+            "char_end": 1008
           }
         },
         "PALB2": {
@@ -430,8 +430,8 @@
           "source": {
             "doc_id": "D3",
             "quote": "AKT1, PTEN, PALB2",
-            "char_start": 1025,
-            "char_end": 1042
+            "char_start": 1035,
+            "char_end": 1052
           }
         }
       }

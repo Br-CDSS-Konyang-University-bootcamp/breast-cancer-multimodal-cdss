@@ -5,7 +5,7 @@ surgery_path·ngs), field_vocab.csv의 expression, mini TCGA 차트(data/tcga_br
 """
 from __future__ import annotations
 
-from src.virtual_hospital.scripts.common import (CREATED_AT, Patient, mini_on_path, phone_no, registration_no,
+from src.virtual_hospital.scripts.common import (CREATED_AT, OPERABLE_TEXT, OTHER_SITES, Patient, mini_on_path, phone_no, registration_no,
                                                  scene_ref, virtual_name)
 from src.virtual_hospital.scripts.tcga import DAY_NGS, DAY_PATH, DAY_SURGERY, GENES
 
@@ -19,11 +19,11 @@ HISTOLOGY = {"IDC": "침윤성 유관암 (invasive ductal carcinoma, NST)",     
              "metaplastic": "Metaplastic Carcinoma", "invasive_NOS": "Infiltrating Carcinoma NOS"}
 MENO = {"postmenopausal": "폐경 후", "premenopausal": "폐경 전",                            # field_vocab chart 표기
         "perimenopausal": "Peri (6-12 months since last menstrual period)"}               # field_vocab tcga 표기
-OPERATION = "유방 절제술 + 액와 림프절 수술"
 SIDE_EN = {"좌측": "Lt.", "우측": "Rt."}
 
 
-SITE_KO = {"bone": "골", "liver": "간", "lung": "폐", "brain": "뇌", "skin": "피부", "distant_ln": "원격 림프절"}
+SITE_KO = {"bone": "골", "liver": "간", "lung": "폐", "brain": "뇌", "skin": "피부", "distant_ln": "원격 림프절",
+           **{v: v.split(": ", 1)[1] for _, v in OTHER_SITES if v.startswith("other: ")}}   # D-14
 SETTING_KO = {"neoadjuvant": "선행", "adjuvant": "보조", "palliative": "고식"}             # VC SETTING_KO
 STOP_KO = {"progression": "진행", "completed": "완료", "planned_switch": "계획된 변경"}     # field_vocab stop_reason
 
@@ -144,8 +144,9 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
     R = p.recs
     age = R["patient.age"].value
     recur = p.branch == "TCGA_recur"
+    denovo = p.branch == "TCGA_denovo"             # TCGA ③ 진단 시 IV기 (2026-12-01)
     c = new_chart(p, p.index_day)
-    ngs = min(DAY_NGS, p.index_day) if p.branch == "TCGA_postop" else DAY_NGS   # D-10: 분자병리 보고는 외래일보다 늦지 않게
+    ngs = DAY_NGS if recur else min(DAY_NGS, p.index_day)   # D-10: 분자병리 보고는 외래일보다 늦지 않게
     D = c.on
 
     # R-01 경과기록 (VC-0118 형식, 재발 갈래는 VC-0103 형식)
@@ -153,8 +154,9 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
     ident(d.t(f"<외래 경과기록>   {kdate(c.index_date)}   종양내과\n"), age)
     d.t("병원: 가상대학교병원 종양내과   담당의: 이가상\n\n")
     kind = {"endocrine": "내분비", "chemo": "항암"}.get(p.scene_kind, "")
-    if recur:                                      # R-05: 장면 = 주 차수 종류와 차수 (D-R1)
-        d.t(f"S) 고식 {p.scene_prev} 치료 후 외래.\n   폐경: " if p.scene_prev else "S) 재발 확인 후 외래.\n   폐경: ")
+    if recur or denovo:                            # R-05: 장면 = 주 차수 종류와 차수 (D-R1)
+        d.t(f"S) 고식 {p.scene_prev} 치료 후 외래.\n   폐경: " if p.scene_prev else
+            "S) 재발 확인 후 외래.\n   폐경: " if recur else "S) 수술 후 외래, 원격 전이 확인.\n   폐경: ")
     else:
         d.t("S) 수술 후 외래, 회복 양호.\n   폐경: ")
     meno = R["patient.menopausal_status"].value
@@ -176,14 +178,23 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
             t = max(ends, key=lambda t: t["end_day"])
             d.t(f"   보조 {' + '.join(t['drugs'])} ").put(f"{kdate(D(t['end_day']))} 종료", F(
                 "recurrence.adjuvant_endocrine_end_date", D(t["end_day"]), raw=kdate(D(t["end_day"])))).t("\n")
+    elif denovo:                                   # R-09: 진단 시 전이 부위 (VC-0108 형식). 재발 칸은 쓰지 않는다
+        sites = R["stage.metastatic_sites"].value
+        words = "·".join(_get(SITE_KO, s, "전이 부위") for s in sites) + " 전이"
+        d.put(f"진단 시 {words} (de novo)", F("stage.metastatic_sites", sites, within=words),
+              F("recurrence.metastasis_day", 0, within="(de novo)")).t("\n")   # mini: 'de novo' 구절 → 전이 기준일 0
     else:
         d.put("재발 소견 없음", F("recurrence.status", "none")).t("\n")
+    op = R["stage.operable"]
+    if op.status == "present":                     # D-13: 진단 시 원발 병변의 수술 가능 판단 (TNM)
+        d.t("   ").put(OPERABLE_TEXT[op.value], F("stage.operable", op.value)).t("\n")
     nd_genes = [g for g in GENES if R[f"molecular.mutations.{g}"].status == "not_done"]
     if nd_genes:                                   # N-04: 실제 미시행은 "시행하지 않음"으로 쓴다 (report_templates §1.5)
         d.t("   ").put(f"{', '.join(nd_genes)} 유전자 검사: 시행하지 않음",
                        *(F(f"molecular.mutations.{g}", status="not_done", raw="시행하지 않음") for g in nd_genes))
         d.t("\n")
-    d.t(f"\nP) 고식 {kind} {p.scene_line}차 치료 결정\n" if recur else "\nP) 보조 전신 요법 결정\n")
+    scene = " ".join(x for x in ("고식", kind, f"{p.scene_line}차 치료 결정") if x)   # 투약 기록이 없으면 종류 없이 '고식 1차'
+    d.t(f"\nP) {scene}\n" if recur or denovo else "\nP) 보조 전신 요법 결정\n")
 
     # R-02 수술 병리 (surgery_path 형식)
     obs = D(DAY_SURGERY)
@@ -191,10 +202,7 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
     ident(d.t("[병리결과보고서]\n"), age, F("patient.gender", R["patient.gender"].value), F("patient.age", age),
                               full=False)
     d.t(f"접수일: {kdate(obs)}   보고일: {kdate(D(DAY_PATH))}\n검체: ")
-    if R["stage.operable"].status == "present":
-        d.put(f"{p.side} {OPERATION}", F("stage.operable", R["stage.operable"].value))
-    else:
-        d.t(f"{p.side} 유방 수술 검체")
+    d.t(f"{p.side} 유방 수술 검체")              # 수술 가능 여부는 경과기록의 판단 구절로만 쓴다 (D-13)
     hist = R["diagnosis.histology"].value
     d.t("\n\n진단\n  조직형: ").put(_get(HISTOLOGY, hist, "조직형"), F("diagnosis.histology", hist))
     g = R["diagnosis.grade"].value
@@ -213,7 +221,7 @@ def chart(p: Patient) -> tuple[str, dict, list[str]]:
     text = f"{tnm}, stage {group}" + (f" (AJCC {t['edition']})" if t.get("edition") else "")
     fs = [F("stage.ptnm", t, observed_date=obs), F("stage.group", group, within=f"stage {group}"),
           F("stage.disease_extent", extent, within=f"stage {group}")]
-    if R["stage.metastatic_sites"].status == "present":
+    if R["stage.metastatic_sites"].status == "present" and not denovo:   # ③은 경과기록의 전이 부위 구절 (R-09)
         fs.append(F("stage.metastatic_sites", R["stage.metastatic_sites"].value, within=tnm))
     d.t("\n  pTNM: ").put(text, *fs)
     d.t("\n\n면역조직화학\n  ")

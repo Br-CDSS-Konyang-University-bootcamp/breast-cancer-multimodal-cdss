@@ -34,16 +34,16 @@
     },
     {
       "marker": "HER2",
-      "status": "negative",
-      "reason": "IHC 0, 미약한 막 염색 기록 없음 -> 음성",
-      "rule_id": "BM2-HER2-IHC0",
+      "status": "low",
+      "reason": "IHC 1+ -> 저발현 (ISH와 무관)",
+      "rule_id": "BM2-HER2-IHC1",
       "evidence": {
         "specimen": "primary",
         "test_date": "2024-07-15"
       },
       "source_span": {
         "doc_id": "D2",
-        "quote": "HER2 (4B5): 0"
+        "quote": "HER2 (4B5): 1+"
       },
       "rag_tags": []
     },
