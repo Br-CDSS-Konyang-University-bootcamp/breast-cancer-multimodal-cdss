@@ -97,7 +97,7 @@
         "conditions_inherited_from": {"type": ["string", "null"], "description": "병합 셀로 조건을 물려받은 위 연번. 예: r01"},
         "regimens": {
           "type": "array",
-          "description": "인정 요법 (B 제안 형식, 2026-11-26). 행이 인정하는 약 조합마다 하나. drugs = 같이 쓰는 약, optional = 더해도 되는 약(±, 각주 병용), steps = 순차 요법 단계(순차일 때만), copay_by_drug = drugs·optional 약마다 본인부담 ('확인 필요' = 공고 글로 정할 수 없음, 예: 40장 병용 행에서 급여 요법 칸에도 추가 약제에도 없는 약, 2026-12-01). 'LHRH agonist'는 goserelin·leuprolide 하나씩, 'AC/EC'는 둘 중 하나로 나눈다. 펼치는 규칙: src/reimbursement/schema_proposal.md",
+          "description": "인정 요법 (B 제안 형식, 2026-11-26). 행이 인정하는 약 조합마다 하나. drugs = 같이 쓰는 약, optional = 더해도 되는 약(±, 각주 병용), steps = 순차 요법 단계(순차일 때만), copay_by_drug = drugs·optional 약마다 본인부담 ('확인 필요' = 공고 글로 정할 수 없음. 2026-12-01 팀 결정으로 지금은 만드는 곳이 없음: 40장 기존 요법 밖의 약은 100/100, 9장 같은 단계의 급여 대체 요법은 급여). 'LHRH agonist'는 goserelin·leuprolide 하나씩, 'AC/EC'는 둘 중 하나로 나눈다. 펼치는 규칙: src/reimbursement/schema_proposal.md",
           "items": {
             "type": "object",
             "additionalProperties": false,
