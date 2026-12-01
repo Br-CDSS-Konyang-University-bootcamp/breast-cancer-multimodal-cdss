@@ -277,9 +277,12 @@ def _post_neo_adj_rows(rows):
 
 
 def _gate(option, records, disease):
-    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과."""
+    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과. 약 칸이 빈 계열 이름 후보는 이름에 적힌 약으로 본다 (2026-12-01
+    VC-0118 "ChT 6-8 주기 + olaparib": 약 칸만 보아 gBRCA 확인이 빠졌다). 예를 든 괄호의 약("(e.g. trastuzumab)")은 보지 않는다."""
     tests, conflicts = [], []
-    for drug in option.get("drugs") or []:
+    drugs = option.get("drugs") or [g[0] for g in _fixed_groups(EXAMPLE_PAREN_RE.sub(" ", option.get("therapy") or ""))[0]
+                                    if len(g) == 1]
+    for drug in drugs:
         row = _drug_table().get(drug.lower())
         if not row or (row["disease"] and row["disease"] != disease):
             continue

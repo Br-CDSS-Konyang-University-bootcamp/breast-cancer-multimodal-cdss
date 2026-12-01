@@ -533,6 +533,23 @@ def _tnbc(options):
     return postprocess({"options": options}, TNBC_REC, [ICI, TIMING], ICI_ROWS, TODAY, phase="neoadjuvant")
 
 
+def test_gate_checks_drugs_named_in_class_option():
+    """약 칸이 빈 계열 이름 후보도 이름에 적힌 약의 바이오마커를 본다 (2026-12-01 VC-0118 "ChT 6-8 주기 + olaparib").
+    gBRCA를 모르면 후보를 빼고 검사 권고로, 양성이면 남긴다. 예를 든 괄호의 약은 보지 않는다."""
+    ola = {**KID1, "chunk_id": "esmo-ebc-tnbc-ola", "drugs": ["olaparib"],
+           "text": "TEST: gBRCA high-risk TNBC gets 1 year of adjuvant olaparib after ChT."}
+    rec_in = {**TNBC_REC, "setting": {"disease": "early", "line": "adjuvant"}}
+    o = lambda name: opt(therapy=name, drugs=[], rationale=f"권고된다 [{ola['chunk_id']}].",   # noqa: E731
+                         citations=[ola["chunk_id"]])
+    rec, log = postprocess({"options": [o("adjuvant ChT + olaparib")]}, rec_in, [ola], [], TODAY, phase="adjuvant")
+    assert rec["options"] == [] and {t["test"] for t in rec["tests_needed"]} >= {"gBRCA1 검사 결과 확인"}
+    positive = {**rec_in, "records": [{"marker": "gBRCA1", "status": "positive", "reason": "t"}]}
+    rec, _ = postprocess({"options": [o("adjuvant ChT + olaparib")]}, positive, [ola], [], TODAY, phase="adjuvant")
+    assert [x["therapy"] for x in rec["options"]] == ["adjuvant ChT + olaparib"]
+    rec, _ = postprocess({"options": [o("adjuvant ChT (e.g. olaparib)")]}, rec_in, [ola], [], TODAY, phase="adjuvant")
+    assert rec["tests_needed"] == []
+
+
 def test_class_option_citing_no_class_or_drug_becomes_note():
     """인용 청크에 계열 이름도 약도 없으면 (치료 순서 권고) 처방 후보가 아니라 참고로 옮긴다. 지어 붙인 약도 같이 빠진다."""
     o = opt(therapy="Neoadjuvant ChT with pembrolizumab", drugs=[], rationale=f"권고된다 [{TIMING['chunk_id']}].",
