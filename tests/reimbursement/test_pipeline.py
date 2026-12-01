@@ -93,10 +93,12 @@ def test_contexts_include_main_section_notes(dirs):
     assert "3. 고식적 내분비요법" in c and "호르몬 수용체 양성인 유방암을 대상으로" in c
     assert "fulvestrant" not in c                               # 다른 행의 글은 넣지 않는다
     assert "CDK4/6 inhibitor" in bc.contexts["hira-booklet-20261001-bc-pal-endo-1l-r01"]   # 대단원 머리 규칙
-    # 급여기준 칸이 위 행과 병합된 병용요법 행은 위 행 글을 맥락으로 받는다
-    assert "① 40세 미만" in bc.contexts["hira-booklet-20261001-combo-r28"]
-    assert "연번 27" in bc.contexts["hira-booklet-20261001-combo-r28"]
-    assert "연번" not in bc.contexts["hira-booklet-20261001-combo-r27"]
+    # 급여기준 칸이 위 행과 병합된 병용요법 행: 위 행 글을 맥락이 아니라 청크 글에 옮겨 적는다 (2026-12-01,
+    # 맥락에만 두면 B·C가 보는 청크에서 원문이 빠짐)
+    text = {c["chunk_id"]: c["text"] for c in bc.chunks}
+    assert "① 40세 미만" in text["hira-booklet-20261001-combo-r28"]
+    assert "(급여기준 칸 병합, 연번 27 글)" in text["hira-booklet-20261001-combo-r28"]
+    assert "연번" not in bc.contexts["hira-booklet-20261001-combo-r28"]
 
 
 def test_every_chunk_has_printed_page(dirs):

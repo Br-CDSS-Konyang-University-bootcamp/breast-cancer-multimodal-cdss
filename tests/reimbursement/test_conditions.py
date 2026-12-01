@@ -604,8 +604,9 @@ def test_fields_follow_input_paths():
     assert "best_response = PD" in cm.FIELDS["prior_failed"][0]
     # A 답변 2026-10-21: 재발 병소 절제 가능 여부는 재발 후 수술 여부로 대신
     assert "recurrence.surgery" in cm.FIELDS["recurrence_operable"][0] and "curative" in cm.FIELDS["recurrence_operable"][0]
-    # 수술 예정(planned, A 스키마 2026-11-12)은 절제 가능 (B conditions_eval과 같음)
-    assert "planned -> yes" in cm.FIELDS["recurrence_operable"][0]
+    # 수술 예정(planned, A 스키마 2026-11-12)도 의도가 curative일 때만 절제 가능 (D 결정 2026-12-01)
+    assert "planned 이고 surgery_intent.value = curative -> yes" in cm.FIELDS["recurrence_operable"][0]
+    assert "planned -> yes" not in cm.FIELDS["recurrence_operable"][0]
     # 설명의 값이 patient_state 스키마 enum에 있는지
     schema = Path(__file__).resolve().parents[2] / "schemas" / "patient_state.json"
     assert '"planned"' in schema.read_text(encoding="utf-8")
@@ -644,3 +645,19 @@ def test_stage_fields_by_treatment_timing():
 def test_prompt_lists_every_field():
     for k in cm.FIELDS:
         assert f"- {k}:" in cm.SYSTEM
+
+
+def test_cache_reads_old_metastatic_setting_as_palliative(tmp_path):
+    """옛 저장본의 투약 시기 'metastatic'은 'palliative'로 읽는다 (B 검토 2026-12-01: 옛 캐시 PC에서 9행 조건이 빠짐).
+    병기 범주(disease 칸)의 metastatic은 그대로."""
+    cond = _empty(all_of=[
+        {"id": "c1", "field": "disease", "op": "eq", "value": "metastatic", "text": "전이성"},
+        {"id": "c2", "field": "prior_drugs", "op": "not_contains", "value": ["fulvestrant"], "text": "fulvestrant",
+         "of": {"setting": ["metastatic", "adjuvant"]}}])
+    path = tmp_path / "cache.jsonl"
+    path.write_text(json.dumps({"key": "k", "chunk_id": "x", "conditions": cond}, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+    got = Cache(path).get("k")
+    assert got["all_of"][0]["value"] == "metastatic"
+    assert got["all_of"][1]["of"]["setting"] == ["palliative", "adjuvant"]
+    assert check_schema(got) == []

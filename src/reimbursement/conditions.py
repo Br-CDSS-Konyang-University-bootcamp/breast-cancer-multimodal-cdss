@@ -102,9 +102,10 @@ FIELDS: dict[str, tuple[str, list[str], object, str]] = {
                  "'절제 불가능한'·'수술이 불가능한' -> eq no (진단 시 기준)"),
     # 재발 병소를 절제할 수 있는지는 데이터에 없어 칸을 두지 않고, 재발 후 실제 수술 여부로 대신한다 (A 답변 2026-10-21).
     # 수술하지 않은 것(surgery = no)은 절제할 수 없는 것과 같지 않으므로 no로 읽지 않는다
-    # 수술 예정(planned, A 스키마 2026-11-12)은 절제할 수 있다고 본 것이라 yes (B conditions_eval과 같음)
+    # 수술 예정(planned, A 스키마 2026-11-12)도 yes와 같은 기준: 의도가 curative일 때만 yes (D 결정 2026-12-01).
+    # 고식 목적 부분 절제 예정을 '절제 가능'으로 보지 않으려는 것이다
     "recurrence_operable": ("patient_state.fields.recurrence.surgery.value = yes 이고 surgery_intent.value = curative -> yes "
-                            "(절제함). surgery.value = planned -> yes (수술 예정). "
+                            "(절제함). surgery.value = planned 이고 surgery_intent.value = curative -> yes (수술 예정). "
                             "그 밖(no, unknown, palliative)은 알 수 없음 (사유: 재발 병소 절제 가능 여부 확인 필요)",
                             ["eq"], ["yes", "no"], "'절제 불가능한 국소 재발성' -> eq no"),
     # 병기·크기는 치료 시기에 맞는 칸을 고른다 (A draft7 체크리스트 §4, 2026-10-28): 선행요법 행은 임상(c),
@@ -412,6 +413,21 @@ def cache_key(text: str, context: str) -> str:
     return hashlib.sha256(f"{PROMPT_VERSION}\n{MODEL}\n{context}\n---\n{text}".encode()).hexdigest()
 
 
+def _migrate_settings(x):
+    """옛 저장본의 투약 시기 'metastatic'을 'palliative'로 읽는다 (A 스키마 2026-11-09 이름 변경, B 검토 2026-12-01).
+    of.setting(투약 시기)만 바꾼다. 병기 범주(disease 칸의 metastatic)는 그대로다."""
+    if isinstance(x, dict):
+        of = x.get("of")
+        if isinstance(of, dict) and isinstance(of.get("setting"), list):
+            of["setting"] = list(dict.fromkeys("palliative" if s == "metastatic" else s for s in of["setting"]))
+        for v in x.values():
+            _migrate_settings(v)
+    elif isinstance(x, list):
+        for v in x:
+            _migrate_settings(v)
+    return x
+
+
 class Cache:
     def __init__(self, path: Path = CACHE_PATH):
         self.path = path
@@ -420,6 +436,7 @@ class Cache:
             for line in path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     r = json.loads(line)
+                    _migrate_settings(r.get("conditions"))   # 옛 캐시 PC에서 9행 조건이 통째로 빠지던 것
                     self.rows[r["key"]] = r
 
     def get(self, key: str) -> dict | None:
