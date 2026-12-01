@@ -764,8 +764,8 @@ def copay_text(parsed: dict, drugs: list[str]) -> str | None:
 # 'LHRH agonist'는 goserelin, leuprolide 중 하나 (공고: '4주 간격의 goserelin과 leuprolide만 인정'),
 # 'AC/EC'는 둘 중 하나, '내분비요법'은 그 행 급여 요법 칸에 적힌 요법 하나.
 
-# '확인 필요' = 공고 글로 본인부담을 정할 수 없는 약 (2026-12-01). 40장 병용 행에서 급여 요법 칸에도
-# 추가 약제에도 없는 약(combo-r21 carboplatin·epirubicin)을 급여로 채우지 않으려는 것
+# '확인 필요' = 공고 글로 본인부담을 정할 수 없는 약. schemas/chunk.json enum에 있지만 2026-12-01 팀 결정(40장 기존 요법 밖
+# 약은 100/100, 9장 같은 단계 급여 대체 요법은 급여)으로 지금 만드는 곳은 없다
 COPAY_UNKNOWN = "확인 필요"
 COPAY_VALUES = ["급여", "30/100", "50/100", "100/100", "비급여", COPAY_UNKNOWN]
 _LHRH_AGONIST = re.compile(r"LHRH\s*agonist", re.I)
@@ -865,12 +865,13 @@ def _adjuvant_after_neo(row_text: str) -> list[dict]:
 
 
 def build_regimens(regimen: str, parsed: dict, combination: dict | None = None, row_text: str = "",
-                   stage: str | None = None) -> list[dict]:
+                   stage: str | None = None, same_stage: list[set[str]] | None = None) -> list[dict]:
     """reimbursement.regimens: 행이 인정하는 약 조합 목록.
 
     regimen: 요법 칸 글 (40장 병용 행은 '항암제 병용요법' 칸). combination: 그 행의 combination 칸.
     40장 '…+ 내분비요법'처럼 계열 이름이면 급여 요법 칸(base_regimen)의 요법마다 추가 약제를 더해 펼친다.
-    보조요법 각주 병용(abemaciclib)은 optional로 넣는다. 약을 하나도 못 찾으면 [] (사람이 확인)."""
+    보조요법 각주 병용(abemaciclib)은 optional로 넣는다. 약을 하나도 못 찾으면 [] (사람이 확인).
+    same_stage: 40장 행이면 9장에서 같은 치료 단계 급여 행들의 요법 약 묶음 (대체 요법 본인부담 판단용)."""
     combination = combination or {}
     added = list(combination.get("added_drug") or [])
     footnote = bool(combination) and stage != "combination"      # 보조요법 주2: 단독 요법 + 각주 병용
@@ -900,18 +901,25 @@ def build_regimens(regimen: str, parsed: dict, combination: dict | None = None, 
         # 40장 머리말: 기존 항암요법(급여 요법 칸)만 기존 본인부담률을 따르고, 더한 약은 약값 전액본인부담(U항,
         # 100/100) 또는 비급여다. 비급여는 '(비급여)'로 적혀 있으므로 표시 없는 추가 약제는 100/100
         # (총칙 '허가 범위이지만 급여 범위 밖이면 약값 전액 환자 부담'과 같음. B #175 후속과 같은 해석, 2026-12-01).
-        # 급여 요법 칸에도 추가 약제에도 없는 약(combo-r21의 carboplatin·epirubicin)은 근거가 없어 '확인 필요'.
+        # 급여 요법 칸에도 추가 약제에도 없는 약(기존 요법 밖의 타 항암제)은 100/100. 다만 'AC/EC'처럼 공고가 대체 요법을
+        # 직접 적었고 9장 같은 치료 단계에 그 요법의 급여 행이 있으면 급여 (A·B·D 결정 2026-12-01, #184 뒤 검토 1번:
+        # combo-r21 EC는 9장 선행 HER2 음성 r05의 급여 요법이라 급여, carboplatin은 9장 선행 행에 요법이 없어 100/100).
+        # 그 9장 행의 조건이 40장 행의 조건을 모두 포함하는지는 시험(test_chunks)으로 본다 (팀 해석, 심평원 확인 전).
         # 폐경 전 LHRH 함께 투여 문구로 더한 goserelin·leuprolide는 급여 요법 쪽이라 그대로 둔다
         copay.update({d: "100/100" for d in added if d not in copay})
         base = {d for b in combination.get("base_regimen") or [] for x in _expand(b) for d in x["drugs"] + x["optional"]}
         known = base | {"goserelin", "leuprolide"} | set(added)
-        for r in regs:
-            for d in r["drugs"] + r["optional"]:
-                if d not in known and d not in copay:
-                    copay[d] = COPAY_UNKNOWN
+        alternatives = [s for s in (same_stage or []) if s]
     out = []
     for r in regs:
         cbd = {d: copay.get(d, "급여") for d in r["drugs"] + r["optional"]}
+        if stage == "combination":
+            for step in r.get("steps") or [r["drugs"]]:
+                own = set(step) - set(added)          # 그 단계에서 추가 약제를 뺀 묶음 (예: EC 단계의 epirubicin·cyclophosphamide)
+                for d in step:
+                    if d not in known and d not in copay:
+                        paid = any(d in s and s <= own for s in alternatives)
+                        cbd[d] = "급여" if paid and cbd.get(d) != "100/100" else "100/100"
         out.append({**r, "copay_by_drug": cbd})
     # 선행요법 행에 수술 후 단계가 있으면 항목마다 단계(phase)를 붙인다. 같은 약도 단계마다 본인부담이 다르다
     # (pertuzumab 수술 전 30/100, 수술 후 100/100). 단계가 없는 행은 phase를 두지 않는다 (= 행의 단계)
@@ -1335,7 +1343,13 @@ def booklet_chunks(b: Booklet) -> BookletChunks:
                      "history": history_of(r.text), "regimen_parsed": parsed,
                      "combination": {k: cols[k] for k in ("added_drug", "added_drug_coverage", "base_regimen")},
                      "conditions": _line_rule(stage, line_rule), "text_normalized": _normalized(text)}
-            reimb["regimens"] = build_regimens(cols["combined"], parsed, reimb["combination"], text, "combination")
+            # 9장에서 이 행과 같은 치료 단계의 급여 요법 (수술 후 phase 항목은 빼고): 대체 요법(AC/EC) 본인부담 판단
+            same_stage = [set(g["drugs"]) for c in chunks
+                          if c["chunk_kind"] == "reimbursement_condition" and "-combo-" not in c["chunk_id"]
+                          and c["reimbursement"].get("stage") == stage
+                          for g in c["reimbursement"].get("regimens") or [] if g.get("phase") != "adjuvant"]
+            reimb["regimens"] = build_regimens(cols["combined"], parsed, reimb["combination"], text, "combination",
+                                               same_stage=same_stage)
             chunks.append(_base(chunk_id, "HIRA-booklet", ver, heading, text, "reimbursement_condition",
                                 setting, subtypes_from(body), line, scan.drugs, reimb,
                                 parent_id=combo_id, page_start=ps, page_end=pe))

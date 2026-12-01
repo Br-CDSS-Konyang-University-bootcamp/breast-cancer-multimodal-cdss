@@ -403,13 +403,20 @@ def test_build_regimens_footnote_and_combination():
     # 40장 머리말: 추가 약제는 100/100 또는 비급여. '(비급여)' 표시가 없으면 100/100 (2026-12-01, B와 같은 해석)
     assert {x["copay_by_drug"]["olaparib"] for x in r} == {"100/100"}
     assert r[0]["copay_by_drug"]["anastrozole"] == "급여" and r[3]["copay_by_drug"]["tamoxifen"] == "급여"
-    # 급여 요법 칸에도 추가 약제에도 없는 약(combo-r21 carboplatin, EC의 epirubicin)은 근거가 없어 확인 필요
+    # 급여 요법 칸에도 추가 약제에도 없는 약: 9장 같은 단계에 그 요법의 급여 행이 있으면 급여, 없으면 100/100
+    # (팀 결정 2026-12-01: combo-r21 EC는 9장 선행 r05 급여 요법, carboplatin은 9장 선행 요법 없음)
     comb = {"added_drug": ["pembrolizumab"], "added_drug_coverage": None, "base_regimen": ["AC → paclitaxel"]}
-    r = _regs("[선행화학요법] paclitaxel + carboplatin + pembrolizumab → AC/EC + pembrolizumab → "
-              "[수술후보조요법] pembrolizumab", comb, stage="combination")
-    cbd = r[1]["copay_by_drug"]
-    assert cbd["pembrolizumab"] == "100/100" and cbd["carboplatin"] == cbd["epirubicin"] == "확인 필요"
-    assert cbd["paclitaxel"] == cbd["cyclophosphamide"] == "급여"
+    text = "[선행화학요법] paclitaxel + carboplatin + pembrolizumab → AC/EC + pembrolizumab → [수술후보조요법] pembrolizumab"
+    neo_her2neg = [{"doxorubicin", "cyclophosphamide"}, {"epirubicin", "cyclophosphamide"},
+                   {"doxorubicin", "cyclophosphamide", "paclitaxel"}]
+    r = build_regimens(text, parse_regimen(text), comb, "", "combination", same_stage=neo_her2neg)
+    ac, ec = r[0]["copay_by_drug"], r[1]["copay_by_drug"]
+    assert ac == {"paclitaxel": "급여", "carboplatin": "100/100", "pembrolizumab": "100/100",
+                  "doxorubicin": "급여", "cyclophosphamide": "급여"}
+    assert ec["epirubicin"] == "급여" and ec["carboplatin"] == "100/100"
+    # 9장 같은 단계에 EC 요법이 없으면 epirubicin도 기존 요법 밖이라 100/100. '확인 필요'는 만들지 않는다
+    ec = build_regimens(text, parse_regimen(text), comb, "", "combination", same_stage=[])[1]["copay_by_drug"]
+    assert ec["epirubicin"] == "100/100" and "확인 필요" not in ec.values()
 
 
 def test_build_regimens_adjuvant_after_neoadjuvant():
