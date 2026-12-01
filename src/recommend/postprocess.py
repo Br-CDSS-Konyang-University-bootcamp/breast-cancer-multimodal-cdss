@@ -29,11 +29,10 @@ import csv
 import itertools
 import re
 from datetime import date
-from pathlib import Path
 
 from src.recommend.conditions_eval import DRUG_CLASSES_CSV, _drug_classes
 
-DRUG_BIOMARKER_CSV = Path(__file__).resolve().parent / "drug_biomarker.csv"
+DRUG_BIOMARKER_CSV = DRUG_CLASSES_CSV.parent / "drug_biomarker.csv"   # data/dictionaries (2026-12-01 옮김)
 # 4번: 이 상태면 치료 대신 검사 권고 (PROJECT.md §7 "불확정·미시행이면 검사 권고")
 GATE_STATUSES = {"not_done", "not_recorded", "unknown", "retest_needed"}
 VALID_REIMB_SOURCE_TYPES = {"baseline", "overlay"}   # preview(예고)는 아직 시행 전이라 판정에 쓰지 않는다
@@ -600,11 +599,11 @@ def _apply_candidates(option, candidates):
     option.pop("copay_by_drug", None)   # 약별 본인부담은 조합(candidates)마다 단다
 
 
-# 넓은 계열 펼치기 (2026-11-18): 조기 유방암의 ET·ChT 계열 이름 후보를 B 사전 dictionaries/class_candidates.csv로
+# 넓은 계열 펼치기 (2026-11-18): 조기 유방암의 ET·ChT 계열 이름 후보를 B 사전 data/dictionaries/class_candidates.csv로
 # 펼친다. ET는 폐경 상태·고위험으로 고른 요법(ESMO EBC 폐경별 권고 청크), ChT는 이번 결정 단계의 급여 행 중 약이 모두
 # 허용 범주(ESMO EBC 본문)인 요법. "ChT followed by ET"는 선행 항암을 이미 받은 보조 결정이면 ET, 그 밖은 ChT를 펼친다.
 # 전이성도 같은 방법으로 펼친다 (2026-11-26, 사전의 disease=metastatic 행, ESMO MBC 2026 청크)
-CLASS_CANDIDATES_CSV = Path(__file__).resolve().parent / "dictionaries" / "class_candidates.csv"
+CLASS_CANDIDATES_CSV = DRUG_CLASSES_CSV.parent / "class_candidates.csv"   # data/dictionaries (2026-12-01 옮김)
 ET_RE = re.compile(r"\bET\b|[Ee]ndocrine|내분비|호르몬")
 CHT_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|항암|화학요법")
 OTHER_CLASS_RE = re.compile(r"\bICI\b|PARP")
