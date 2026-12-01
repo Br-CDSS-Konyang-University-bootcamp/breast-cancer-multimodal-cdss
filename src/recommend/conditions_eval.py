@@ -277,9 +277,10 @@ def _value(field, it, patient_state, record):
         return None if v == "indeterminate" else v
     if field == "recurrence_operable":   # D FIELDS: 재발 후 수술 yes + 의도 curative면 yes, 그 밖은 알 수 없음
         surgery = _present(recurrence.get("surgery"))
-        done = surgery == "yes" and _present(recurrence.get("surgery_intent")) == "curative"
-        # 수술 예정(planned)은 절제할 수 있다고 본 것이다 → '절제 불가능한 국소재발성' 행은 충족 안 됨 (2026-11-12)
-        return "yes" if done or surgery == "planned" else None
+        # 수술함(yes)·수술 예정(planned) 모두 의도가 curative일 때만 절제 가능 (D #184, 2026-12-01).
+        # 고식 목적 부분 절제 예정은 '절제 불가능한 국소재발성' 행에서 불충족으로 판정하지 않는다
+        curative = surgery in ("yes", "planned") and _present(recurrence.get("surgery_intent")) == "curative"
+        return "yes" if curative else None
     if field == "sex":
         return _present(patient.get("gender"))
     if field == "age":
