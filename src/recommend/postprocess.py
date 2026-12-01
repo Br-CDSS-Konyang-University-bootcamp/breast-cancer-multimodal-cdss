@@ -661,6 +661,14 @@ def _allowed_drugs(tokens):
     return out
 
 
+def _fills_slots(drugs, slots):
+    """약 집합이 사전 요법의 자리(세부 계열 이름 또는 약 이름)를 하나씩 정확히 채우는지. 남는 약도 빈 자리도 없어야 한다."""
+    if len(drugs) != len(slots):
+        return False
+    choices = [{g[0] for g in _member_choices(t)} for t in slots]
+    return any(all(d in ch for d, ch in zip(order, choices)) for order in itertools.permutations(drugs))
+
+
 def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     """ET·ChT·항HER2 계열 이름 후보를 펼쳐 조합마다 급여를 판정한다. 펼칠 수 없으면 (None, 메모). ctx: disease, subtype,
     menopausal, high_risk(ESMO yes/no/None), phase, prior_chemo(bool), pcr(yes/no/None)."""
@@ -707,13 +715,11 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
     combos = []
     if cht_her2:
         # 항암 + 항HER2 함께 시작 (ESMO EBC her2pos 16dd9e·c8f4e5, MBC her2-1l 8cddda): 이번 결정 단계 급여 행의 인정 요법
-        # (regimens) 중 약이 모두 사전 범위이고 항암과 항HER2가 함께 든 것. ± 약(optional)은 뺀 조합과 넣은 조합 둘.
-        # 이름에 적힌 항HER2 약(예: "with pertuzumab", "comprising HP")은 들어야 한다. 항암 약 이름은 좁히지 않는다
-        # ("anthracycline–taxane or taxane-carboplatin"에서 cyclophosphamide가 빠지지 않게)
-        allowed = _allowed_drugs([t for r in rows for t in r["members"].split(";")])
-        her2_ok = {d for d in allowed if "her2-targeted therapy" in _drug_classes().get(d, set())}
-        need = {d for g in extra if len(g) == 1 and g[0] in her2_ok for d in g} | (HP_DRUGS if HP_RE.search(therapy) else set())
-        source = "; ".join(dict.fromkeys(r["source"] for r in rows))
+        # (regimens) 중 사전의 ESMO 요법 하나와 약이 정확히 맞는 것 (자리마다 약 하나, 남는 약 없음). ± 약(optional)은 뺀
+        # 조합과 넣은 조합을 따로 맞춘다. 약 범위로 고르면 ESMO가 적지 않은 요법(수술 후 TC + H, 선행 PTD, 전이성 1차 TH)이
+        # 섞여서 요법 모양으로 맞춘다 (2026-12-01). 이름에 적힌 항HER2 약("with pertuzumab", "comprising HP")은 들어야 한다.
+        # 항암 약 이름으로는 좁히지 않는다 ("anthracycline–taxane or taxane-carboplatin"에서 cyclophosphamide가 빠지지 않게)
+        need = {d for g in extra if len(g) == 1 and g[0] in HP_DRUGS for d in g} | (HP_DRUGS if HP_RE.search(therapy) else set())
         for c in reimb_by_id.values():
             if not (_valid_reimb(c, today) and c.get("source") != "HIRA-offlabel"
                     and (c.get("subtype") in (None, []) or "any" in c["subtype"] or ctx["subtype"] in c["subtype"])):
@@ -721,8 +727,9 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
             for r in _regimens(c) or [{"drugs": c.get("drugs") or []}]:
                 must = [d.lower() for d in r["drugs"]]
                 for drugs in [must] + ([must + [d.lower() for d in r["optional"]]] if r.get("optional") else []):
-                    if (set(drugs) <= allowed and set(drugs) & her2_ok and set(drugs) - her2_ok and need <= set(drugs)):
-                        combos.append(([[d] for d in dict.fromkeys(drugs)], source))
+                    fit = next((r for r in rows if _fills_slots(set(drugs), r["members"].split("+"))), None)
+                    if fit and need <= set(drugs):
+                        combos.append(([[d] for d in dict.fromkeys(drugs)], fit["source"]))
     elif has_her2 and not has_et:
         combos = [(groups + extra, source) for groups, source in her2]
     elif has_et:
