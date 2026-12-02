@@ -165,6 +165,11 @@ def search_args(record: dict, query_style: str = "adaptive", **kwargs) -> dict:
     }
     if profile.get("endocrine_relapse_12m") in ("yes", "no"):  # confirmed_state일 때만 (검색 감점, searcher._relapse_adjust)
         args["endocrine_relapse_12m"] = profile["endocrine_relapse_12m"]
+    elif profile.get("stage_at_diagnosis") == "metastatic":
+        # 진단 시 IV기(de novo)는 보조 내분비요법이 없었으므로 ESMO 1차 갈림길에서 내분비 감수성 쪽('de novo or recurring
+        # >12 months', AI—CDK4/6)이다. 확정값은 not_applicable·빈 값이라 감점에 쓰이지 않아, 저항성 쪽 권고(fulvestrant—CDK4/6
+        # '≤12 months')가 올라왔다 (B #191: VH-T0710·T0726). 감점에만 no로 넘기고 질의 문구는 바꾸지 않는다 (질의에는 이미 'de novo')
+        args["endocrine_relapse_12m"] = "no"
     if profile.get("menopausal_status") in ("premenopausal", "perimenopausal", "postmenopausal"):
         args["menopausal_status"] = profile["menopausal_status"]  # 반대쪽 폐경 상태 권고 감점 (searcher._menopause_adjust)
     if profile.get("visceral_crisis") == "yes":
