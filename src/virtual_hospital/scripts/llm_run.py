@@ -5,7 +5,7 @@ mini 입력 모듈(pipeline.run, make_extract)과 채점기(evaluation.compare·
 
 실행 (virtual_hospital 폴더, team_project 환경, GPU 터널을 연 뒤):
     python -m src.virtual_hospital.scripts.llm_run --name t1 --tcga 50 --recur          # TCGA ① 50명(고르게 뽑음) + ② 전체
-    python -m src.virtual_hospital.scripts.llm_run --name all --tcga 671 --recur --bcnb  # 전체 1,651명
+    python -m src.virtual_hospital.scripts.llm_run --name all --tcga 692 --recur --denovo --bcnb  # 전체 1,692명
     python -m src.virtual_hospital.scripts.llm_run --name t1 --score                    # 저장한 결과만 다시 채점
 서버 주소는 코드에 쓰지 않는다. --host 기본값은 이 PC의 SSH 터널 (http://127.0.0.1:11435).
 """
@@ -24,12 +24,14 @@ def branch_dir(branch: str):
     return LOCAL / "bcnb" if branch == "bcnb" else OUT / branch     # BCNB는 git 제외 폴더에만 있다
 
 
-def charts(n_tcga: int, recur: bool, bcnb: bool = False) -> list:
+def charts(n_tcga: int, recur: bool, bcnb: bool = False, denovo: bool = False) -> list:
     tcga = sorted(p for p in (OUT / "tcga" / "charts").iterdir() if p.is_dir())
     step = max(1, len(tcga) // n_tcga) if n_tcga else 0
     pick = tcga[::step][:n_tcga] if n_tcga else []                 # 번호 순으로 고르게 (재현 가능)
     if recur:
         pick += sorted(p for p in (OUT / "tcga_recur" / "charts").iterdir() if p.is_dir())
+    if denovo:
+        pick += sorted(p for p in (OUT / "tcga_denovo" / "charts").iterdir() if p.is_dir())
     if bcnb:
         pick += sorted(p for p in (branch_dir("bcnb") / "charts").iterdir() if p.is_dir())
     return pick
@@ -102,6 +104,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tcga", type=int, default=0, help="TCGA ① 몇 명 (고르게)")
     ap.add_argument("--recur", action="store_true", help="TCGA ② 전체")
     ap.add_argument("--bcnb", action="store_true", help="BCNB 전체 (local/bcnb/)")
+    ap.add_argument("--denovo", action="store_true", help="TCGA ③ 진단 시 IV기 전체")
     ap.add_argument("--host", default="http://127.0.0.1:11435")
     ap.add_argument("--score", action="store_true", help="돌리지 않고 채점만")
     args = ap.parse_args(argv)
@@ -109,7 +112,7 @@ def main(argv=None) -> int:
     out = RUNS / args.name
     out.mkdir(parents=True, exist_ok=True)
     if not args.score:
-        run_all(out, charts(args.tcga, args.recur, args.bcnb), args.host)
+        run_all(out, charts(args.tcga, args.recur, args.bcnb, args.denovo), args.host)
     print(score(out))
     return 0
 
