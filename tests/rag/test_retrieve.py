@@ -439,3 +439,27 @@ def test_locoregional_palliative_without_metastasis_is_out_of_scope(monkeypatch)
     phase_only = copy.deepcopy(curative)
     phase_only["items"]["setting.phase"] = {**item, "system": "palliative", "confirmed": "palliative"}
     assert r.out_of_scope_reason(phase_only) == r.OUT_OF_SCOPE_LOCOREGIONAL
+
+
+def test_post_neoadjuvant_her2_decision_also_searches_neoadjuvant_rows():
+    # HER2 양성이 선행 trastuzumab 뒤 수술 후 결정이면 급여는 선행 행도 찾는다 (D #184, 공고 9장 1. 가.: 수술 후 trastuzumab
+    # ± pertuzumab은 받은 선행 요법 행으로 인정). 개발 사례로는 VC-0105·0120만 해당한다
+    import json
+    from pathlib import Path
+    from src.rag.retrieve import decision_lines
+
+    def item(value):
+        return {"confirmed": value}
+    neo_tchp = {"setting": "neoadjuvant", "drugs": ["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"]}
+    her2 = {"setting.disease": item("early"), "subtype": item("HR-/HER2+"), "setting.phase": item("adjuvant"),
+            "prior_regimens": item([neo_tchp])}
+    assert decision_lines(her2) == {"guideline": ["adjuvant"], "reimbursement": ["adjuvant", "neoadjuvant"]}
+    assert decision_lines({**her2, "setting.phase": item("neoadjuvant")})["reimbursement"] == ["neoadjuvant"]
+    assert decision_lines({**her2, "subtype": item("TNBC")})["reimbursement"] == ["adjuvant"]       # HER2 음성
+    no_trastuzumab = {**her2, "prior_regimens": item([{"setting": "neoadjuvant", "drugs": ["paclitaxel"]}])}
+    assert decision_lines(no_trastuzumab)["reimbursement"] == ["adjuvant"]
+    base = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "virtual_charts"
+    hit = sorted(p.parts[-3] for p in base.glob("*/expected/confirmed_state.json")
+                 if "neoadjuvant" in decision_lines(json.loads(p.read_text(encoding="utf-8"))["items"])["reimbursement"]
+                 and json.loads(p.read_text(encoding="utf-8"))["items"]["setting.phase"].get("confirmed") == "adjuvant")
+    assert hit == ["VC-0105", "VC-0120"]
