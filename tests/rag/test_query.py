@@ -145,3 +145,14 @@ def test_luminal_goes_from_confirmed_state_to_search_args():
         s["items"]["molecular_subtype"] = {"scope": "current", "system": value, "confirmed": value, "status": "confirmed"}
         record, patient, _ = from_confirmed_state(s)
         assert search_args(record, **patient)["luminal"] == want
+
+
+def test_de_novo_counts_as_endocrine_sensitive_for_the_relapse_penalty():
+    # 진단 시 IV기는 확정값 endocrine_relapse_12m이 not_applicable이어도 감점에는 no(내분비 감수성)로 넘긴다 (B #191).
+    # 질의 문구는 바꾸지 않는다. 재발 전이(stage_at_diagnosis early)의 not_applicable은 그대로 넘기지 않는다
+    mbc = {"subtype": "HR+/HER2-", "setting": {"disease": "metastatic", "line": "1L"}, "records": []}
+    de_novo = search_args(mbc, stage_at_diagnosis="metastatic", endocrine_relapse_12m="not_applicable")
+    assert de_novo["endocrine_relapse_12m"] == "no"
+    assert de_novo["query_text"] == search_args(mbc, stage_at_diagnosis="metastatic")["query_text"]
+    assert "endocrine_relapse_12m" not in search_args(mbc, stage_at_diagnosis="early", endocrine_relapse_12m="not_applicable")
+    assert search_args(mbc, stage_at_diagnosis="metastatic", endocrine_relapse_12m="yes")["endocrine_relapse_12m"] == "yes"
