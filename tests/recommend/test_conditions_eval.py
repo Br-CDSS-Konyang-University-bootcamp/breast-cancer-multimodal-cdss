@@ -344,3 +344,22 @@ def test_cycles_total_zero_when_drug_never_given():
     no_history = patient()
     del no_history["fields"]["treatment_history"]
     assert evaluate_item(it, no_history, record()) is None
+
+
+def test_r25_second_line_only_after_team_decision():
+    """40장 combo-r25(pembrolizumab + gemcitabine + carboplatin, 기존 요법 2차 이상): #188(D)이 (※) 간주 갈래
+    (anthracycline·taxane 선행·보조 → 1차로 간주)를 counts_as_prior_line에서 뺐다. 그래서 선행·보조 A+T 뒤 첫 고식 항암
+    환자는 r25가 아니고(9장 고식 1차 r07로 판정), 고식 항암 뒤 실제 2차 이상 환자에게만 r25가 맞는다 (#184 팀 결정 2번)."""
+    from src.recommend.conditions_eval import _line_rule
+    deem = [{"text": "※ Anthracycline계 및 Taxane을 포함한 선행화학요법 또는 수술후보조요법이 사용된 경우에는 "
+                     "1차 투여가 실시된 것으로 간주", "setting": ["neoadjuvant", "adjuvant"], "drugs": ["anthracycline", "taxane"]}]
+    rule = {"stage": "palliative_chemo", "line": "2차 이상"}
+    adjuvant_at = {"drugs": ["doxorubicin", "cyclophosphamide", "paclitaxel"], "setting": "adjuvant", "start_day": 30,
+                   "end_day": 200, "chemo_line": None, "endocrine_line": None}
+    first = patient(treatment_history=[adjuvant_at])
+    first["fields"]["deemed_lines"] = [{"rule_id": "DEEM-ANTHRA-TAXANE", "status": "met"}]
+    second = patient(treatment_history=[adjuvant_at, {"drugs": ["paclitaxel"], "setting": "palliative", "start_day": 900,
+                                                      "end_day": 1100, "chemo_line": 1, "endocrine_line": None}])
+    assert _line_rule({"line_rule": rule, "counts_as_prior_line": deem}, first) is True    # #188 전: (※)로 2차 간주
+    assert _line_rule({"line_rule": rule, "counts_as_prior_line": []}, first) is False     # #188 뒤: 첫 고식 항암은 아님
+    assert _line_rule({"line_rule": rule, "counts_as_prior_line": []}, second) is True     # 실제 2차 이상은 그대로

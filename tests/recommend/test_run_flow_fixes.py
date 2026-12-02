@@ -814,6 +814,18 @@ def _neo_rows():
     return [neo, other, adj, adj_tchp]
 
 
+def test_out_of_notice_only_from_human_review():
+    """#188(D): combo-r24는 human_review에 '공고 범위 제외'(행 전체 제외), combo-r25는 같은 원문을 notes에 옮겼다
+    ('(※)에 의해 투여한 환자에 한하여' 제외라 실제 2차 이상에는 남음). B는 human_review만 보고 행을 뺀다."""
+    from src.recommend.postprocess import _valid_reimb
+    r24 = _row("combo-r24", ["pembrolizumab", "paclitaxel"])
+    r24["reimbursement"].update(stage="combination", conditions={"human_review": ["공고 범위 제외"], "notes": []})
+    r25 = _row("combo-r25", ["pembrolizumab", "gemcitabine", "carboplatin"])
+    r25["reimbursement"].update(stage="combination", conditions={"human_review": [], "notes": [
+        "단, (※)에 의해 투여한 환자에 한하여 적용됨", "공고 범위 제외"]})
+    assert not _valid_reimb(r24, TODAY) and _valid_reimb(r25, TODAY)
+
+
 def _phased_neo_rows():
     """D #184 형식: 선행 HER2 행에 수술 전(phase neoadjuvant)·수술 후(phase adjuvant) 인정 요법이 따로 있다."""
     tchp = _row("neo-tchp-p", ["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])
