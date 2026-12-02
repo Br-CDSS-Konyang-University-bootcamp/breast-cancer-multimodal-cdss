@@ -100,6 +100,31 @@ goserelin, leuprolide는 둘 중 하나다. 그래서 행이 인정하는 약 �
 
 2026-11-01 책자: 요법 행 121개 모두 펼쳐진다 (요법 151개, 요법 2개 이상인 행 15개).
 
+### `human_review` 재분류 (B 제안, D 검토 2026-12-02)
+
+B 판정은 `human_review`에 문구가 하나라도 있으면 그 행을 늘 '조건 확인 필요'로 둔다. 그래서 `human_review`에는 환자를 급여에서
+뺄 수 있는데 데이터로 판정할 수 없는 조건만 두고, 안내·기관 요건·급여를 넓히기만 하는 예외는 `notes`로 옮겼다 (LLM 규칙 7번도 같게 고침).
+
+| 행 (12월판) | 문구 | 처리 | 이유 |
+|---|---|---|---|
+| bc-adj-r01·r02, combo-r26·r27 | ※ 폐경은 약제 전환 시점에 확인되어야 함 | notes | 확인 시점 안내. 폐경 후는 이미 menopause 조건으로 판정 |
+| bc-adj-r03 (exemestane) | 같은 문구 | all_of menopause = postmenopausal | 이 행은 '폐경 후'가 따로 없어 이 문구가 유일한 폐경 조건 (B 제안은 notes, D가 바꿈) |
+| bc-adj-r01, combo-r26 | (투여기간: 타목시펜을 포함하여 총 5년) | all_of treatment_years ≤ 5, of tamoxifen + anastrozole | r03과 같은 방식 (B 제안대로) |
+| bc-pal-endo-1l-r05·r06 | ※ 단, 폐경 전 여성으로 아래 중 하나를 만족하는 경우도 급여 인정함 + 항목 2개 | notes (any_of_exceptions는 이미 있음) | 급여를 넓히는 예외 |
+| bc-pal-endo-1l-r01 | 주1. 폐경 전 시행한 수술후보조요법 … 종료 1년 이내 재발한 경우 … 인정함 | notes | 급여를 넓히는 예외 (B 제안은 any_of_exceptions) |
+| bc-pal-chemo-1l-r06·r07 | ▪급여인정기관: … | notes | 기관 요건 |
+| bc-pal-chemo-1l-r06·r07 | ※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함 | human_review 유지 | 6개월 이내 재발을 빼라는 뜻인지 공고 글로 정할 수 없음 (B 제안은 조건화) |
+| combo-r31 | ※ 폐경은 … / 호르몬 수용체 양성인 폐경 전 유방암으로 아래의 하나에 해당하는 경우 | human_review 유지 | 기존 요법(AI 단독, LHRH 병용 등)마다 조건이 달라 한 행의 조건으로 묶을 수 없음 (B 제안은 any_of 머리) |
+| supp-zoledronic-b | (항암제 치료 cycle 중 휴약기간 등은 사례별 적용) | notes | 사례별 적용 안내 |
+
+- 예외 문구를 `any_of_exceptions`로 만들지 않은 이유: D의 `any_of_exceptions`는 `any_of` 묶음(전이성·재발성)이 실패해도 통과시키는
+  칸이다. 이 예외들의 실제 효과는 차수(폐경 전 조기 재발 환자를 1차로 인정)라 그 칸으로는 표현되지 않는다. notes로 두면
+  해당 환자를 1차에서 놓칠 수는 있어도(조건 불충족 쪽), 급여가 아닌데 급여로 판정하는 일은 없다.
+- combo-r31: 40장 머리말 나)에 따라 기존 요법은 그 요법의 9장 급여 범위 안이어야 한다. B가 기존 요법을 9장 수술후보조 행
+  (bc-adj-r01~r09)의 조건으로 판정하면 이 문구를 notes로 옮길 수 있다.
+- 남은 human_review: chemo-1l-r06·r07(6개월), combo-r24(공고 범위 제외), combo-r31, supp-gcsf-b2, supp-dexrazoxane-1~3
+  (나이·병용 제외 등 실제 조건).
+
 ### ribociclib 보조요법 '재발 위험이 높은' 확인 기준 (팀 확인 기준, 2026-12-01)
 
 - 대상 행: 40장 combo-r26~r29 (ribociclib + anastrozole·letrozole, 폐경 전이면 + LHRH agonist). 허가사항 칸 원문
