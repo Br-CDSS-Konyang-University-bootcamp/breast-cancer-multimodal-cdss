@@ -21,6 +21,16 @@ T_ORDER = ["Tis", "T1mi", "T1a", "T1b", "T1c", "T2", "T3", "T4a", "T4b", "T4c", 
 JUDGED = {"positive", "negative", "low", "ultralow"}
 LINE_RULE_MIN = {"1차": (1, 1), "1차 이상": (1, None), "2차": (2, 2), "2차 이상": (2, None), "3차 이상": (3, None)}
 LINE_STAGE_COUNT = {"palliative_endocrine": "endocrine_line", "palliative_chemo": "chemo_line"}
+# D가 unmapped로 둔 공고 문구의 확인 기준 (B 사전, 2026-12-02): phrase가 들어간 unmapped 글이면 check를 이유에 적는다
+UNMAPPED_CHECKS_CSV = DRUG_CLASSES_CSV.parent / "unmapped_checks.csv"
+
+
+def _unmapped_check(text):
+    """unmapped 공고 구절 → 사전의 확인 기준 문장 (없으면 None)."""
+    if not hasattr(_unmapped_check, "rows"):
+        with open(UNMAPPED_CHECKS_CSV, encoding="utf-8-sig") as fh:
+            _unmapped_check.rows = [r for r in csv.DictReader(fh) if r.get("phrase")]
+    return next((r["check"] for r in _unmapped_check.rows if r["phrase"] in (text or "")), None)
 
 
 def _deem_rule(entry):
@@ -493,9 +503,16 @@ def evaluate_conditions(cond, patient_state, record):
     total = _and([all_of, stage, any_of, line])
     # human_review·unmapped에 글이 남으면 다른 항목을 다 만족해도 충족이 아니라 알 수 없음 (설계 §9.4, D 요청 2026-11-02).
     # 공고 원문 구절이라 개수만 적는다
-    left = len(cond.get("human_review") or []) + len(cond.get("unmapped") or [])
-    if left and total is True:
+    # 공고·허가에 정의가 없어 D가 unmapped로 둔 문구 중 확인 기준이 사전(unmapped_checks.csv)에 있는 것은 그 기준을 적는다
+    # (2026-12-02, #184 팀 결정 3번·D #188: ribociclib 보조요법 '재발 위험이 높은' → NATALEE 확인 기준)
+    named = [c for u in cond.get("unmapped") or [] if (c := _unmapped_check(u))]
+    left = len(cond.get("human_review") or []) + len(cond.get("unmapped") or []) - len(named)
+    was_met = total is True
+    if (left or named) and was_met:
         total = None
+    if named and total is not False:
+        unknown.extend(dict.fromkeys(named))
+    if left and was_met:
         unknown.append(f"판정하지 못한 조건 {left}개 (사람 확인 필요)")
     return {"status": {True: "met", False: "not_met", None: "unknown"}[total], "failed": failed, "unknown": unknown}
 

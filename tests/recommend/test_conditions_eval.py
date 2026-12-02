@@ -346,6 +346,15 @@ def test_cycles_total_zero_when_drug_never_given():
     assert evaluate_item(it, no_history, record()) is None
 
 
+def test_unmapped_phrase_with_known_check_shows_check():
+    """D가 unmapped로 둔 '재발 위험이 높은'(40장 ribociclib 보조요법)은 판정하지 않고, 사전(unmapped_checks.csv)의
+    NATALEE 확인 기준을 이유에 적는다 (#184 팀 결정 3번, D #188). 사전에 없는 문구는 예전처럼 개수만 적는다."""
+    known = evaluate_conditions({"all_of": [], "unmapped": ["재발 위험이 높은"]}, patient(), record())
+    assert known["status"] == "unknown" and any("NATALEE" in u and "Ki-67 ≥ 20%" in u for u in known["unknown"])
+    other = evaluate_conditions({"all_of": [], "unmapped": ["다른 구절"]}, patient(), record())
+    assert other["status"] == "unknown" and other["unknown"] == ["판정하지 못한 조건 1개 (사람 확인 필요)"]
+
+
 def test_r25_second_line_only_after_team_decision():
     """40장 combo-r25(pembrolizumab + gemcitabine + carboplatin, 기존 요법 2차 이상): #188(D)이 (※) 간주 갈래
     (anthracycline·taxane 선행·보조 → 1차로 간주)를 counts_as_prior_line에서 뺐다. 그래서 선행·보조 A+T 뒤 첫 고식 항암
