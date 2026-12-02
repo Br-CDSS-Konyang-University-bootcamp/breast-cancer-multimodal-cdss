@@ -113,10 +113,21 @@ def _next_line(line):
     return LINE_ORDER[min(LINE_ORDER.index(line) + 1, len(LINE_ORDER) - 1)] if line in LINE_ORDER else line
 
 
+def _neoadjuvant_trastuzumab(items: dict) -> bool:
+    """HER2 양성이고 선행요법에 trastuzumab을 받았는가. 수술 후 trastuzumab ± pertuzumab은 받은 선행 요법의 급여 행으로
+    인정된다 (공고 9장 1. 가., D #184: bc-neo-her2pos-r01~r06에 phase adjuvant 인정 요법). 그래서 수술 후 결정이어도
+    선행 행을 함께 찾는다 (VC-0105·0120. 2026-11-30까지는 화면 2 post_neo_rows가 대신 붙였다, #184 C 요청)."""
+    if _confirmed(items, "subtype") not in HER2_POSITIVE:
+        return False
+    return any(regimen.get("setting") == "neoadjuvant"
+               and "trastuzumab" in {str(d).lower() for d in regimen.get("drugs") or []}
+               for regimen in _confirmed(items, "prior_regimens") or [])
+
+
 def decision_lines(items: dict) -> dict:
     """검색에 쓸 차수. confirmed_state는 전이성 차수를 고식적 내분비·항암으로 나눠 확정한다 (심평원 투여단계).
     → {"guideline": [주 검색 차수, (추가 검색 차수)], "reimbursement": [급여 행을 찾을 차수들]}
-    - 조기: setting.phase (neoadjuvant / adjuvant)
+    - 조기: setting.phase (neoadjuvant / adjuvant). HER2 양성이 선행 trastuzumab 뒤 수술 후 결정이면 급여는 선행 행도 찾는다
     - 전이성 HR+/HER2-: 내분비 차수 (ESMO 호르몬 양성 장의 1·2·3차는 내분비 기반 치료 순서). 내분비를 더 쓰지 않으면
       (not_applicable) 항암 차수. 두 차수가 다르면 항암 차수로도 한 번 더 찾는다
     - 전이성 HER2 양성(HR+/HER2+ 포함)·TNBC: 항암 차수
@@ -125,7 +136,10 @@ def decision_lines(items: dict) -> dict:
     disease = _confirmed(items, "setting.disease")
     if disease != "metastatic":
         phase = _confirmed(items, "setting.phase")
-        return {"guideline": [phase or "unknown"], "reimbursement": [phase] if phase else [None]}
+        reimbursement = [phase] if phase else [None]
+        if phase == "adjuvant" and _neoadjuvant_trastuzumab(items):
+            reimbursement.append("neoadjuvant")
+        return {"guideline": [phase or "unknown"], "reimbursement": reimbursement}
     subtype = _confirmed(items, "subtype")
     endo = _confirmed(items, "setting.line_endocrine")
     chemo = _confirmed(items, "setting.line_chemo")
