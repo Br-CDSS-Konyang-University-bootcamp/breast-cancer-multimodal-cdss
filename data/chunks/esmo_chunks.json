@@ -102,7 +102,8 @@
       "HR+/HER2-"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [],
@@ -172,7 +173,8 @@
       "HR+/HER2-"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [],
@@ -640,7 +642,8 @@
       "HR-/HER2+"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [],
@@ -1026,7 +1029,8 @@
       "TNBC"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [
       "ER-low"
@@ -1063,7 +1067,8 @@
       "TNBC"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [
@@ -1100,7 +1105,8 @@
       "TNBC"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [],
@@ -1135,7 +1141,8 @@
       "TNBC"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [],
@@ -1280,7 +1287,8 @@
       "TNBC"
     ],
     "line": [
-      "any"
+      "neoadjuvant",
+      "adjuvant"
     ],
     "biomarker_tags": [],
     "drugs": [
