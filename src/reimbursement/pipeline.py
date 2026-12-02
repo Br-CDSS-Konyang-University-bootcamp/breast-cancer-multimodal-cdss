@@ -125,15 +125,32 @@ class RunResult:
 
 # ---------- 1. 수집 ----------
 
-def _latest_local(raw: Path, pattern: str) -> Path | None:
-    """파일명 날짜가 가장 늦은 파일. 같은 날짜로 다시 올라온 파일이 있으면 나중에 받은 것."""
+def _latest_local(raw: Path, pattern: str, not_after: date | None = None) -> Path | None:
+    """파일명 날짜가 가장 늦은 파일. 같은 날짜로 다시 올라온 파일이 있으면 나중에 받은 것.
+    not_after를 주면 파일명 날짜가 그날 이전(같은 날 포함)인 파일 중에서 고른다."""
     files = []
     for p in raw.glob(pattern):
         try:
-            files.append((date_from_filename(p.name), p.stat().st_mtime, p))
+            d = date_from_filename(p.name)
         except ValueError:
             continue
+        if not_after is None or d <= not_after:
+            files.append((d, p.stat().st_mtime, p))
     return max(files)[2] if files else None
+
+
+def pick_booklet(raw: Path, today: date) -> tuple[Path | None, Path | None]:
+    """(지금 쓸 책자, 시행일 전이라 기다리는 책자).
+
+    책자 파일명 날짜는 그 책자에 담긴 마지막 공고의 시행일이다 (2단계 '가정 확인'). 책자는 시행일 며칠 전에도
+    올라온다 (2026-11-01판을 10-29에 받음). 그날 바로 새 책자로 바꾸면 옛 행은 색인에서 지워지고, 새 공고로 바뀐
+    행은 시행일 전이라 검색(effective_from <= 오늘)에서 빠져 그 며칠 동안 행이 사라진다. 그래서 시행일이 오늘보다
+    뒤인 책자는 받아만 두고, 시행일이 된 책자 중 가장 늦은 것을 쓴다 (2026-12-01 D).
+    시행된 책자가 하나도 없으면(처음 받는 PC) 기다리는 책자를 쓴다 (경고)."""
+    latest = _latest_local(raw, "공고책자_*.pdf")
+    current = _latest_local(raw, "공고책자_*.pdf", not_after=today)
+    waiting = latest if latest is not None and latest != current else None
+    return current, waiting
 
 
 @dataclass
@@ -142,6 +159,7 @@ class Inputs:
     offlabel: Path | None = None
     plan: object | None = None        # fetch.Plan (온라인일 때)
     http: object | None = None
+    waiting_booklet: Path | None = None   # 받았지만 시행일 전이라 아직 쓰지 않는 책자
 
 
 def stage_collect(reg: Registry, raw: Path, offline: bool, today: date, st: Stage,
@@ -167,6 +185,20 @@ def stage_collect(reg: Registry, raw: Path, offline: bool, today: date, st: Stag
         if source not in sources:
             continue
         p = _latest_local(raw, pattern)
+        if source == "booklet":
+            p, waiting = pick_booklet(raw, today)
+            if waiting is not None and p is not None:
+                inp.waiting_booklet = waiting
+                # 받아만 두는 책자도 파일 검사는 한다 (오류 페이지를 받은 경우 시행일 전에 알도록)
+                st.merge(qc.check_file(waiting), "booklet(시행일 전)")
+                st.report.info.append(
+                    f"booklet: {waiting.name}은 시행일({date_from_filename(waiting.name)}) 전이라 받아만 두고 "
+                    f"{p.name}을 계속 쓴다. 시행일 이후 다시 돌리면 반영")
+            elif waiting is not None:
+                p = waiting
+                inp.waiting_booklet = None
+                st.report.warn(f"시행된 책자가 없어 시행일({date_from_filename(p.name)}) 전인 {p.name}을 씀. "
+                               "시행일 전까지 새 공고로 바뀐 행은 검색에서 빠질 수 있음")
         if p is None:
             (st.report.error if source == "booklet" else st.report.warn)(f"{source} 파일이 {raw}에 없음")
             continue
