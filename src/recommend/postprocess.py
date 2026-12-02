@@ -1494,5 +1494,10 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
                 support.append(o)
     for o in main + support:
         o.pop("_groups", None)   # 내부용 (스키마에 없는 칸)
+        # LHRH 작용제 '그중 하나' 묶음을 약마다 조합으로 펼친 후보는 약 칸을 비운다. 약은 조합(candidates)에서 고른다.
+        # 중간에는 같은 요법 합치기·OFS 판단에 쓰여 남겨 두고 여기서 비운다 (2026-12-02, 가상 병원 VH-T0157·T0214:
+        # 추천 파일에 'goserelin + leuprolide + tamoxifen'처럼 두 약이 한 후보에 함께 보임)
+        if o.get("candidates") and len(LHRH_DRUGS & {d.lower() for d in o.get("drugs") or []}) > 1:
+            o["drugs"] = []
     rec["options"], rec["supportive_options"] = main, support
     return rec, log
