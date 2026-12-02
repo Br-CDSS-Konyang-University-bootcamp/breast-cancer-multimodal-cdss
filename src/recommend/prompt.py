@@ -95,7 +95,30 @@ def patient_summary(patient_state, biomarker_record, confirmed_state=None):
     }
 
 
-def _chunk_block(c):
+# 40장 표에서 위 행과 병합된 칸의 글을 D가 아래 행 청크에 옮겨 적은 부분 (D #184: '(허가사항 칸 병합, 연번 26 글)\n…').
+# 같은 ribociclib 허가사항이 r26~r29에 네 번 들어가 질문지가 길어졌다 (D #188, VC-0106 질문지 길이 제한)
+_MERGED_RE = re.compile(r"\n\((허가사항|급여기준) 칸 병합, 연번 (\d+) 글\)\n.*?(?=\n\((?:허가사항|급여기준) 칸 병합, 연번 \d+ 글\)\n|\Z)",
+                        re.DOTALL)
+_ROW_NO_RE = re.compile(r"-combo-r(\d+)$")
+
+
+def _dedupe_merged(chunks):
+    """급여 청크 글에서 옮겨 적은 병합 칸 글은, 원래 행이 질문지에 있거나 앞 청크에 이미 한 번 나왔으면 '같음'으로 줄인다.
+    질문지에서만 줄이고 청크는 그대로 둔다. {chunk_id: 줄인 글}."""
+    rows = {int(m.group(1)) for c in chunks if (m := _ROW_NO_RE.search(c.get("chunk_id") or ""))}
+    seen, out = set(), {}
+    for c in chunks:
+        def short(m):
+            key = (m.group(1), int(m.group(2)))
+            if key[1] in rows or key in seen:
+                return f"\n({key[0]} 칸 병합: 연번 {key[1]} 글과 같음)"
+            seen.add(key)
+            return m.group(0)
+        out[c["chunk_id"]] = _MERGED_RE.sub(short, c.get("text") or "")
+    return out
+
+
+def _chunk_block(c, text=None):
     head = (f"[{c['chunk_id']}] {c.get('source')} {c.get('version')} · {c.get('section')} · "
             f"p.{c.get('page_start')}")
     ev = c.get("evidence") or {}
@@ -106,7 +129,7 @@ def _chunk_block(c):
         head += f" · 공고 {r.get('notice_no')} 시행 {r.get('effective_from')} ({r.get('source_type')})"
     if c.get("parent"):
         head += f" · 소단원 [{c['parent']['chunk_id']}]"
-    return "\n".join([head, c.get("text") or ""])
+    return "\n".join([head, (c.get("text") or "") if text is None else text])
 
 
 def _parent_blocks(chunks):
@@ -125,6 +148,7 @@ def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursemen
     records = [{"marker": r["marker"], "status": r["status"], "reason": r["reason"]}
                for r in biomarker_record.get("records") or []]
     parents = _parent_blocks(guideline_chunks)
+    short = _dedupe_merged(reimbursement_chunks or [])
     parts = [
         INSTRUCTIONS,
         "[환자]\n" + json.dumps(patient_summary(patient_state, biomarker_record, confirmed_state), ensure_ascii=False),
@@ -135,7 +159,8 @@ def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursemen
     if parents:
         parts.append("[지침 소단원] (지침 청크의 앞뒤 문맥. 인용은 지침 청크 ID로 한다)\n" + "\n\n".join(parents))
     parts += [
-        "[급여 청크]\n" + ("\n\n".join(_chunk_block(c) for c in reimbursement_chunks or []) or "(없음)"),
+        "[급여 청크]\n" + ("\n\n".join(_chunk_block(c, short[c["chunk_id"]]) for c in reimbursement_chunks or [])
+                         or "(없음)"),
         "[출력 형식]\n" + OUTPUT_FORMAT,
     ]
     return "\n\n".join(parts)

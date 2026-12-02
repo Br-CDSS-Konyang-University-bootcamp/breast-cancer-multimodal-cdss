@@ -98,7 +98,9 @@ def test_lhrh_agonist_expanded_to_goserelin_leuprolide():
     for therapy in ("anastrozole + LHRH agonist", "Anastrozole + OFS", "anastrozole with ovarian function suppression"):
         rec, log = postprocess({"options": [option(therapy, [], [])]}, RECORD, [g], rows, TODAY)
         o = rec["options"][0]
-        assert o["drugs"] == ["anastrozole", "goserelin", "leuprolide"], therapy
+        # LHRH 약은 조합에서 고른다: 후보 drugs는 비우고 조합마다 LHRH 약 하나 (2026-12-02)
+        combos = {tuple(c["drugs"]) for c in o["candidates"]}
+        assert o["drugs"] == [] and combos == {("anastrozole", "goserelin"), ("anastrozole", "leuprolide")}, therapy
         assert o["reimbursement_citations"] == ["r-ana-lhrh"] and not rec["conflicts"]
     rec, _ = postprocess({"options": [option("ET + LHRH agonist", [], [])]}, RECORD, [g], rows, TODAY)
     assert rec["options"][0]["drugs"] == []                     # 넓은 계열(ET)이 남아 있으면 그대로 약 미정
@@ -112,7 +114,8 @@ def test_named_drug_kept_even_if_not_in_chunk_drugs_and_reason_is_rule_only():
     rec, _ = postprocess({"options": [o]}, RECORD, [g], rows, TODAY,
                          lambda opt, chunks: {"status": "met", "reason": "조건 충족 (r-ana)"})
     out = rec["options"][0]
-    assert out["drugs"] == ["anastrozole", "goserelin", "leuprolide"] and out["reimbursement_citations"] == ["r-ana"]
+    assert out["drugs"] == [] and out["reimbursement_citations"] == ["r-ana"]   # 약은 조합(candidates)에 남는다
+    assert {d for c in out["candidates"] for d in c["drugs"]} == {"anastrozole", "goserelin", "leuprolide"}
     # LHRH 약은 화면 2에서 고르므로 이유는 조합(anastrozole + goserelin 등)마다 판정기 문장이다 (2026-11-26)
     assert out["reimbursement"] == "covered"
     assert [c["reimbursement_reason"] for c in out["candidates"]] == ["조건 충족 (r-ana)"] * 2
@@ -244,13 +247,40 @@ def test_named_members_after_class_narrow_the_class_and_ofs_ai_cdk_fits():
 
 def test_named_ofs_option_gets_one_lhrh_drug_per_combo():
     """2026-11-26: 약 이름으로 정한 'OFS-tamoxifen'도 LHRH 약마다 조합을 달아 화면 2에서 고르게 한다.
-    후보 drugs는 그대로 둔다 (같은 요법 합치기·OFS 중 bisphosphonate 판단)."""
+    후보 drugs는 후처리 중간(같은 요법 합치기·OFS 중 bisphosphonate 판단)에는 남기고, 마지막에 비운다. 약은 조합에서 고른다
+    (2026-12-02: 추천 파일에 goserelin + leuprolide가 한 후보에 함께 보였음)."""
     rows = [row("r-gos-tam", ["goserelin", "tamoxifen"]), row("r-leu-tam", ["leuprolide", "tamoxifen"])]
     rec, _ = postprocess({"options": [option("Ovarian Suppression with OFS-tamoxifen", [], [])]}, RECORD, [OFS_G], rows, TODAY)
     o = rec["options"][0]
-    assert o["drugs"] == ["goserelin", "leuprolide", "tamoxifen"]
+    assert o["drugs"] == [] and o["reimbursement_basis"] == "drug_undetermined"
     assert {tuple(c["drugs"]): c["reimbursement_citations"] for c in o["candidates"]} == \
         {("goserelin", "tamoxifen"): ["r-gos-tam"], ("leuprolide", "tamoxifen"): ["r-leu-tam"]}
     assert o["reimbursement_citations"] == ["r-gos-tam", "r-leu-tam"]
     rec, _ = postprocess({"options": [option("tamoxifen", [], [])]}, RECORD, [OFS_G], rows, TODAY)
     assert "candidates" not in rec["options"][0]                  # 묶음이 없으면 조합을 달지 않는다
+
+
+def test_endocrine_sensitivity_drops_opposite_metastatic_advice():
+    """전이성 HR+ 1차 권고는 재발 시점으로 갈린다 (2026-12-02, 가상 병원 진단 시 IV기 VH-T0710·T0726). 인용 청크가 모두
+    환자와 반대쪽 조건이면 후보를 지운다. 진단 시 IV기(not_applicable)·12개월 이후 재발(no)은 감수성, yes는 저항성.
+    두 조건을 다 담은 단원 청크만 인용한 후보는 지우지 않는다."""
+    resist = {**G, "chunk_id": "g-res", "text": "For patients with ER-positive MBC recurring while receiving adjuvant ET or "
+                                                 "≤12 months after the end of adjuvant ET: Fulvestrant—palbociclib is recommended."}
+    sens = {**G, "chunk_id": "g-sens", "text": "AI—CDK4/6 inhibitor is recommended for patients with MBC that is de novo or "
+                                               "recurring >12 months after the end of adjuvant endocrine therapy (ET)."}
+    both = {**G, "chunk_id": "g-both", "text": resist["text"] + " " + sens["text"]}
+
+    def opts():
+        o1 = {**option("Fulvestrant—palbociclib", ["fulvestrant", "palbociclib"], []), "rationale": "권고 [g-res].",
+              "citations": ["g-res"]}
+        o2 = {**option("AI—palbociclib", ["letrozole", "palbociclib"], []), "rationale": "권고 [g-sens].",
+              "citations": ["g-sens"]}
+        o3 = {**option("Fulvestrant—ribociclib", ["fulvestrant", "ribociclib"], []), "rationale": "권고 [g-both].",
+              "citations": ["g-both"]}
+        return {"options": [o1, o2, o3]}
+    for relapse, kept in (("not_applicable", {"AI—palbociclib", "Fulvestrant—ribociclib"}),
+                          ("no", {"AI—palbociclib", "Fulvestrant—ribociclib"}),
+                          ("yes", {"Fulvestrant—palbociclib", "Fulvestrant—ribociclib"}),
+                          (None, {"Fulvestrant—palbociclib", "AI—palbociclib", "Fulvestrant—ribociclib"})):
+        rec, _ = postprocess(opts(), RECORD, [resist, sens, both], ROWS, TODAY, endocrine_relapse_12m=relapse)
+        assert {o["therapy"] for o in rec["options"]} == kept, relapse

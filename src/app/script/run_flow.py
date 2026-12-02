@@ -133,9 +133,12 @@ def main(argv=None) -> int:
         for n, case in enumerate(ids, 1):
             if args.force:
                 rec.path(case, VERSION).unlink(missing_ok=True)
-            if rec.path(case, VERSION).exists():
+            saved, stale = rec.saved(case, VERSION)
+            if saved is not None:
                 print(f"[{n}/{len(ids)}] {case}: 있음, 건너뜀")
                 continue
+            if stale:   # 다른 공고책자 판으로 만든 결과는 다시 만든다 (D #188)
+                print(f"[{n}/{len(ids)}] {case}: {stale}")
             job = run_case(rec, case, args.out)
             print(f"[{n}/{len(ids)}] {case}: {job['stage']} {round(time.time() - job['started'])}초 {job.get('error') or ''}",
                   flush=True)
