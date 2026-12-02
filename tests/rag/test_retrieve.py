@@ -463,3 +463,17 @@ def test_post_neoadjuvant_her2_decision_also_searches_neoadjuvant_rows():
                  if "neoadjuvant" in decision_lines(json.loads(p.read_text(encoding="utf-8"))["items"])["reimbursement"]
                  and json.loads(p.read_text(encoding="utf-8"))["items"]["setting.phase"].get("confirmed") == "adjuvant")
     assert hit == ["VC-0105", "VC-0120"]
+
+
+def test_post_neoadjuvant_rows_keep_only_trastuzumab_rows():
+    # 수술 후 결정에 더한 선행 행은 trastuzumab이 든 행만 (HER2 음성 선행 항암 행 bc-neo-her2neg-*는 빼기, 2026-12-02)
+    from src.rag.retrieve import _post_neoadjuvant_rows_only
+    rows = [{"chunk_id": "neo-her2pos", "line": ["neoadjuvant"], "drugs": ["docetaxel", "trastuzumab"]},
+            {"chunk_id": "neo-her2neg", "line": ["neoadjuvant"], "drugs": ["docetaxel", "epirubicin"]},
+            {"chunk_id": "adj", "line": ["adjuvant"], "drugs": ["docetaxel"]},
+            {"chunk_id": "both", "line": ["neoadjuvant", "adjuvant"], "drugs": ["carboplatin"]},
+            {"chunk_id": "any", "line": ["any"], "drugs": ["zoledronic acid"]}]
+    post_neo = {"guideline": ["adjuvant"], "reimbursement": ["adjuvant", "neoadjuvant"]}
+    assert [r["chunk_id"] for r in _post_neoadjuvant_rows_only(rows, post_neo)] == ["neo-her2pos", "adj", "both", "any"]
+    neo_decision = {"guideline": ["neoadjuvant"], "reimbursement": ["neoadjuvant"]}
+    assert _post_neoadjuvant_rows_only(rows, neo_decision) == rows   # 선행 결정이면 그대로
