@@ -63,3 +63,27 @@ def test_supportive_column_and_answer(tmp_path):
     with open(path, encoding="utf-8-sig", newline="") as f:
         row = next(csv.DictReader(f))
     assert row["supportive"] == "denosumab [covered]"
+
+
+def test_saved_recommendation_from_other_booklet_is_remade(tmp_path, monkeypatch):
+    """저장된 추천(화면 2 캐시, run_flow c1.json)의 공고책자 판이 지금 판(index_status.json)과 다르면 다시 만든다
+    (D #188). 판이 같거나 저장본에 판이 없으면(옛 결과) 그대로 쓴다."""
+    from src.app.script import screen2 as s2
+    status = tmp_path / "index_status.json"
+    status.write_text(json.dumps({"index_status": {"booklet_date": "2026-12-01"}}), encoding="utf-8")
+    monkeypatch.setattr(s2, "INDEX_STATUS", status)
+    rec = s2.Recommender(bm=None, rec_dir=tmp_path / "recs")
+
+    def save(booklet):
+        p = rec.path("VC-T", 1)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        idx = {"booklet_date": booklet} if booklet else {}
+        p.write_text(json.dumps({"recommendation": {"options": [], "index_status": idx}}), encoding="utf-8")
+    save("2026-11-01")
+    data, stale = rec.saved("VC-T", 1)
+    assert data is None and "2026-11-01" in stale and "2026-12-01" in stale
+    assert rec.status("VC-T", 1)["stage"] == "none"
+    save("2026-12-01")
+    assert rec.saved("VC-T", 1)[0] is not None and rec.status("VC-T", 1)["stage"] == "done"
+    save(None)
+    assert rec.saved("VC-T", 1)[0] is not None

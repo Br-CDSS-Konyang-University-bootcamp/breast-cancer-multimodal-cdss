@@ -92,6 +92,15 @@ def chunk_card(ch: dict) -> dict:
             "page_end": ch.get("page_end"), "text": (ch.get("text") or "")[:600]}
 
 
+def current_booklet() -> str | None:
+    """지금 색인에 반영된 공고책자 판 (data/reimbursement/index_status.json의 booklet_date). 파일이 없으면 None."""
+    try:
+        with open(INDEX_STATUS, encoding="utf-8") as f:
+            return (json.load(f).get("index_status") or {}).get("booklet_date")
+    except (OSError, ValueError):
+        return None
+
+
 class Recommender:
     """추천 작업 (환자·확정 버전마다 하나). 서버 요청 스레드와 따로 돈다."""
 
@@ -103,14 +112,27 @@ class Recommender:
     def path(self, ref: str, version: int) -> Path:
         return self.rec_dir / ref / f"c{version}.json"
 
-    def status(self, ref: str, version: int) -> dict:
+    def saved(self, ref: str, version: int) -> tuple[dict | None, str | None]:
+        """(저장된 추천, 다시 만들 이유). 저장된 추천의 공고책자 판(recommendation.index_status.booklet_date)이 지금
+        판(index_status.json)과 다르면 다시 만든다 (D #188: 유방암 행이 바뀌는 달에 옛 급여 판정이 계속 보이지 않게)."""
         p = self.path(ref, version)
-        if p.exists():
-            with open(p, encoding="utf-8") as f:
-                return {"stage": "done", **json.load(f)}
+        if not p.exists():
+            return None, None
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+        made = ((data.get("recommendation") or {}).get("index_status") or {}).get("booklet_date")
+        now = current_booklet()
+        if made and now and made != now:
+            return None, f"추천을 만든 공고책자({made})와 지금 공고책자({now})가 달라 다시 만듭니다"
+        return data, None
+
+    def status(self, ref: str, version: int) -> dict:
+        data, stale = self.saved(ref, version)
+        if data is not None:
+            return {"stage": "done", **data}
         job = self.jobs.get(f"{ref}/{version}")
         if not job:
-            return {"stage": "none"}
+            return {"stage": "none", **({"stale": stale} if stale else {})}
         return {k: v for k, v in job.items() if k != "thread"} | {"elapsed": round(time.time() - job["started"])}
 
     def start(self, ref: str, version: int, confirmed_state: dict, patient_state: dict, force: bool = False) -> dict:
