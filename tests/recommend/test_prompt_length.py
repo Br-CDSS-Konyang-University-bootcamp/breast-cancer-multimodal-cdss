@@ -86,3 +86,21 @@ def test_dropped_reimbursement_row_still_attached():
     rec, log, errors = recommend({}, bm(PIK3CA="positive"), GUIDE, REIMB, llm, INDEX_STATUS, "fake-local", TODAY)
     assert errors == [] and any("뺌" in m and "r-fulv" in m for m in log)
     assert rec["options"][0]["reimbursement_citations"] == ["r-fulv"]
+
+
+def test_merged_cell_copies_shortened_in_prompt():
+    """D #184가 40장 아래 행 청크에 옮겨 적은 병합 칸 글은 질문지에서 한 번만 넣는다 (D #188, VC-0106 질문지 길이).
+    원래 행이 질문지에 있으면 옮겨 적은 글은 '같음'으로, 없으면 처음 한 번은 그대로 둔다. 청크는 바꾸지 않는다."""
+    from src.recommend.prompt import _dedupe_merged
+    lic = "이 약은 재발 위험이 높은 2기 및 3기 조기 유방암 환자에서 보조요법으로서 아로마타제 억제제와 병용한다."
+    row = lambda n, extra="": {"chunk_id": f"hira-booklet-x-combo-r{n}", "text": f"연번 {n}\nribociclib{extra}"}   # noqa: E731
+    r26 = row(26, f"\n{lic}")
+    r27 = row(27, f"\n(허가사항 칸 병합, 연번 26 글)\n{lic}")
+    r29 = row(29, f"\n(허가사항 칸 병합, 연번 26 글)\n{lic}\n(급여기준 칸 병합, 연번 28 글)\n폐경 전 유방암")
+    short = _dedupe_merged([r26, r27, r29])
+    assert short[r26["chunk_id"]] == r26["text"]
+    assert lic not in short[r27["chunk_id"]] and "(허가사항 칸 병합: 연번 26 글과 같음)" in short[r27["chunk_id"]]
+    assert short[r29["chunk_id"]].endswith("(허가사항 칸 병합: 연번 26 글과 같음)\n(급여기준 칸 병합, 연번 28 글)\n폐경 전 유방암")
+    short = _dedupe_merged([r27, r29])                              # 원래 행(26)이 없으면 처음 한 번은 그대로
+    assert lic in short[r27["chunk_id"]] and lic not in short[r29["chunk_id"]]
+    assert r27["text"].count(lic) == 1                              # 청크 글은 그대로
