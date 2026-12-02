@@ -41,8 +41,14 @@ header h1 { font-size: 15px; margin: 0; }
 .band div::before { content: "⚠ "; }
 .band b { margin-right: 6px; }
 
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(460px, 1.45fr); gap: 12px; padding: 12px 16px; }
-.col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 12px minmax(460px, 1.45fr); padding: 12px 16px; }
+/* 칸 경계: 끌면 크기가 바뀌고, 두 번 누르면 처음 크기 (2026-12-02) */
+.split { position: relative; cursor: col-resize; touch-action: none; flex: 0 0 12px; }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; }
+.split.row { cursor: row-resize; }
+.split.row::after { top: 5px; bottom: auto; left: 0; right: 0; width: auto; height: 2px; }
+.split:hover::after, .split.drag::after { background: var(--accent); }
+.col { min-height: 0; display: flex; flex-direction: column; }
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
 .pane > h2 { font-size: 13px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .pane > h2 small { font-weight: 400; color: var(--muted); }
@@ -110,8 +116,10 @@ header h1 { font-size: 15px; margin: 0; }
 
 @media (max-width: 900px) {
   body { display: block; }
-  .layout { grid-template-columns: 1fr; }
-  #pick { max-height: none; }
+  .layout { grid-template-columns: 1fr !important; gap: 12px; }
+  .col { gap: 12px; }
+  .split { display: none; }
+  #pick { max-height: none !important; flex: 0 0 auto !important; }
   .kv { grid-template-columns: 100px 1fr; }
 }
 </style>
@@ -130,11 +138,13 @@ header h1 { font-size: 15px; margin: 0; }
       <div class="body" id="state"></div>
     </section>
   </div>
+  <div class="split" id="colsplit" title="끌어서 칸 너비 조절 · 두 번 누르면 처음 크기"></div>
   <div class="col">
     <section class="pane" id="recs">
       <h2>처방 추천 <small id="recinfo"></small><span class="right" id="recbtn"></span></h2>
       <div class="body" id="cards"><div class="progress">불러오는 중…</div></div>
     </section>
+    <div class="split row" id="rowsplit" title="끌어서 칸 높이 조절 · 두 번 누르면 처음 크기"></div>
     <section class="pane" id="pick">
       <h2>의사 처방 선택 <small>추천안, 현재 치료 유지, 기타(직접 처방), 보류 중 하나 + 보조 약물</small></h2>
       <div class="body">
@@ -434,6 +444,45 @@ async function save() {
     : `<p class="saved">저장함: ${esc(data.path)} · ${esc(data.doc.action === "defer" ? "보류 (" + Object.fromEntries(DEFER)[data.doc.defer_reason] + ")" : (data.doc.action === "continue_current" ? "현재 치료 유지: " : "") + data.doc.therapy)}${data.doc.supportive.length ? ` · 보조 약물: ${esc(data.doc.supportive.map((s) => s.therapy).join(", "))}` : ""}. 결과 보고서(설계 §6)는 아직 없습니다.</p>`;
   $("#msg").scrollIntoView({ block: "nearest" });
 }
+
+// 칸 경계 끌기 (2026-12-02, 화면 1과 같은 함수). measure(포인터 이벤트) → px, set(px 또는 처음 크기 null)
+function resizer(handle, key, measure, set) {
+  try { const v = +localStorage.getItem(key); if (v) set(v); } catch (e) {}
+  handle.addEventListener("dblclick", () => { set(null); try { localStorage.removeItem(key); } catch (e) {} });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("drag");
+    const move = (m) => set(measure(m));
+    const up = () => {
+      handle.classList.remove("drag");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      try { if (handle.dataset.px) localStorage.setItem(key, handle.dataset.px); } catch (e) {}
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+}
+(() => {
+  // 왼쪽(환자 상태) 칸 너비. 양쪽 최소 너비(300px, 460px)는 그대로 지킨다
+  const layout = $(".layout"), cols = $("#colsplit");
+  resizer(cols, "screen2.leftWidth", (m) => m.clientX - layout.getBoundingClientRect().left - 16 - 6, (px) => {
+    if (px === null) { layout.style.gridTemplateColumns = ""; delete cols.dataset.px; return; }
+    px = Math.round(Math.max(300, Math.min(px, layout.clientWidth - 32 - 12 - 460)));
+    layout.style.gridTemplateColumns = `${px}px 12px minmax(460px, 1fr)`;
+    cols.dataset.px = px;
+  });
+  // 오른쪽 아래(의사 처방 선택) 칸 높이. 위·아래 칸 모두 120px은 남긴다
+  const pick = $("#pick"), rows = $("#rowsplit"), col = pick.parentElement;
+  resizer(rows, "screen2.pickHeight", (m) => col.getBoundingClientRect().bottom - m.clientY - 6, (px) => {
+    if (px === null) { pick.style.flex = ""; pick.style.maxHeight = ""; delete rows.dataset.px; return; }
+    px = Math.round(Math.max(120, Math.min(px, col.clientHeight - 12 - 120)));
+    pick.style.flex = `0 0 ${px}px`;
+    pick.style.maxHeight = "none";
+    rows.dataset.px = px;
+  });
+})();
 
 init().catch((e) => { $("#cards").innerHTML = `<div class="progress">${esc(e.message)}</div>`; });
 </script>

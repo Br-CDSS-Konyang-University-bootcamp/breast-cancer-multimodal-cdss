@@ -41,7 +41,11 @@ header h1 { font-size: 15px; margin: 0; }
 .band div::before { content: "⚠ "; }
 .band b { margin-right: 6px; }
 
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(440px, 1.35fr); gap: 12px; padding: 12px 16px; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 12px minmax(440px, 1.35fr); padding: 12px 16px; }
+/* 칸 경계: 끌면 크기가 바뀌고, 두 번 누르면 처음 크기 (2026-12-02) */
+.split { position: relative; cursor: col-resize; touch-action: none; }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; }
+.split:hover::after, .split.drag::after { background: var(--accent); }
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
 .pane > h2 { font-size: 13px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; }
 .pane > h2 small { font-weight: 400; color: var(--muted); }
@@ -110,7 +114,8 @@ header h1 { font-size: 15px; margin: 0; }
 
 @media (max-width: 900px) {
   body { display: block; }
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr !important; gap: 12px; }
+  .split { display: none; }
   .row { grid-template-columns: 52px 1fr; }
   .row .ctl { grid-column: 2; }
 }
@@ -132,6 +137,7 @@ header h1 { font-size: 15px; margin: 0; }
     <h2>검사 결과 <small>원문 표기 그대로 · 값을 누르면 원문 위치</small></h2>
     <div class="body" id="docs"><div class="emptymsg">사례를 고르세요.</div></div>
   </section>
+  <div class="split" id="colsplit" title="끌어서 칸 너비 조절 · 두 번 누르면 처음 크기"></div>
   <section class="pane">
     <h2>처방 조건 <small>규칙이 만든 값을 확인하고 빈칸을 채운 뒤 처방 추천으로</small></h2>
     <div id="decision" class="decision"></div>
@@ -461,6 +467,36 @@ async function save() {
     setTimeout(() => { location.href = `/screen2?case=${encodeURIComponent($("#case").value)}&version=${data.doc.version}&input=${$("#input").value}`; }, 800);
   }
 }
+
+// 칸 경계 끌기 (2026-12-02). measure(포인터 이벤트) → px, set(px 또는 처음 크기 null). 놓을 때 이 브라우저에 기억한다
+function resizer(handle, key, measure, set) {
+  try { const v = +localStorage.getItem(key); if (v) set(v); } catch (e) {}
+  handle.addEventListener("dblclick", () => { set(null); try { localStorage.removeItem(key); } catch (e) {} });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("drag");
+    const move = (m) => set(measure(m));
+    const up = () => {
+      handle.classList.remove("drag");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      try { if (handle.dataset.px) localStorage.setItem(key, handle.dataset.px); } catch (e) {}
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+}
+// 왼쪽(검사 결과) 칸 너비. 양쪽 최소 너비(300px, 440px)는 그대로 지킨다
+(() => {
+  const layout = $(".layout"), split = $("#colsplit");
+  resizer(split, "screen1.leftWidth", (m) => m.clientX - layout.getBoundingClientRect().left - 16 - 6, (px) => {
+    if (px === null) { layout.style.gridTemplateColumns = ""; delete split.dataset.px; return; }
+    px = Math.round(Math.max(300, Math.min(px, layout.clientWidth - 32 - 12 - 440)));
+    layout.style.gridTemplateColumns = `${px}px 12px minmax(440px, 1fr)`;
+    split.dataset.px = px;
+  });
+})();
 
 init().catch((e) => { $("#docs").innerHTML = `<p class="errors">${esc(e.message)}</p>`; });
 </script>
