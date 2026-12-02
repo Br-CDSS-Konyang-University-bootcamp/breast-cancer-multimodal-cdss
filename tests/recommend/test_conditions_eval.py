@@ -73,19 +73,38 @@ def test_stage_comparisons():
 
 
 def test_any_of_exceptions_and_unless():
-    # '전이성 또는 절제 불가능한 국소 재발성': any_of에 전이성, 예외에 국소 재발 + 절제 불가
+    # '전이성 또는 절제 불가능한 국소진행성': any_of에 전이성, 예외에 국소진행성 + 절제 불가
     c = cond(any_of=[{"text": "전이성", "items": [item("disease", "eq", "metastatic")]}],
-             exceptions=[{"text": "국소 재발 절제 불가", "all_of": [item("recurrence", "eq", "locoregional"),
-                                                              item("operable", "eq", "no")]}])
+             exceptions=[{"text": "절제 불가 국소진행성", "all_of": [item("disease", "eq", "locally_advanced"),
+                                                               item("operable", "eq", "no")]}])
     assert ev(c) == "met"
-    early = record(disease="early", PIK3CA="positive")
-    loc = patient(recurrence={"status": present("locoregional")}, stage={"operable": present("no")})
-    assert ev(c, early, loc) == "met"                                                            # 예외로 통과
-    assert ev(c, early, patient(recurrence={"status": present("none")})) == "not_met"
+    la = record(disease="locally_advanced", PIK3CA="positive")
+    no_rec = lambda op: patient(recurrence={"status": present("none")}, stage={"operable": present(op)})
+    assert ev(c, la, no_rec("no")) == "met"                                                      # 예외로 통과
+    assert ev(c, la, no_rec("yes")) == "not_met"
     # unless: 항목이 실패해도 unless를 만족하면 통과
     it = item("prior_drugs", "not_contains", ["letrozole"], unless=item("days_end_to_recurrence", "gt", 100,
                                                                          of={"setting": ["adjuvant"]}))
     assert evaluate_item(it, patient(), record()) is True                                        # 900 - 700 = 200 > 100
+
+
+def test_operable_only_without_recurrence_d194():
+    """D #194: operable(진단 시 원발)은 재발이 없을 때만 쓰고, 예외의 '국소진행성'은 재발 환자에게 적용하지 않는다."""
+    op_no = cond([item("operable", "eq", "no")])
+    assert ev(op_no, ps=patient(stage={"operable": present("no")})) == "unknown"                 # 원격 재발: 진단 시 값 안 씀
+    assert ev(op_no, ps=patient(recurrence={"status": present("none")}, stage={"operable": present("no")})) == "met"
+    la = record(disease="locally_advanced", HER2="positive")
+    loc = patient(recurrence={"status": present("locoregional")}, stage={"operable": present("no")})
+    # r21 꼴: 전이성, 예외 '절제 불가능한 국소진행성' -> 국소 재발 환자는 예외가 거짓이라 불충족 (조건 확인 필요가 아님)
+    r21 = cond(any_of=[{"text": "전이성", "items": [item("disease", "eq", "metastatic")]}],
+               exceptions=[{"text": "절제 불가 국소진행성", "all_of": [item("disease", "eq", "locally_advanced"),
+                                                                 item("operable", "eq", "no")]}])
+    assert ev(r21, la, loc) == "not_met"
+    # r22 꼴: 절제 불가능(원발) / 절제 불가능(재발 병소) / 전이성 중 하나 -> 재발 병소 수술 기록이 없으면 알 수 없음
+    r22 = cond(any_of=[{"text": "절제 불가 또는 전이성", "items": [item("operable", "eq", "no"),
+                                                              item("recurrence_operable", "eq", "no"),
+                                                              item("disease", "eq", "metastatic")]}])
+    assert ev(r22, la, loc) == "unknown"                                                         # 전에는 진단 시 값으로 met
 
 
 def test_prior_drugs_and_failed():
