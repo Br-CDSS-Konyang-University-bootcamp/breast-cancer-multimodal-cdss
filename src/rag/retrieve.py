@@ -421,9 +421,26 @@ def retrieve_for_recommend(state: dict, biomarker_record: dict = None, as_of=Non
             if row.get("drug_classes") and set(row["drug_classes"]) == {"Chemotherapy"}:
                 reimbursement.append({**row, "matched_by": "ChT"})
                 seen.add(row["chunk_id"])
+    reimbursement = _post_neoadjuvant_rows_only(reimbursement, lines)
     if not with_reimbursement_only:
         return guideline, reimbursement
     only = search_reimbursement_rows(setting=disease, lines=lines["reimbursement"],
                                      subtype=biomarker_record.get("subtype"), as_of=as_of, exclude_ids=seen,
                                      prefer_classes=lines.get("classes", ()))
-    return guideline, reimbursement, only
+    return guideline, reimbursement, _post_neoadjuvant_rows_only(only, lines)
+
+
+def _post_neoadjuvant_rows_only(rows: list[dict], lines: dict) -> list[dict]:
+    """수술 후 결정에 선행 행을 더한 경우(_neoadjuvant_trastuzumab), 선행 차수로만 찾힌 행은 trastuzumab이 든 행만 남긴다.
+    선행 차수 검색에 지침 권고의 항암제(docetaxel·paclitaxel 등)도 쓰여 HER2 음성 선행 항암 행(bc-neo-her2neg-*)까지
+    딸려 왔다 (PC check_case VC-0105·0120, 2026-12-02). 수술 후 이어 쓰는 항HER2 요법만 받은 선행 행으로 인정된다"""
+    if lines["guideline"][:1] != ["adjuvant"] or "neoadjuvant" not in lines["reimbursement"]:
+        return rows
+    def keep(row):
+        row_lines = row.get("line") or []
+        if isinstance(row_lines, str):
+            row_lines = [row_lines]
+        if "adjuvant" in row_lines or "any" in row_lines or not row_lines:
+            return True
+        return "trastuzumab" in (row.get("drugs") or [])
+    return [r for r in rows if keep(r)]
