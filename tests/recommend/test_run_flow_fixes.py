@@ -705,6 +705,26 @@ def test_half_step_of_regimen_is_not_covered():
     assert run(["abemaciclib"])["reimbursement"] == "covered"                   # 받는 중인 내분비요법에 더하는 약
 
 
+def test_copay_by_drug_for_whole_step_of_regimen():
+    """단계를 통째로 쓴 후보(KEYNOTE-522 첫 단계 paclitaxel + carboplatin + pembrolizumab)도 그 요법의 약별 본인부담을 단다
+    (2026-12-02 VH-B0002: r21 급여인데 carboplatin·pembrolizumab 100/100이 빠졌다). 정확히 맞는 요법이 먼저다."""
+    from src.recommend.postprocess import _copay_by_drug
+    drugs = ["paclitaxel", "carboplatin", "pembrolizumab", "doxorubicin", "cyclophosphamide"]
+    combo = _row("kn522", drugs)
+    combo["reimbursement"].update(stage="combination", combination={"added_drug": ["pembrolizumab"], "added_drug_coverage": None,
+                                                                     "base_regimen": []})
+    combo["reimbursement"]["regimens"] = [{**_reg(drugs, copay={"paclitaxel": "급여", "carboplatin": "100/100",
+                                                                "pembrolizumab": "100/100", "doxorubicin": "급여",
+                                                                "cyclophosphamide": "급여"}),
+                                           "steps": [drugs[:3], ["doxorubicin", "cyclophosphamide", "pembrolizumab"]]}]
+    assert _copay_by_drug({"drugs": drugs[:3]}, [combo]) == {"paclitaxel": "급여", "carboplatin": "100/100",
+                                                              "pembrolizumab": "100/100"}
+    assert _copay_by_drug({"drugs": ["paclitaxel", "carboplatin"]}, [combo]) is None    # 단계를 반만 씀
+    exact = _row("pc", ["paclitaxel", "carboplatin", "pembrolizumab"])
+    exact["reimbursement"]["regimens"] = [_reg(drugs[:3], copay={d: "급여" for d in drugs[:3]})]
+    assert _copay_by_drug({"drugs": drugs[:3]}, [combo, exact])["carboplatin"] == "급여"
+
+
 def test_copay_by_drug_prefers_non_combination_row():
     """40장 행(ribociclib 추가, 100/100)과 다른 장 급여 행(ribociclib + letrozole 급여)이 함께 맞으면 다른 장 행의 값."""
     from src.recommend.postprocess import _copay_by_drug

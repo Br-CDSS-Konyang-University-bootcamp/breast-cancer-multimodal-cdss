@@ -372,10 +372,10 @@ def _regimen_for(option, chunk):
     return None, None
 
 
-def _partial_fit(option, chunk):
-    """약이 인정 요법의 일부인 후보가 요법의 단계를 통째로 쓰는가 (느슨한 대조에서 그 행의 급여로 볼지).
-    후보 약이 요법 약(+optional) 안에 있고, optional이 아닌 약마다 그 약이 든 단계 하나가 후보 약에 통째로 들어 있으면 True.
-    단계(steps)가 없는 요법은 약마다 한 단계로 본다 (예전 규칙과 같음)."""
+def _partial_regimen(option, chunk):
+    """약이 인정 요법의 일부인 후보가 요법의 단계를 통째로 쓰는 요법 (느슨한 대조에서 그 행의 급여로 볼지).
+    후보 약이 요법 약(+optional) 안에 있고, optional이 아닌 약마다 그 약이 든 단계 하나가 후보 약에 통째로 들어 있으면 맞다.
+    단계(steps)가 없는 요법은 약마다 한 단계로 본다 (예전 규칙과 같음). (맞은 요법, 후보 약 집합) 또는 (None, None)."""
     for drugs in _drug_sets(option):
         for r in _regimens(chunk):
             must, opt = {d.lower() for d in r["drugs"]}, {d.lower() for d in r.get("optional") or []}
@@ -384,8 +384,12 @@ def _partial_fit(option, chunk):
             steps = [{d.lower() for d in s} for s in r.get("steps") or []] or [{d} for d in must]
             full = set().union(*[s for s in steps if s <= drugs])
             if drugs - opt <= full:
-                return True
-    return False
+                return r, drugs
+    return None, None
+
+
+def _partial_fit(option, chunk):
+    return _partial_regimen(option, chunk)[0] is not None
 
 
 def _copay_by_drug(option, rows):
@@ -393,9 +397,11 @@ def _copay_by_drug(option, rows):
     40장(기타 항암제 병용요법) 첫머리 규칙: 조건을 만족하면 기존 요법 약은 기존 본인부담률이고, 더한 약은 '약값 전액
     본인부담(100/100)' 또는 '비급여'로 따로 적는다. 표에 '(비급여)' 표시가 없는 추가 약(added_drug_coverage 없음)은
     100/100으로 둔다 (D 청크는 이 약을 '급여'로 채운다, #175 리뷰 1번, 2026-11-30 확인).
-    40장 행과 다른 장의 급여 행이 함께 맞으면 다른 장 행을 먼저 쓴다 (예: ribociclib + letrozole 전이성 1차는 내분비 행에서 급여)."""
-    for c in sorted(rows, key=lambda c: (c.get("reimbursement") or {}).get("stage") == "combination"):
-        r, drugs = _regimen_for(option, c)
+    40장 행과 다른 장의 급여 행이 함께 맞으면 다른 장 행을 먼저 쓴다 (예: ribociclib + letrozole 전이성 1차는 내분비 행에서 급여).
+    정확히 맞는 요법이 없으면 단계를 통째로 쓴 요법(_partial_regimen, 급여 판정과 같은 규칙)의 값을 쓴다 (2026-12-02: 선행
+    paclitaxel + carboplatin + pembrolizumab이 r21 급여인데 carboplatin·pembrolizumab 100/100이 빠졌다, VH-B0002)."""
+    rows = sorted(rows, key=lambda c: (c.get("reimbursement") or {}).get("stage") == "combination")
+    for c, (r, drugs) in [(c, _regimen_for(option, c)) for c in rows] + [(c, _partial_regimen(option, c)) for c in rows]:
         if not r:
             continue
         cbd = r.get("copay_by_drug") or {}
