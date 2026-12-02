@@ -558,6 +558,24 @@ def _tnbc(options):
     return postprocess({"options": options}, TNBC_REC, [ICI, TIMING], ICI_ROWS, TODAY, phase="neoadjuvant")
 
 
+def test_adjuvant_pembrolizumab_only_after_neoadjuvant_pembrolizumab():
+    """ESMO EBC는 pembrolizumab을 선행요법부터 시작해 수술 후까지 이어 쓰도록만 권고한다 (tnbc-777c34·d13ffd).
+    수술 후 결정에서 선행으로 pembrolizumab을 받지 않았으면 pembrolizumab 후보를 지운다 (2026-12-02, 가상 병원 VH-T0210:
+    수술을 먼저 한 TNBC에 KEYNOTE-522 선행 요법). 받았으면 남기고, 선행 기록을 모르면(neo_drugs None) 그대로 둔다."""
+    adj = {**TNBC_REC, "setting": {"disease": "early", "line": "adjuvant"}}
+    kn = lambda: opt(therapy="수술 전 보조요법(neoadjuvant)으로 paclitaxel + carboplatin + pembrolizumab",   # noqa: E731
+                     drugs=["paclitaxel", "carboplatin", "pembrolizumab"], rationale=f"권고된다 [{ICI['chunk_id']}].",
+                     citations=[ICI["chunk_id"]])
+
+    def run(neo):
+        rec, log = postprocess({"options": [kn()]}, adj, [ICI], ICI_ROWS, TODAY, phase="adjuvant", neo_drugs=neo)
+        return [o["therapy"] for o in rec["options"]], log
+    therapies, log = run([])
+    assert therapies == [] and any("pembrolizumab 요법(선행부터 시작) 해당 없음" in m for m in log)
+    assert run(["paclitaxel", "carboplatin", "pembrolizumab"])[0] != []
+    assert run(None)[0] != []
+
+
 def test_gate_checks_drugs_named_in_class_option():
     """약 칸이 빈 계열 이름 후보도 이름에 적힌 약의 바이오마커를 본다 (2026-12-01 VC-0118 "ChT 6-8 주기 + olaparib").
     gBRCA를 모르면 후보를 빼고 검사 권고로, 양성이면 남긴다. 예를 든 괄호의 약은 보지 않는다."""

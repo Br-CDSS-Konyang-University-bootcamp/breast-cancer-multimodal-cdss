@@ -76,11 +76,15 @@ def _menopause_and_ofs(patient_state, confirmed_state):
     return meno, ofs
 
 
-def _neoadjuvant_drugs(patient_state):
-    """선행요법(treatment_history의 setting neoadjuvant)으로 받은 약 이름들. 수술 후 항HER2 후보의 급여 행 고르기에 쓴다."""
-    fields = (patient_state or {}).get("fields") or {}
-    return sorted({d.lower() for t in fields.get("treatment_history") or [] if t.get("setting") == "neoadjuvant"
-                   for d in t.get("drugs") or []})
+def _neoadjuvant_drugs(patient_state, confirmed_state=None):
+    """선행요법(setting neoadjuvant)으로 받은 약 이름들. 의사 확정값(prior_regimens)과 patient_state의 treatment_history를
+    합친다. 둘 다 없으면 None (모름). 수술 후 항HER2 후보의 급여 행 고르기, 수술 후 pembrolizumab 규칙에 쓴다."""
+    regs = _confirmed(confirmed_state, "prior_regimens")
+    history = ((patient_state or {}).get("fields") or {}).get("treatment_history")
+    if not isinstance(regs, list) and not isinstance(history, list):
+        return None
+    return sorted({d.lower() for t in (regs if isinstance(regs, list) else []) + (history if isinstance(history, list) else [])
+                   if t.get("setting") == "neoadjuvant" for d in t.get("drugs") or []})
 
 
 def _phase_and_bone(patient_state, biomarker_record, confirmed_state):
@@ -143,7 +147,7 @@ def recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_c
                                     conditions_checker, phase=phase, bone_metastasis=bone,
                                     high_risk_early=_confirmed(confirmed_state, "high_risk_early"),
                                     menopausal=menopausal, ofs=ofs, pcr=_confirmed(confirmed_state, "pcr"),
-                                    neo_drugs=_neoadjuvant_drugs(patient_state),
+                                    neo_drugs=_neoadjuvant_drugs(patient_state, confirmed_state),
                                     endocrine_relapse_12m=_confirmed(confirmed_state, "endocrine_relapse_12m"))
         log.extend(post_log)
         return out, len(rec["options"])
