@@ -289,6 +289,8 @@ def process_all_esmo() -> list[dict]:
     for stem in DOCS:
         all_chunks.extend(parse_esmo_chunks(esmo_md_dir / f"{stem}.md"))
 
+    from .line_overrides import apply_line_overrides
+    apply_line_overrides(all_chunks)  # 사람이 확인한 차수 보정표 esmo_line_overrides.csv (문장에 시점 단어가 없는 EBC 권고)
     from .chunk_role import apply_roles
     apply_roles(all_chunks)  # 청크 역할 (검토표 esmo_chunk_roles.csv의 사람 값 우선)
     output_json = CHUNKS_DIR / "esmo_chunks.json"
