@@ -182,11 +182,15 @@ const BASIS = {
 const reimbLabel = (o) => (o.reimbursement === "no_criteria" && BASIS[o.reimbursement_basis]) || REIMB[o.reimbursement] || o.reimbursement;
 const reimbClass = (o) => `${o.reimbursement}${o.reimbursement_basis === "conditions_not_met" ? " notmet" : ""}`;
 // 본인부담 (2026-11-30): 허가초과 행의 copay와, B가 급여 행의 인정 요법에서 단 약별 본인부담(copay_by_drug, D #175).
-// 약별은 기본 급여와 다른 약만 적는다 (예: abemaciclib 100/100, capivasertib 비급여). 모두 급여면 급여 분류로 충분
-const copayText = (o) => {
-  const odd = Object.entries(o.copay_by_drug || {}).filter(([, v]) => v !== "급여").map(([d, v]) => `${d} ${v}`);
-  return [o.copay, ...odd].filter(Boolean).map((t) => ` · 본인부담 ${t}`).join("");
-};
+// 약별은 약 이름 옆에 모두 적는다 (2026-12-02, 예: anastrozole (급여) + abemaciclib (급여)). 급여 판정은 조합(인정 요법)
+// 단위라, 약별 값은 급여로 판정된 조합에만 있다 (조건 불충족·행 없음은 조합째 급여 범위 밖)
+// 약마다 모두 (급여)이고 조건을 충족하면 '급여 (조건 충족)'은 약 이름 옆 표시와 겹쳐 적지 않는다 (2026-12-02)
+const withCopay = (o, d) => { const v = (o.copay_by_drug || {})[String(d).toLowerCase()]; return v ? `${d} (${v})` : d; };
+const drugsText = (o) => (o.drugs || []).map((d) => withCopay(o, d)).join(" + ");
+const allCovered = (o) => o.reimbursement === "covered" && (o.drugs || []).length > 0
+  && o.drugs.every((d) => (o.copay_by_drug || {})[String(d).toLowerCase()] === "급여");
+const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
+const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
 
 function vl(key, v) {
@@ -310,14 +314,14 @@ function candList(o) {
   const picked = CHOICE && CHOICE.action === "accept_option" && CHOICE.index === o.index ? CHOICE.cand : undefined;
   // 조합 줄에는 급여 분류와 급여 행만 보인다. 조합 묶음의 급여 상자(약 조합 N개로 펼쳐 판정 …)와 판정기 문장은
   // 행 번호와 겹쳐 보이지 않는다 (2026-11-26). 판정기 문장은 저장되는 결정 파일(reimbursement_reason)에 남는다
-  const rows = candRows(cands), reimb = (c) => `<span class="reimb ${esc(reimbClass(c))}">${esc(reimbLabel(c) + copayText(c))}</span>
+  const rows = candRows(cands), reimb = (c) => `${reimbText(c) ? ` · <span class="reimb ${esc(reimbClass(c))}">${esc(reimbText(c))}</span>` : ""}
       ${(c.reimbursement_citations || []).map(cite).join("")}`;
   return `<div class="cands"><b>약 조합 ${rows.length}개</b> <span class="headinfo">계열 이름이라 아래 처방 선택에서 조합을 하나 고릅니다${rows.some((r) => r.slot >= 0) ? " (LHRH 작용제는 그 줄에서 약을 고름)" : ""}</span>${rows.map((r) => {
     const c0 = cands[r.members[0]];
-    if (r.slot < 0) return `<div class="cand ${picked === r.members[0] ? "sel" : ""}">${esc(c0.drugs.join(" + "))} · ${reimb(c0)}</div>`;
+    if (r.slot < 0) return `<div class="cand ${picked === r.members[0] ? "sel" : ""}">${esc(drugsText(c0))}${reimb(c0)}</div>`;
     const alt = r.members.map((k) => cands[k].drugs[r.slot]).join(" 또는 ");
-    return `<div class="cand ${r.members.includes(picked) ? "sel" : ""}">${esc(c0.drugs.map((d, i) => i === r.slot ? `(${alt})` : d).join(" + "))}${r.members.map((k) =>
-      `<div class="lh ${picked === k ? "sel" : ""}">${esc(cands[k].drugs[r.slot])} · ${reimb(cands[k])}</div>`).join("")}</div>`;
+    return `<div class="cand ${r.members.includes(picked) ? "sel" : ""}">${esc(c0.drugs.map((d, i) => i === r.slot ? `(${alt})` : withCopay(c0, d)).join(" + "))}${r.members.map((k) =>
+      `<div class="lh ${picked === k ? "sel" : ""}">${esc(withCopay(cands[k], cands[k].drugs[r.slot]))}${reimb(cands[k])}</div>`).join("")}</div>`;
   }).join("")}</div>`;
 }
 
@@ -326,9 +330,9 @@ function candChoices(o) {
   const cands = o.candidates || [];
   return candRows(cands).map((r, n) => {
     const cur = rowPick(r, CHOICE.cand), c = cands[cur];
-    const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(d) : `<select data-row="${n}">${r.members.map((k) =>
-      `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(cands[k].drugs[r.slot])} · ${esc(reimbLabel(cands[k]))}</option>`).join("")}</select>`).join(" + ");
-    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbLabel(c) + copayText(c))}</span></div>`;
+    const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(withCopay(c, d)) : `<select data-row="${n}">${r.members.map((k) =>
+      `<option value="${k}" ${k === cur ? "selected" : ""}>${esc([withCopay(cands[k], cands[k].drugs[r.slot]), reimbText(cands[k])].filter(Boolean).join(" · "))}</option>`).join("")}</select>`).join(" + ");
+    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbText(c))}</span></div>`;
   }).join("");
 }
 
@@ -353,7 +357,7 @@ function renderRecs() {
       <div class="top"><span class="no">${n + 1}안</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
+      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`}
       ${candList(o)}
       ${applies.map((x) => `<div class="note">⚠ ${esc(x.text)}</div>`).join("")}
@@ -364,7 +368,7 @@ function renderRecs() {
       <div class="top"><span class="no">보조</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      <div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
+      <div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div></div>`).join("")}</div>`;
   if (opts.length > REC.shown) html += `<div class="sortnote"><button class="link" id="more">${MORE ? "접기" : `추천안 ${opts.length - REC.shown}개 더 보기`}</button></div>`;
   const general = notes.filter((x) => !(x.applies_to || []).length);
@@ -402,7 +406,7 @@ function renderChoices() {
     ${is("defer") ? `<select id="defer"><option value="">(이유)</option>${DEFER.map(([v, t]) => `<option value="${v}" ${CHOICE.reason === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>`;
   const supp = REC ? (REC.recommendation.supportive_options || []) : [];
   if (supp.length) html += `<div class="opt"><b>함께 처방할 보조 약물</b> <span class="headinfo">해당되면 체크 (여러 개 가능)</span></div>` +
-    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(reimbLabel(o))}</span></div>`).join("");
+    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(boxText(o))}</span></div>`).join("");
   html += `<datalist id="druglist">${D.drugs.map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
   $("#choices").innerHTML = html;
   document.querySelectorAll('#choices input[name="c"]').forEach((el) => el.onchange = () => {
