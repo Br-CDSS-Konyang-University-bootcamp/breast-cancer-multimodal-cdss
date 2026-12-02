@@ -72,6 +72,37 @@ def _present(field):
     return field.get("value") if isinstance(field, dict) and field.get("status") == "present" else None
 
 
+# 화면 1에서 의사가 확정한 값(confirmed_state items) 중 급여 조건 판정에 먼저 쓰는 것 (2026-12-02).
+# 조건 field -> (confirmed_state 항목, 값 바꾸기). 확정 값이 없으면(빈 칸·unknown) 예전처럼 patient_state를 읽는다.
+# 입력 전체를 confirmed_state로 바꾸는 일은 4명이 정할 일이라(handoff_confirmed_state_to_B.md §6 6번) 이 칸들만 쓴다:
+# 의사가 화면 1에서 채우는 칸인데 판정기가 읽지 않아, 채워도 '조건 확인 필요'가 남던 것
+CONFIRMED_FIELDS = {"menopause": ("menopausal_status", lambda v: v),
+                    "bone_metastasis": ("bone_metastasis_imaging", {"yes": True, "no": False}.get),
+                    "recent_therapy_28d": ("recent_therapy_28d", lambda v: v if v in ("yes", "no") else None)}
+
+
+def with_confirmed(patient_state, confirmed_state):
+    """patient_state에 판정용 확정값(_confirmed)을 붙인 사본. confirmed_state가 없으면 그대로.
+    _confirmed["no_prior_regimens"]: 의사가 확정한 이전 요법이 빈 목록이면 '받은 적 없음'으로 본다
+    (투약 기록이 빈 목록일 때 안 받은 건지 기록이 없는 건지 모르는 문제, D 요청 2026-10-22를 의사 확정으로 푼다).
+    전이성이 아닌 결정에서 이전 요법 칸이 비어 있는 것도 같다: 화면 1이 이전 요법이 없으면 그 칸을 '이전 요법 없음'으로
+    잠그고 저장하지 않는다 (screen1 ROWS prior_regimens, drop_not_applicable)."""
+    items = (confirmed_state or {}).get("items") or {}
+    if not items:
+        return patient_state
+    conf = {}
+    for field, (key, conv) in CONFIRMED_FIELDS.items():
+        v = (items.get(key) or {}).get("confirmed")
+        v = conv(v) if v not in (None, "unknown") else None
+        if v is not None:
+            conf[field] = v
+    regimens = (items.get("prior_regimens") or {}).get("confirmed")
+    early = (items.get("setting.disease") or {}).get("confirmed") not in (None, "metastatic")
+    if regimens == [] or (regimens is None and early):
+        conf["no_prior_regimens"] = True
+    return {**(patient_state or {}), "_confirmed": conf}
+
+
 def _drug_classes():
     """{약 일반명: {약 이름, drug_class, drug_subclass}} (공용 사전)."""
     if not hasattr(_drug_classes, "cache"):
@@ -264,6 +295,9 @@ def _value(field, it, patient_state, record):
     stage, patient = fields.get("stage") or {}, fields.get("patient") or {}
     recurrence = fields.get("recurrence") or {}
     of = it.get("of")
+    confirmed = (patient_state or {}).get("_confirmed") or {}
+    if field in confirmed and field in CONFIRMED_FIELDS:   # 화면 1 의사 확정값이 먼저 (with_confirmed)
+        return confirmed[field]
     if field in ("her2", "er", "pr"):
         s = _marker(record, field.upper())
         return s if s in JUDGED else None
@@ -359,9 +393,15 @@ def _value(field, it, patient_state, record):
     if field == "days_since_last_dose":
         return _days_since(fields, of, (patient_state or {}).get("index_day"))
     if field == "treatment_years":
+        # '투여기간: 5년' 같은 상한. 그 약을 받은 적이 없으면 지금까지 0년 (cycles_total과 같은 규칙, 2026-12-02).
+        # of가 없는 항목은 그 급여 행의 약으로 본다 (_fill_row_drugs). 투약 이력 칸 자체가 없을 때만 알 수 없음
+        if fields.get("treatment_history") is None:
+            return None
         rows = _entries(fields, of)
+        if not rows:
+            return 0
         days = [_duration_days(t, (patient_state or {}).get("index_day")) for t in rows]
-        if not rows or any(d is None for d in days):
+        if any(d is None for d in days):
             return None
         return sum(days) / 365
     if field == "cycles_total":
@@ -427,8 +467,10 @@ def _evaluate_one(it, patient_state, record):
         has = [any(_has_drug(t, w) for t in rows) for w in wants]
         if op == "contains":
             return all(has)
-        if op == "not_contains":   # 투약 기록이 빈 목록이면 안 받은 건지 기록이 없는 건지 몰라 알 수 없음 (D 요청 2026-10-22)
-            return None if not fields.get("treatment_history") else not any(has)
+        if op == "not_contains":   # 투약 기록이 빈 목록이면 안 받은 건지 기록이 없는 건지 몰라 알 수 없음 (D 요청 2026-10-22).
+            # 의사가 화면 1에서 '이전 요법 없음'으로 확정했으면 받은 적 없음 (with_confirmed, 2026-12-02)
+            known_none = ((patient_state or {}).get("_confirmed") or {}).get("no_prior_regimens")
+            return None if not fields.get("treatment_history") and not known_none else not any(has)
         return None
     have = _value(field, it, patient_state, record)
     if isinstance(have, bool) and field not in BOOL_FIELDS:
@@ -521,16 +563,40 @@ def evaluate_conditions(cond, patient_state, record):
 REVIEW_NOTE = "D 검수 조건, 의료진 검토 전"
 
 
-def make_conditions_checker(patient_state, record, conditions_reviewed=True):
+def _fill_row_drugs(cond, drugs):
+    """of가 없는 투여기간(treatment_years) 항목은 그 급여 행의 약 투여기간으로 본다 (예: anastrozole 행의 '투여기간: 5년').
+    of가 없으면 모든 투약 기간을 더하던 것 (2026-12-02). 조건 사본을 돌려준다."""
+    if not drugs:
+        return cond
+
+    def fix(it):
+        return {**it, "of": {"drugs": list(drugs)}} if it.get("field") == "treatment_years" and not it.get("of") else it
+    out = dict(cond)
+    for key in ("all_of", "stage_rules"):
+        if cond.get(key):
+            out[key] = [fix(it) for it in cond[key]]
+    if cond.get("any_of"):
+        out["any_of"] = [{**g, "items": [fix(it) for it in g.get("items") or []]} for g in cond["any_of"]]
+    if cond.get("any_of_exceptions"):
+        out["any_of_exceptions"] = [{**e, "all_of": [fix(it) for it in e.get("all_of") or []]}
+                                    for e in cond["any_of_exceptions"]]
+    return out
+
+
+def make_conditions_checker(patient_state, record, conditions_reviewed=True, confirmed_state=None):
     """recommend()·postprocess()의 conditions_checker. (option, 시행 중인 급여 청크 목록) -> {status, reason}.
     D가 급여 조건 131행 검수를 마쳐(2026-11-04) 기본값은 확정 판정(conditions_reviewed=True)이다. 의료진 검토는 할 수 없어
     확정 판정의 이유 끝에 REVIEW_NOTE를 붙인다 (B 결정, 사용자 확인 2026-11-04). conditions_reviewed=False면 충족이든
-    불충족이든 확정하지 않고 unknown(급여(조건 확인 필요))으로 돌려준다."""
+    불충족이든 확정하지 않고 unknown(급여(조건 확인 필요))으로 돌려준다.
+    confirmed_state(화면 1 확정)를 주면 CONFIRMED_FIELDS 칸과 '이전 요법 없음'은 의사 확정값으로 판정한다 (with_confirmed)."""
+    patient_state = with_confirmed(patient_state, confirmed_state)
+
     def check(option, chunks):
         results = []
         for c in chunks:
             cond = (c.get("reimbursement") or {}).get("conditions")
             if cond:
+                cond = _fill_row_drugs(cond, c.get("drugs"))
                 results.append((c["chunk_id"], evaluate_conditions(cond, patient_state, record)))
         if not results:
             return {"status": "unknown", "reason": "급여 청크에 투여 조건 없음"}

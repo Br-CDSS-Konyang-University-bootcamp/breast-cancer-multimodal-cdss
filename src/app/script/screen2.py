@@ -158,7 +158,7 @@ class Recommender:
             with open(INDEX_STATUS, encoding="utf-8") as f:
                 index = json.load(f)
             rec, log, errors = recommend(patient_state, br, guideline, reimb, make_llm(config=config), index["index_status"],
-                                         config.model, conditions_checker=make_conditions_checker(patient_state, br),
+                                         config.model, conditions_checker=make_conditions_checker(patient_state, br, confirmed_state=confirmed_state),
                                          confirmed_state=confirmed_state)
             out = {"recommendation": rec, "ranked": ranked(rec["options"]), "shown": SHOWN, "log": log,
                    "schema_errors": errors, "index_summary": index.get("summary"),
