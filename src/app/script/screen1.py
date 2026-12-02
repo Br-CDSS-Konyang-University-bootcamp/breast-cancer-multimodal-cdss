@@ -5,6 +5,7 @@
     python -m src.app.script.screen1 --cases data/virtual_hospital/tcga/charts data/virtual_hospital/tcga_recur/charts \
         data/virtual_hospital/local/bcnb/charts                     # 가상 병원 환자 (여러 폴더)
     python -m src.app.script.screen1 --db --llm-host http://127.0.0.1:11435   # 가상 병원 DB에 요청 (db build 먼저)
+    python -m src.app.script.screen1 --db --host 0.0.0.0   # 같은 망의 다른 PC에서 http://<이 PC IP>:8501 로 접속
 
 화면 규격 (사용자 결정 2026-11-02, notes/ui_design_2026-10-21.md §4를 바꿈):
 - 병리 판정(T·N·병기, ER 판정)은 보고서가 나오기 전에 끝난 일이라 화면 1에서 다시 고르지 않는다.
@@ -17,7 +18,9 @@
                            칸마다 확인 (전체 확인 가능), 바꾸면 사유
     C 보고서 값            T·N·병기군·림프절 수·등급 등 원문 그대로. 고르지 않고, 추출 오류일 때만 [고치기]
 
-- 표준 라이브러리만 쓴다. 환자 정보가 들어가므로 127.0.0.1에만 연다.
+- 표준 라이브러리만 쓴다. 환자 정보가 들어가므로 기본은 127.0.0.1(이 PC)에만 연다. --host 0.0.0.0이면 같은 망의
+  다른 PC에서도 열린다 (2026-12-02, 팀원 확인용). 로그인이 없으니 팀만 있는 망에서 쓰는 동안만 열고, 인터넷에는 열지 않는다
+  (차트 글은 이 PC와 로컬 모델 밖으로 나가지 않는다는 원칙, BCNB 파생 자료 재배포 금지).
 - 서버는 상태를 갖지 않는다. 화면이 초안을 들고 있고, 칸을 바꿀 때마다 /api/set이 새 초안을 돌려준다.
   확정값 계산은 모두 src/input/script/confirmed.py가 한다.
 - 각 모듈의 공개 함수만 부른다: A pipeline.split (문서 나누기), A confirmed.*, B assess()·subtype_of().
@@ -39,6 +42,7 @@ import csv
 import importlib.util
 import json
 import re
+import socket
 import sys
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -635,6 +639,8 @@ def make_handler(app: App):
 def main():
     ap = argparse.ArgumentParser(description="화면 1 처방 조건 확인 + 화면 2 처방 추천·선택 로컬 서버")
     ap.add_argument("--port", type=int, default=8501)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="여는 주소. 기본 127.0.0.1(이 PC만). 0.0.0.0이면 같은 망의 다른 PC에서도 열린다 (로그인 없음, 인터넷에 열지 말 것)")
     ap.add_argument("--cases", type=Path, nargs="+", default=[DEFAULT_CASES],
                     help="사례 폴더 (여럿 가능, 예: data/virtual_hospital/tcga/charts data/virtual_hospital/tcga_recur/charts)")
     ap.add_argument("--db", type=Path, nargs="?", const=True, default=None,
@@ -656,10 +662,24 @@ def main():
     else:
         store = args.save_dir.resolve()
     app = App(source, store, args.app_dir.resolve() if args.app_dir else None, args.model, args.llm_host)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app))
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(app))
     where = app.store.path if app.store.kind == "records_db" else app.store.save_dir
     print(f"화면 1: http://127.0.0.1:{args.port}  ({app.source.kind}, 사례 {len(app.cases())}개, 확정 저장 {where})")
+    if args.host not in ("127.0.0.1", "localhost"):
+        print("같은 망의 다른 PC에서: " + ", ".join(f"http://{ip}:{args.port}" for ip in lan_addresses(args.host)))
+        print("주의: 로그인이 없어 같은 망의 누구나 열 수 있습니다. 팀만 있는 망에서 쓰는 동안만 여세요.")
     server.serve_forever()
+
+
+def lan_addresses(host: str) -> list[str]:
+    """다른 PC가 접속할 이 PC 주소. 0.0.0.0이면 이 PC의 IPv4 주소들 (밖으로 요청을 보내지 않고 이름으로만 찾는다)."""
+    if host not in ("0.0.0.0", ""):
+        return [host]
+    try:
+        ips = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        ips = []
+    return [ip for ip in ips if not ip.startswith("127.")] or ["<이 PC의 IP>"]
 
 
 if __name__ == "__main__":

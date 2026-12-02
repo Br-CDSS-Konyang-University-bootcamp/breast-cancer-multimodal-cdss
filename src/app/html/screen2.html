@@ -41,8 +41,14 @@ header h1 { font-size: 15px; margin: 0; }
 .band div::before { content: "⚠ "; }
 .band b { margin-right: 6px; }
 
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(460px, 1.45fr); gap: 12px; padding: 12px 16px; }
-.col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 12px minmax(460px, 1.45fr); padding: 12px 16px; }
+/* 칸 경계: 끌면 크기가 바뀌고, 두 번 누르면 처음 크기 (2026-12-02) */
+.split { position: relative; cursor: col-resize; touch-action: none; flex: 0 0 12px; }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; }
+.split.row { cursor: row-resize; }
+.split.row::after { top: 5px; bottom: auto; left: 0; right: 0; width: auto; height: 2px; }
+.split:hover::after, .split.drag::after { background: var(--accent); }
+.col { min-height: 0; display: flex; flex-direction: column; }
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
 .pane > h2 { font-size: 13px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .pane > h2 small { font-weight: 400; color: var(--muted); }
@@ -110,8 +116,10 @@ header h1 { font-size: 15px; margin: 0; }
 
 @media (max-width: 900px) {
   body { display: block; }
-  .layout { grid-template-columns: 1fr; }
-  #pick { max-height: none; }
+  .layout { grid-template-columns: 1fr !important; gap: 12px; }
+  .col { gap: 12px; }
+  .split { display: none; }
+  #pick { max-height: none !important; flex: 0 0 auto !important; }
   .kv { grid-template-columns: 100px 1fr; }
 }
 </style>
@@ -130,11 +138,13 @@ header h1 { font-size: 15px; margin: 0; }
       <div class="body" id="state"></div>
     </section>
   </div>
+  <div class="split" id="colsplit" title="끌어서 칸 너비 조절 · 두 번 누르면 처음 크기"></div>
   <div class="col">
     <section class="pane" id="recs">
       <h2>처방 추천 <small id="recinfo"></small><span class="right" id="recbtn"></span></h2>
       <div class="body" id="cards"><div class="progress">불러오는 중…</div></div>
     </section>
+    <div class="split row" id="rowsplit" title="끌어서 칸 높이 조절 · 두 번 누르면 처음 크기"></div>
     <section class="pane" id="pick">
       <h2>의사 처방 선택 <small>추천안, 현재 치료 유지, 기타(직접 처방), 보류 중 하나 + 보조 약물</small></h2>
       <div class="body">
@@ -172,11 +182,15 @@ const BASIS = {
 const reimbLabel = (o) => (o.reimbursement === "no_criteria" && BASIS[o.reimbursement_basis]) || REIMB[o.reimbursement] || o.reimbursement;
 const reimbClass = (o) => `${o.reimbursement}${o.reimbursement_basis === "conditions_not_met" ? " notmet" : ""}`;
 // 본인부담 (2026-11-30): 허가초과 행의 copay와, B가 급여 행의 인정 요법에서 단 약별 본인부담(copay_by_drug, D #175).
-// 약별은 기본 급여와 다른 약만 적는다 (예: abemaciclib 100/100, capivasertib 비급여). 모두 급여면 급여 분류로 충분
-const copayText = (o) => {
-  const odd = Object.entries(o.copay_by_drug || {}).filter(([, v]) => v !== "급여").map(([d, v]) => `${d} ${v}`);
-  return [o.copay, ...odd].filter(Boolean).map((t) => ` · 본인부담 ${t}`).join("");
-};
+// 약별은 약 이름 옆에 모두 적는다 (2026-12-02, 예: anastrozole (급여) + abemaciclib (급여)). 급여 판정은 조합(인정 요법)
+// 단위라, 약별 값은 급여로 판정된 조합에만 있다 (조건 불충족·행 없음은 조합째 급여 범위 밖)
+// 약마다 모두 (급여)이고 조건을 충족하면 '급여 (조건 충족)'은 약 이름 옆 표시와 겹쳐 적지 않는다 (2026-12-02)
+const withCopay = (o, d) => { const v = (o.copay_by_drug || {})[String(d).toLowerCase()]; return v ? `${d} (${v})` : d; };
+const drugsText = (o) => (o.drugs || []).map((d) => withCopay(o, d)).join(" + ");
+const allCovered = (o) => o.reimbursement === "covered" && (o.drugs || []).length > 0
+  && o.drugs.every((d) => (o.copay_by_drug || {})[String(d).toLowerCase()] === "급여");
+const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
+const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
 
 function vl(key, v) {
@@ -300,14 +314,14 @@ function candList(o) {
   const picked = CHOICE && CHOICE.action === "accept_option" && CHOICE.index === o.index ? CHOICE.cand : undefined;
   // 조합 줄에는 급여 분류와 급여 행만 보인다. 조합 묶음의 급여 상자(약 조합 N개로 펼쳐 판정 …)와 판정기 문장은
   // 행 번호와 겹쳐 보이지 않는다 (2026-11-26). 판정기 문장은 저장되는 결정 파일(reimbursement_reason)에 남는다
-  const rows = candRows(cands), reimb = (c) => `<span class="reimb ${esc(reimbClass(c))}">${esc(reimbLabel(c) + copayText(c))}</span>
+  const rows = candRows(cands), reimb = (c) => `${reimbText(c) ? ` · <span class="reimb ${esc(reimbClass(c))}">${esc(reimbText(c))}</span>` : ""}
       ${(c.reimbursement_citations || []).map(cite).join("")}`;
   return `<div class="cands"><b>약 조합 ${rows.length}개</b> <span class="headinfo">계열 이름이라 아래 처방 선택에서 조합을 하나 고릅니다${rows.some((r) => r.slot >= 0) ? " (LHRH 작용제는 그 줄에서 약을 고름)" : ""}</span>${rows.map((r) => {
     const c0 = cands[r.members[0]];
-    if (r.slot < 0) return `<div class="cand ${picked === r.members[0] ? "sel" : ""}">${esc(c0.drugs.join(" + "))} · ${reimb(c0)}</div>`;
+    if (r.slot < 0) return `<div class="cand ${picked === r.members[0] ? "sel" : ""}">${esc(drugsText(c0))}${reimb(c0)}</div>`;
     const alt = r.members.map((k) => cands[k].drugs[r.slot]).join(" 또는 ");
-    return `<div class="cand ${r.members.includes(picked) ? "sel" : ""}">${esc(c0.drugs.map((d, i) => i === r.slot ? `(${alt})` : d).join(" + "))}${r.members.map((k) =>
-      `<div class="lh ${picked === k ? "sel" : ""}">${esc(cands[k].drugs[r.slot])} · ${reimb(cands[k])}</div>`).join("")}</div>`;
+    return `<div class="cand ${r.members.includes(picked) ? "sel" : ""}">${esc(c0.drugs.map((d, i) => i === r.slot ? `(${alt})` : withCopay(c0, d)).join(" + "))}${r.members.map((k) =>
+      `<div class="lh ${picked === k ? "sel" : ""}">${esc(withCopay(cands[k], cands[k].drugs[r.slot]))}${reimb(cands[k])}</div>`).join("")}</div>`;
   }).join("")}</div>`;
 }
 
@@ -316,9 +330,9 @@ function candChoices(o) {
   const cands = o.candidates || [];
   return candRows(cands).map((r, n) => {
     const cur = rowPick(r, CHOICE.cand), c = cands[cur];
-    const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(d) : `<select data-row="${n}">${r.members.map((k) =>
-      `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(cands[k].drugs[r.slot])} · ${esc(reimbLabel(cands[k]))}</option>`).join("")}</select>`).join(" + ");
-    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbLabel(c) + copayText(c))}</span></div>`;
+    const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(withCopay(c, d)) : `<select data-row="${n}">${r.members.map((k) =>
+      `<option value="${k}" ${k === cur ? "selected" : ""}>${esc([withCopay(cands[k], cands[k].drugs[r.slot]), reimbText(cands[k])].filter(Boolean).join(" · "))}</option>`).join("")}</select>`).join(" + ");
+    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbText(c))}</span></div>`;
   }).join("");
 }
 
@@ -343,7 +357,7 @@ function renderRecs() {
       <div class="top"><span class="no">${n + 1}안</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
+      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`}
       ${candList(o)}
       ${applies.map((x) => `<div class="note">⚠ ${esc(x.text)}</div>`).join("")}
@@ -354,7 +368,7 @@ function renderRecs() {
       <div class="top"><span class="no">보조</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      <div class="reimb ${esc(reimbClass(o))}">${esc(reimbLabel(o) + copayText(o))}
+      <div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
         <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div></div>`).join("")}</div>`;
   if (opts.length > REC.shown) html += `<div class="sortnote"><button class="link" id="more">${MORE ? "접기" : `추천안 ${opts.length - REC.shown}개 더 보기`}</button></div>`;
   const general = notes.filter((x) => !(x.applies_to || []).length);
@@ -392,7 +406,7 @@ function renderChoices() {
     ${is("defer") ? `<select id="defer"><option value="">(이유)</option>${DEFER.map(([v, t]) => `<option value="${v}" ${CHOICE.reason === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>`;
   const supp = REC ? (REC.recommendation.supportive_options || []) : [];
   if (supp.length) html += `<div class="opt"><b>함께 처방할 보조 약물</b> <span class="headinfo">해당되면 체크 (여러 개 가능)</span></div>` +
-    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(reimbLabel(o))}</span></div>`).join("");
+    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(boxText(o))}</span></div>`).join("");
   html += `<datalist id="druglist">${D.drugs.map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
   $("#choices").innerHTML = html;
   document.querySelectorAll('#choices input[name="c"]').forEach((el) => el.onchange = () => {
@@ -434,6 +448,45 @@ async function save() {
     : `<p class="saved">저장함: ${esc(data.path)} · ${esc(data.doc.action === "defer" ? "보류 (" + Object.fromEntries(DEFER)[data.doc.defer_reason] + ")" : (data.doc.action === "continue_current" ? "현재 치료 유지: " : "") + data.doc.therapy)}${data.doc.supportive.length ? ` · 보조 약물: ${esc(data.doc.supportive.map((s) => s.therapy).join(", "))}` : ""}. 결과 보고서(설계 §6)는 아직 없습니다.</p>`;
   $("#msg").scrollIntoView({ block: "nearest" });
 }
+
+// 칸 경계 끌기 (2026-12-02, 화면 1과 같은 함수). measure(포인터 이벤트) → px, set(px 또는 처음 크기 null)
+function resizer(handle, key, measure, set) {
+  try { const v = +localStorage.getItem(key); if (v) set(v); } catch (e) {}
+  handle.addEventListener("dblclick", () => { set(null); try { localStorage.removeItem(key); } catch (e) {} });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("drag");
+    const move = (m) => set(measure(m));
+    const up = () => {
+      handle.classList.remove("drag");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      try { if (handle.dataset.px) localStorage.setItem(key, handle.dataset.px); } catch (e) {}
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+}
+(() => {
+  // 왼쪽(환자 상태) 칸 너비. 양쪽 최소 너비(300px, 460px)는 그대로 지킨다
+  const layout = $(".layout"), cols = $("#colsplit");
+  resizer(cols, "screen2.leftWidth", (m) => m.clientX - layout.getBoundingClientRect().left - 16 - 6, (px) => {
+    if (px === null) { layout.style.gridTemplateColumns = ""; delete cols.dataset.px; return; }
+    px = Math.round(Math.max(300, Math.min(px, layout.clientWidth - 32 - 12 - 460)));
+    layout.style.gridTemplateColumns = `${px}px 12px minmax(460px, 1fr)`;
+    cols.dataset.px = px;
+  });
+  // 오른쪽 아래(의사 처방 선택) 칸 높이. 위·아래 칸 모두 120px은 남긴다
+  const pick = $("#pick"), rows = $("#rowsplit"), col = pick.parentElement;
+  resizer(rows, "screen2.pickHeight", (m) => col.getBoundingClientRect().bottom - m.clientY - 6, (px) => {
+    if (px === null) { pick.style.flex = ""; pick.style.maxHeight = ""; delete rows.dataset.px; return; }
+    px = Math.round(Math.max(120, Math.min(px, col.clientHeight - 12 - 120)));
+    pick.style.flex = `0 0 ${px}px`;
+    pick.style.maxHeight = "none";
+    rows.dataset.px = px;
+  });
+})();
 
 init().catch((e) => { $("#cards").innerHTML = `<div class="progress">${esc(e.message)}</div>`; });
 </script>

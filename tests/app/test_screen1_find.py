@@ -41,3 +41,9 @@ def test_draft_opens_found_case():
     assert APP.draft(case)["draft"]["patient_ref"] == "VH-T0043-R"
     with pytest.raises(KeyError):
         APP.draft("VH-T9999")
+
+
+def test_lan_addresses_for_host_option():
+    """--host (2026-12-02): 주소를 주면 그대로, 0.0.0.0이면 이 PC의 IPv4 주소(127.x 제외)를 이름으로만 찾는다."""
+    assert s.lan_addresses("192.168.0.5") == ["192.168.0.5"]
+    assert all(not ip.startswith("127.") for ip in s.lan_addresses("0.0.0.0"))

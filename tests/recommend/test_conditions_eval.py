@@ -346,6 +346,45 @@ def test_cycles_total_zero_when_drug_never_given():
     assert evaluate_item(it, no_history, record()) is None
 
 
+def test_treatment_years_zero_when_drug_never_given_and_row_drugs_fill_of():
+    """'투여기간: 5년' 상한: 그 약을 받은 적이 없으면 0년이라 충족 (cycles_total과 같은 규칙, 2026-12-02).
+    of가 없는 항목은 그 급여 행의 약으로 본다 (예전에는 모든 투약 기간을 더했다)."""
+    from src.recommend.conditions_eval import _fill_row_drugs
+    years = item("treatment_years", "lte", 5)
+    assert evaluate_item({**years, "of": {"drugs": ["anastrozole"]}}, patient(), record()) is True   # letrozole만 받음
+    filled = _fill_row_drugs(cond([years], any_of=[{"text": "g", "items": [years]}]), ["anastrozole", "abemaciclib"])
+    assert filled["all_of"][0]["of"] == {"drugs": ["anastrozole", "abemaciclib"]}
+    assert filled["any_of"][0]["items"][0]["of"] == {"drugs": ["anastrozole", "abemaciclib"]}
+    long_letrozole = patient(treatment_history=[{"drugs": ["letrozole"], "setting": "adjuvant", "start_day": 0,
+                                                 "end_day": 2200, "duration_days": 2200}])
+    assert ev(cond([years]), ps=long_letrozole) == "not_met"                        # of 없이 그대로면 모든 투약 6년
+    assert ev(_fill_row_drugs(cond([years]), ["anastrozole"]), ps=long_letrozole) == "met"
+
+
+def test_doctor_confirmed_values_used_for_conditions():
+    """화면 1 의사 확정값(confirmed_state)을 판정에 먼저 쓴다 (2026-12-02): 폐경, 골전이 영상, 최근 4주 투약, 이전 요법 없음.
+    확정값이 비면 예전처럼 patient_state를 읽는다."""
+    from src.recommend.conditions_eval import with_confirmed
+
+    def cs(disease="metastatic", **items):
+        return {"items": {"setting.disease": {"confirmed": disease}, **{k: {"confirmed": v} for k, v in items.items()}}}
+    rchunk = {"chunk_id": "r1", "drugs": ["anastrozole", "ribociclib"],
+              "reimbursement": {"conditions": cond([item("menopause", "eq", "premenopausal"),
+                                                    item("bone_metastasis", "eq", True),
+                                                    item("prior_drugs", "not_contains", ["AI_nonsteroidal"])])}}
+    empty = patient(treatment_history=[])
+    check = lambda c: make_conditions_checker(empty, record(), confirmed_state=c)({"drugs": ["x"]}, [rchunk])["status"]  # noqa: E731
+    assert check(None) == "not_met"                                                  # patient_state는 폐경 후
+    assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging="yes", prior_regimens=[])) == "met"
+    assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging="yes")) == "unknown"   # 전이성인데 이전 요법 칸 없음
+    assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging=None, prior_regimens=[])) == "unknown"
+    assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging="no", prior_regimens=[])) == "not_met"
+    # 조기 결정은 이전 요법이 없으면 화면 1이 그 칸을 '이전 요법 없음'으로 잠그고 저장하지 않는다
+    assert with_confirmed(empty, cs("early"))["_confirmed"] == {"no_prior_regimens": True}
+    assert "no_prior_regimens" not in with_confirmed(empty, cs("early", prior_regimens=[{"drugs": ["tamoxifen"]}]))["_confirmed"]
+    assert with_confirmed(empty, None) is empty
+
+
 def test_unmapped_phrase_with_known_check_shows_check():
     """D가 unmapped로 둔 '재발 위험이 높은'(40장 ribociclib 보조요법)은 판정하지 않고, 사전(unmapped_checks.csv)의
     NATALEE 확인 기준을 이유에 적는다 (#184 팀 결정 3번, D #188). 사전에 없는 문구는 예전처럼 개수만 적는다."""
