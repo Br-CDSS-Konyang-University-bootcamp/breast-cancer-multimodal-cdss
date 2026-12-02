@@ -1414,7 +1414,6 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     if disease != "metastatic":
         kept_main = []
         esmo_risk = (high_risk_early or {}).get("esmo") if isinstance(high_risk_early, dict) else None
-        neo_set = {d.lower() for d in neo_drugs or []}
         for o in main:
             drugs = {d.lower() for d in o.get("drugs") or []}
             # 계열 이름 후보(#151)는 약 목록이 비어 있어 요법 이름의 약 이름도 본다 (2026-11-17, 20261116 VC-0121·0124)
@@ -1427,13 +1426,6 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
                 why = "선행요법 결정이라 수술 뒤에 쓰는 약은 해당 없음"
             elif esmo_risk == "no" and "abemaciclib" in drugs | named:
                 why = "고위험 조기 유방암이 아니라 abemaciclib 보조요법 해당 없음"
-            elif (phase == "adjuvant" and neo_drugs is not None and "pembrolizumab" not in neo_set
-                  and ("pembrolizumab" in drugs | {d for c in o.get("candidates") or [] for d in c["drugs"]}
-                       or "pembrolizumab" in therapy.lower())):
-                # ESMO EBC는 pembrolizumab을 선행요법부터 시작해 수술 후까지 이어 쓰도록만 권고한다 (tnbc-777c34·d13ffd).
-                # 수술을 먼저 했거나 선행으로 pembrolizumab을 받지 않은 환자의 수술 후 결정에는 해당 없다
-                # (2026-12-02, 가상 병원 VH-T0210·T0572: 수술 후 TNBC에 KEYNOTE-522 선행 요법이 후보로 나옴). 선행 기록을 모르면 두지 않는다
-                why = "선행요법으로 pembrolizumab을 받지 않은 환자의 수술 후 결정이라 pembrolizumab 요법(선행부터 시작) 해당 없음"
             if why:
                 log.append(f"후보 삭제: {o.get('therapy')} ({why})")
             else:
