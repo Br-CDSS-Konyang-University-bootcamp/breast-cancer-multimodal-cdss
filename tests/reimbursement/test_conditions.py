@@ -607,6 +607,10 @@ def test_fields_follow_input_paths():
     # 수술 예정(planned, A 스키마 2026-11-12)도 의도가 curative일 때만 절제 가능 (D 결정 2026-12-01)
     assert "planned 이고 surgery_intent.value = curative -> yes" in cm.FIELDS["recurrence_operable"][0]
     assert "planned -> yes" not in cm.FIELDS["recurrence_operable"][0]
+    # operable은 진단 시 원발 병변 값이라 재발이 있으면 알 수 없음, 재발 병소는 recurrence_operable (2026-12-02, B 동의)
+    op = cm.FIELDS["operable"][0]
+    assert "재발이 없을 때만 씀 (진단 시 TNM)" in op and "재발이 있으면" in op and "recurrence_operable로 판정" in op
+    assert cm.FIELDS["operable"][2] == ["yes", "no"]
     # 설명의 값이 patient_state 스키마 enum에 있는지
     schema = Path(__file__).resolve().parents[2] / "schemas" / "patient_state.json"
     assert '"planned"' in schema.read_text(encoding="utf-8")
