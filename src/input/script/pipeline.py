@@ -678,8 +678,8 @@ PARSERS = {
     "recurrence.metastasis_day": _metastasis_day,
     "recurrence.recurrence_day": _day_field,
     # 수술 예정은 planned (2026-11-12). '수술 예정 없음'은 no
-    "recurrence.surgery": _need(SURGERY.pattern, lambda q, ctx: "planned" if _yes_no(q) == "yes" and PLANNED.search(q)
-                                else _yes_no(q)),
+    "recurrence.surgery": _need(SURGERY.pattern, lambda q, ctx: "planned" if _yes_no(q) == "yes" and
+                                (PLANNED.search(q) or _planned_after(q, ctx)) else _yes_no(q)),
     # 수술 목적은 그 줄에 수술·절제가 있을 때만 ('고식 항암'의 '고식'을 받지 않는다, 2026-10-28 시험 VC-0114·0127)
     "recurrence.surgery_intent": lambda q, ctx: _intent(q, ctx) if SURGERY.search(q + " " + ctx.line) else None,
     "recurrence.later_distant": _need(r"원격|distant", lambda q, ctx: _yes_no(q)),
@@ -935,6 +935,14 @@ GROUP_ORDER = ["diagnosis", "stage", "receptors", "proliferation", "patient", "i
                "anthracycline_drug_dose", "neoadjuvant_response", "recurrence", "molecular", "genomic_reports"]
 LIST_FIELDS = {"treatment_history", "imaging_findings"}
 DERIVED = {"anthracycline_drug_dose.drugs"}     # 투약 줄에서 계산하므로 후보를 쓰지 않는다
+def _planned_after(q: str, ctx) -> bool:
+    """LLM이 '흉벽 광범위 절제 예정'을 '흉벽 광범위 절제'까지만 옮겨도, 원문에서 그 구절 바로 뒤가 '예정'이면 수술 예정
+    ('예정 없음'은 아님, 2026-12-02 VC-0109-plan). 폐경 근거의 '58세 폐경' 뒤 '후' 확인과 같은 방식."""
+    line = getattr(ctx, "line", None) or ""
+    return bool(q.strip() and re.search(re.escape(q.strip()) + r"\s*(?:예정|계획|planned|scheduled)(?!\s*없)", line, re.I))
+
+
+ECOG_TEXT = re.compile(r"ECOG\s*(?:PS|performance\s+status)?\s*[:=]?\s*[0-4](?![0-9])(?!\.[0-9])", re.I)
 STAGE_IN_TNM = re.compile(r"(?<![A-Za-z])stage\s*(?:IV|III[A-C]?|II[AB]?|I[AB]?|0)(?![A-Za-z])", re.I)
 DE_NOVO_EMPTY = {"recurrence.status", "recurrence.metastatic_sites", "recurrence.recurrence_date",
                  "recurrence.recurrence_day"}  # 진단 시 IV기면 비우는 재발 칸
@@ -977,6 +985,21 @@ def assemble(docs: list[Document], candidates: list[dict], *, patient_ref: str, 
             issues.append({"reason": "needs_review", "candidate": c, "note": out[REVIEW]})
             out = {k: v for k, v in out.items() if k != REVIEW}
         items.append((c, doc, src, out))
+    if not any(c["field"] == "patient.ecog" for c, *_ in items):
+        # 값이 된 ECOG 후보가 없으면 경과기록의 'ECOG PS 0'을 규칙으로 찾는다 ('ECOG' 낱말이 있을 때만,
+        # 2026-12-02 VC-0107: 경과기록 칸 목록이 길어진 뒤 LLM이 엉뚱한 구절만 내고 ECOG 줄을 놓침).
+        # 여러 개면 아래 _choose가 고른다
+        for doc in docs:
+            if doc.doc_type != "progress_note":
+                continue
+            for m in ECOG_TEXT.finditer(doc.text):
+                s = doc.start + m.start()
+                c = {"doc_id": doc.doc_id, "field": "patient.ecog", "quote": m.group(0), "specimen": None,
+                     "observed_date": doc.doc_date}
+                src = {"doc_id": doc.doc_id, "quote": m.group(0), "char_start": s, "char_end": s + len(m.group(0))}
+                out = normalize("patient.ecog", m.group(0), Context.of(doc, s, dx))
+                if out is not None:
+                    items.append((c, doc, src, {k: v for k, v in out.items() if k != REVIEW}))
 
     # ypTNM이 있는 문서의 크기·림프절은 선행요법 뒤 잔존 값이라 yptnm에만 둔다 (pathologic_size_mm 스키마 설명)
     yp_docs = {c["doc_id"] for c, *_ in items if c["field"] == "stage.yptnm"}
