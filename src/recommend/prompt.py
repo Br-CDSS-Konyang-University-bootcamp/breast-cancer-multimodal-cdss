@@ -27,6 +27,8 @@ INSTRUCTIONS = """너는 유방암 처방 후보를 정리하는 도우미다. �
 7. [환자]의 disease·line_endocrine·line_chemo·phase에 맞는 치료만 쓴다. 예: metastatic 환자에게 수술전·수술후보조요법을 쓰지 않고,
    phase가 neoadjuvant(수술 전 결정)이면 수술 후 보조요법 권고를 쓰지 않는다.
    deemed_lines_met·high_risk_early·positive_markers는 [지침 청크]의 권고 조건과 맞춰 보는 데 쓴다.
+   endocrine_relapse_12m은 전이성 HR+의 내분비 감수성이다: yes = 보조 내분비요법 중 또는 끝난 뒤 12개월 안에 재발,
+   no = 12개월 이후 재발, not_applicable = 진단 시부터 전이성(de novo). 지침 청크의 재발 시점 조건과 맞는 권고만 쓴다.
 8. 골 보호제(denosumab, zoledronic acid, pamidronate, ibandronate, clodronate, bisphosphonate)는 options에 넣지 않고
    supportive_options(함께 처방할 보조 약물)에만 쓴다. 뼈 전이 환자의 골 보호제 권고나 수술 후 보조요법 단계의 bisphosphonate 권고가
    [지침 청크]에 있으면 주 처방과 상관없이 supportive_options에 쓴다. 수술 전(선행요법) 결정에는 쓰지 않는다.
@@ -74,6 +76,8 @@ def patient_summary(patient_state, biomarker_record, confirmed_state=None):
     return {
         "phase": phase,
         "high_risk_early": _confirmed(confirmed_state, "high_risk_early"),
+        # 전이성 HR+의 내분비 감수성 (2026-12-02, 가상 병원 진단 시 IV기 VH-T0710·T0726에 내분비 저항성 권고가 1안으로 나왔음)
+        "endocrine_relapse_12m": _confirmed(confirmed_state, "endocrine_relapse_12m"),
         "deemed_lines_met": _deemed_met(patient_state, confirmed_state),
         "positive_markers": [r["marker"] for r in biomarker_record.get("records") or []
                              if r.get("status") in ("positive", "low", "ultralow")],

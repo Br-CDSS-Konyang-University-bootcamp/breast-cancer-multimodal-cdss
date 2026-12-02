@@ -258,3 +258,29 @@ def test_named_ofs_option_gets_one_lhrh_drug_per_combo():
     assert o["reimbursement_citations"] == ["r-gos-tam", "r-leu-tam"]
     rec, _ = postprocess({"options": [option("tamoxifen", [], [])]}, RECORD, [OFS_G], rows, TODAY)
     assert "candidates" not in rec["options"][0]                  # 묶음이 없으면 조합을 달지 않는다
+
+
+def test_endocrine_sensitivity_drops_opposite_metastatic_advice():
+    """전이성 HR+ 1차 권고는 재발 시점으로 갈린다 (2026-12-02, 가상 병원 진단 시 IV기 VH-T0710·T0726). 인용 청크가 모두
+    환자와 반대쪽 조건이면 후보를 지운다. 진단 시 IV기(not_applicable)·12개월 이후 재발(no)은 감수성, yes는 저항성.
+    두 조건을 다 담은 단원 청크만 인용한 후보는 지우지 않는다."""
+    resist = {**G, "chunk_id": "g-res", "text": "For patients with ER-positive MBC recurring while receiving adjuvant ET or "
+                                                 "≤12 months after the end of adjuvant ET: Fulvestrant—palbociclib is recommended."}
+    sens = {**G, "chunk_id": "g-sens", "text": "AI—CDK4/6 inhibitor is recommended for patients with MBC that is de novo or "
+                                               "recurring >12 months after the end of adjuvant endocrine therapy (ET)."}
+    both = {**G, "chunk_id": "g-both", "text": resist["text"] + " " + sens["text"]}
+
+    def opts():
+        o1 = {**option("Fulvestrant—palbociclib", ["fulvestrant", "palbociclib"], []), "rationale": "권고 [g-res].",
+              "citations": ["g-res"]}
+        o2 = {**option("AI—palbociclib", ["letrozole", "palbociclib"], []), "rationale": "권고 [g-sens].",
+              "citations": ["g-sens"]}
+        o3 = {**option("Fulvestrant—ribociclib", ["fulvestrant", "ribociclib"], []), "rationale": "권고 [g-both].",
+              "citations": ["g-both"]}
+        return {"options": [o1, o2, o3]}
+    for relapse, kept in (("not_applicable", {"AI—palbociclib", "Fulvestrant—ribociclib"}),
+                          ("no", {"AI—palbociclib", "Fulvestrant—ribociclib"}),
+                          ("yes", {"Fulvestrant—palbociclib", "Fulvestrant—ribociclib"}),
+                          (None, {"Fulvestrant—palbociclib", "AI—palbociclib", "Fulvestrant—ribociclib"})):
+        rec, _ = postprocess(opts(), RECORD, [resist, sens, both], ROWS, TODAY, endocrine_relapse_12m=relapse)
+        assert {o["therapy"] for o in rec["options"]} == kept, relapse

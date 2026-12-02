@@ -843,6 +843,10 @@ def _broad_candidates(option, reimb_by_id, today, conditions_checker, ctx):
 # 요청으로 '비급여로 확정한 것은 아님'을 붙였는데 급여가 될 수도 있는 것처럼 읽혔다). 약을 정하지 못한 경우는 NO_CLASS_ROW_REASON
 NO_ROW_REASON = "후보 약과 맞는 시행 중인 급여 행 없음"
 NEAR_ROW_REASON = "후보 약 조합이 급여 인정 요법과 다름 (약을 확인하세요)"
+# ESMO MBC 1차 내분비 기반 권고의 재발 시점 조건 (2026-12-02). 저항성 = 보조 ET 중·끝난 지 12개월 이내 재발,
+# 감수성 = de novo 또는 12개월 이후 재발 (luminal-1l 05a4c0·1b9047·0fd38a / 02649c 등)
+ENDO_RESISTANT_RE = re.compile(r"recurring while receiving adjuvant ET or\s*≤\s*12 months", re.IGNORECASE)
+ENDO_SENSITIVE_RE = re.compile(r"de novo or recurring\s*>\s*12 months", re.IGNORECASE)
 # schemas/recommendation.json $defs/copay_by_drug 값 목록 (시험이 스키마와 같은지 본다)
 COPAY_VALUES = {"급여", "30/100", "50/100", "100/100", "비급여"}
 NO_CLASS_ROW_REASON = ("약 확인 필요: 요법 이름이 계열이라 약을 정하지 못했고, 이번 결정 단계의 급여 행 검색에 "
@@ -1210,13 +1214,14 @@ def _early_bma_supportive(guideline_chunks, done):
 
 def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursement_chunks, today=None,
                 conditions_checker=None, phase=None, bone_metastasis=False, high_risk_early=None, menopausal=None,
-                ofs=False, pcr=None, neo_drugs=None):
+                ofs=False, pcr=None, neo_drugs=None, endocrine_relapse_12m=None):
     """추천 결과를 고쳐서 돌려준다. (고친 결과, 로그 목록). 받은 값은 바꾸지 않는다.
     conditions_checker(option, 급여 청크 목록) -> {status, reason}: 급여 조건 판정 (conditions_eval.make_conditions_checker).
     phase(neoadjuvant / adjuvant / None)·bone_metastasis(bool)는 8번 보조 약물 규칙에, phase·high_risk_early
     (confirmed_state의 {hira, esmo})는 조기 결정 단계 규칙에, menopausal·ofs(난소 기능 억제를 받는 중)는 수술 후
     bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다.
-    neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다."""
+    neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다.
+    endocrine_relapse_12m(confirmed_state, yes / no / not_applicable)은 전이성 HR+ 내분비 감수성 규칙에 쓴다."""
     today = today or date.today()
     _PHASE.set(phase)
     _POST_NEO.set({"neo_drugs": {d.lower() for d in neo_drugs or []}, "pcr": pcr} if phase == "adjuvant" and neo_drugs else None)
@@ -1422,6 +1427,23 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             elif esmo_risk == "no" and "abemaciclib" in drugs | named:
                 why = "고위험 조기 유방암이 아니라 abemaciclib 보조요법 해당 없음"
             if why:
+                log.append(f"후보 삭제: {o.get('therapy')} ({why})")
+            else:
+                kept_main.append(o)
+        main = kept_main
+    # 전이성 HR+ 내분비 감수성 (2026-12-02, 가상 병원 진단 시 IV기 VH-T0710·T0726): ESMO MBC 1차 권고는 재발 시점으로 갈린다
+    # ('recurring while receiving adjuvant ET or ≤12 months' = 저항성 / 'de novo or recurring >12 months' = 감수성).
+    # 인용한 지침 청크가 모두 환자와 반대쪽 조건이면 후보를 지운다. 감수성은 진단 시 IV기(not_applicable)와 12개월 이후 재발(no)
+    if disease == "metastatic" and endocrine_relapse_12m in ("yes", "no", "not_applicable"):
+        resistant = endocrine_relapse_12m == "yes"
+        kept_main = []
+        for o in main:
+            texts = [guide_by_id[i].get("text") or "" for i in o.get("citations") or [] if i in guide_by_id]
+            wrong, right = (ENDO_SENSITIVE_RE, ENDO_RESISTANT_RE) if resistant else (ENDO_RESISTANT_RE, ENDO_SENSITIVE_RE)
+            # 두 조건을 다 담은 단원 전체 청크(luminal-1l)는 반대쪽 근거로 보지 않는다
+            if texts and all(wrong.search(t) and not right.search(t) for t in texts):
+                why = ("보조 내분비요법 중·끝난 지 12개월 안에 재발한 환자(내분비 저항성)라 감수성 환자 권고는 해당 없음" if resistant
+                       else "진단 시부터 전이성이거나 12개월 이후 재발(내분비 감수성)이라 보조 내분비요법 중·12개월 안 재발 환자 권고는 해당 없음")
                 log.append(f"후보 삭제: {o.get('therapy')} ({why})")
             else:
                 kept_main.append(o)

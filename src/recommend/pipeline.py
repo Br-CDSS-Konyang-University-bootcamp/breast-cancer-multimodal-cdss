@@ -143,7 +143,8 @@ def recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_c
                                     conditions_checker, phase=phase, bone_metastasis=bone,
                                     high_risk_early=_confirmed(confirmed_state, "high_risk_early"),
                                     menopausal=menopausal, ofs=ofs, pcr=_confirmed(confirmed_state, "pcr"),
-                                    neo_drugs=_neoadjuvant_drugs(patient_state))
+                                    neo_drugs=_neoadjuvant_drugs(patient_state),
+                                    endocrine_relapse_12m=_confirmed(confirmed_state, "endocrine_relapse_12m"))
         log.extend(post_log)
         return out, len(rec["options"])
 
