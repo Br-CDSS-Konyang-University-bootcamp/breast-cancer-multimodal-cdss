@@ -268,6 +268,20 @@ A가 전이 기준일로 세라고 한 것은 3가뿐이라, 그 밖에 '재발'
     `recurrence.surgery = yes`이고 `surgery_intent = curative`면 절제했으므로 '절제 불가능한 국소 재발성'은 거짓.
     `recurrence.surgery = planned`(수술 예정, 2026-11-12)도 `surgery_intent = curative`일 때만 거짓 (D 결정 2026-12-01).
     그 밖(`no`, `unknown`, `palliative`)은 알 수 없음, 사유 "재발 병소 절제 가능 여부 확인 필요". 수술하지 않은 것을 절제 불가로 읽지 않는다.
+  - 원발 병변 절제 가능 여부(`operable`, `stage.operable`)는 진단 시 원발 병변 값이다 (A #185: 진단 시 TNM 기준, 재발 때 바꾸지 않음).
+    공고의 '절제 불가능'은 투여 시점 병변 기준이라, 재발이 있으면(`recurrence.status`가 distant·locoregional·site_unknown)
+    `operable`은 알 수 없음으로 두고 재발 병소는 `recurrence_operable`만 본다 (D 제안, B 동의 2026-12-02). 진단 시 T4·N3였다가
+    선행 뒤 원발을 수술한 환자에게 절제 가능한 국소 재발이 생기면, 진단 시 값만으로 '절제 불가능'이 충족되던 것을 막는다.
+    이 칸을 쓰는 행: 고식 2차 이상 r21(T-DM1, 예외 칸 '국소진행성 + 절제 불가능'), r22(T-DXd, '절제 불가능한 또는 전이성').
+    원격 재발 환자는 `disease = metastatic`(전이성) 갈래로 판정되므로 결과가 같다. 조건 데이터는 바꾸지 않고 판정(B `conditions_eval`)이 맞춘다.
+    B 확인 요청에 대한 D 답 (2026-12-02):
+    - r22: 청크 구조(`operable` no / `recurrence_operable` no / `disease` metastatic 중 하나)는 그대로 둔다. B가 재발 환자의
+      `operable`을 알 수 없음으로 읽으면 된다.
+    - r21 예외('절제 불가능한 국소진행성'): 국소 재발 환자에게는 적용하지 않는다. 공고 문구가 '국소 재발성'이 아니라 '국소진행성'이고,
+      팀 사전에서 국소진행성은 stage III(원발), 국소 재발성은 따로 적힌 다른 용어다. 국소 재발 환자에게 `disease`가 진단 시 범주
+      (locally_advanced)로 남아도 이 예외로 판정하지 않는다.
+    - 재발 수술 기록이 없을 때: '수술 안 함 = 절제 불가능'으로 읽지 않고 알 수 없음(조건 확인 필요)으로 두는 원칙을 유지한다.
+    - 진행(재발이 아닌 경우)과 진단 시 IV기는 재발이 아니므로 `operable`을 그대로 쓴다.
 - 심장 병력·종격동 방사선(`cardiac_history`, `mediastinal_radiation`): 2026-10-22에 `patient` 칸이 생겨 제외 조항을 없앴다
   (A draft7 체크리스트 §3.1). `yes` → true, `no` → false, 기록 없음은 알 수 없음. 4나-19 '심장위험요소'의 공고 원문 정의는
   "관상동맥질환, 부정맥, 울혈성 심부전 등의 심장질환 병력, 종격동 방사선요법 치료력"이고 LVEF 기준은 없다 (`lvef_percent`는 읽지 않음).

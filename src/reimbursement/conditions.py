@@ -98,7 +98,16 @@ FIELDS: dict[str, tuple[str, list[str], object, str]] = {
     "recurrence": ("patient_state.fields.recurrence.status.value", ["eq", "in", "exists"],
                    ["distant", "locoregional", "site_unknown"],
                    "'재발성'(국소·구역·원격 재발 모두) -> in [distant, locoregional, site_unknown], '국소 재발' -> eq locoregional"),
-    "operable": ("patient_state.fields.stage.operable.value", ["eq"], ["yes", "no"],
+    # 공고의 '절제 불가능'은 투여 시점 병변 기준이다. stage.operable은 진단 시 원발 병변 값이라(A #185, 재발 때 바꾸지 않음)
+    # 재발이 있는 환자에게는 이 칸을 알 수 없음으로 두고 재발 병소는 recurrence_operable만 본다 (D 제안, B 동의 2026-12-02).
+    # 진단 시 T4·N3였다가 선행 뒤 원발을 수술한 환자의 절제 가능한 국소 재발이 진단 시 값만으로 '절제 불가능'이 되지 않게.
+    # 이 칸을 쓰는 행: 고식 2차 이상 r21(T-DM1, 예외 칸 '국소진행성 + 절제 불가능'), r22(T-DXd, '절제 불가능한 또는 전이성').
+    # r21 예외는 공고 문구가 '국소 재발성'이 아니라 '국소진행성'(사전: stage III)이라 국소 재발 환자에게 적용하지 않는다
+    # (D 결정 2026-12-02, B 요청). 재발 수술 기록이 없을 때 '수술 안 함 = 절제 불가능'으로 읽지 않는 원칙은 그대로다
+    "operable": ("patient_state.fields.stage.operable.value. 재발이 없을 때만 씀 (진단 시 TNM). "
+                 "재발이 있으면(recurrence.status.value in [distant, locoregional, site_unknown]) 이 칸은 알 수 없음이고 "
+                 "recurrence_operable로 판정",
+                 ["eq"], ["yes", "no"],
                  "'절제 불가능한'·'수술이 불가능한' -> eq no (진단 시 기준)"),
     # 재발 병소를 절제할 수 있는지는 데이터에 없어 칸을 두지 않고, 재발 후 실제 수술 여부로 대신한다 (A 답변 2026-10-21).
     # 수술하지 않은 것(surgery = no)은 절제할 수 없는 것과 같지 않으므로 no로 읽지 않는다
