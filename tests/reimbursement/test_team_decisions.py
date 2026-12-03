@@ -67,3 +67,28 @@ def test_ribociclib_high_risk_stays_unmapped(rows):
         cond = _cond(rows, f"combo-r{n}")
         assert "재발 위험이 높은" in cond["unmapped"], n
         assert ("stage_group", "gte", '"II"') in _fields(cond) and ("stage_group", "lte", '"III"') in _fields(cond)
+
+
+def test_human_review_reclassified(rows):
+    """human_review는 환자를 뺄 수 있는데 데이터로 판정할 수 없는 조건만 (B 제안, D 검토 2026-12-02).
+    안내·기관 요건·급여를 넓히는 예외는 notes, 판정할 수 있는 것은 조건으로 옮겼다."""
+    left = {k for k, c in rows.items() if (c.get("reimbursement") or {}).get("conditions", {}).get("human_review")}
+    assert left == {"bc-pal-chemo-1l-r06", "bc-pal-chemo-1l-r07", "combo-r24", "combo-r31", "supp-gcsf-b2",
+                    "supp-dexrazoxane-1", "supp-dexrazoxane-2", "supp-dexrazoxane-3"}
+    # 확인 시점 안내는 menopause 조건이 이미 있는 행에서만 notes
+    for k in ("bc-adj-r01", "bc-adj-r02", "combo-r26", "combo-r27"):
+        cond = _cond(rows, k)
+        assert any(x["field"] == "menopause" for x in cond["all_of"]), k
+        assert any("폐경은 약제 전환 시점" in n for n in cond["notes"]), k
+    # exemestane(r03)은 '폐경 후'가 따로 없어 이 문구가 유일한 폐경 조건이다 -> menopause 조건으로
+    assert ("menopause", "eq", '"postmenopausal"') in _fields(_cond(rows, "bc-adj-r03"))
+    # '타목시펜을 포함하여 총 5년'은 r03과 같은 방식의 투여기간 조건
+    for k in ("bc-adj-r01", "combo-r26"):
+        assert any(x["field"] == "treatment_years" and x["value"] == 5
+                   and set(x.get("of", {}).get("drugs", [])) == {"tamoxifen", "anastrozole"}
+                   for x in _cond(rows, k)["all_of"]), k
+    # 기관 요건은 notes, '6개월 이후 재발한 경우 포함'은 판정 기준이 불확실해 human_review에 남김
+    for k in ("bc-pal-chemo-1l-r06", "bc-pal-chemo-1l-r07"):
+        cond = _cond(rows, k)
+        assert any(n.startswith("▪급여인정기관") for n in cond["notes"])
+        assert cond["human_review"] == ["※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함"]
