@@ -251,9 +251,9 @@ function renderState() {
   const regs = (it.prior_regimens || {}).confirmed || [];
   const deemed = Object.entries(((it.deemed_lines || {}).confirmed) || {}).filter(([, s]) => s === "met").map(([k]) => k);
   const groups = [
-    ["현재 상황", ["subtype", "setting.disease", "setting.phase", "setting.line_endocrine", "setting.line_chemo", "menopausal_status", "age_at_index", "ecog"]],
+    ["현재 상황", ["subtype", "setting.disease", "setting.phase", "setting.line_endocrine", "setting.line_chemo", "menopausal_status", "age_at_index", "ecog", "comorbidities"]],
     ["바이오마커", Object.keys(mk).map((m) => "markers." + m)],
-    ["진단 시", ["sex", "age_at_diagnosis", "histology", "stage.t", "stage.n", "stage.group", "stage.positive_ln_count", "stage.size_mm", "grade", "pcr", "stage.yp_t", "stage.yp_n", "stage.yp_size_mm", "high_risk_early"]],
+    ["진단 시", ["sex", "age_at_diagnosis", "histology", "stage.ct", "stage.cn", "stage.c_size_mm", "stage.pt", "stage.pn", "stage.p_size_mm", "stage.group", "stage.positive_ln_count", "grade", "pcr", "stage.ypt", "stage.ypn", "stage.yp_size_mm", "high_risk_early"]],
     ["재발·전이", ["recurrence_type", "metastatic_sites", "endocrine_relapse_12m", "dfi_days", "visceral_crisis", "contraindicated_classes"]],
   ];
   $("#state").innerHTML = groups.map(([t, keys]) => {

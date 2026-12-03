@@ -137,7 +137,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -155,14 +155,17 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": "not_recorded",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "not_recorded",
-      "status": "confirmed"
+      "status": "confirmed",
+      "detail": {
+        "basis": "c"
+      }
     },
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -176,6 +179,50 @@
           "char_end": 356
         }
       ]
+    },
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 349,
+          "char_end": 356
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 349,
+          "char_end": 356
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -306,6 +353,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

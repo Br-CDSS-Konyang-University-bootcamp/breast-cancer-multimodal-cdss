@@ -129,7 +129,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -147,14 +147,17 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": "not_recorded",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "not_recorded",
-      "status": "confirmed"
+      "status": "confirmed",
+      "detail": {
+        "basis": "c"
+      }
     },
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -168,6 +171,50 @@
           "char_end": 318
         }
       ]
+    },
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 311,
+          "char_end": 318
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 311,
+          "char_end": 318
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -304,6 +351,25 @@
       "confirmed": [],
       "status": "confirmed",
       "note": "동반질환: 만성 신장병 3b (eGFR 38)"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [
+        "만성 신장병 3b (eGFR 38)"
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        "만성 신장병 3b (eGFR 38)"
+      ],
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "만성 신장병 3b (eGFR 38)",
+          "char_start": 190,
+          "char_end": 209
+        }
+      ]
     },
     "markers": {
       "ER": {

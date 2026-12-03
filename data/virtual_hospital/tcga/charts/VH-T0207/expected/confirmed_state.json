@@ -43,6 +43,24 @@
         }
       ]
     },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "premenopausal",
+      "system_source": "patient_state",
+      "confirmed": "premenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "not_recorded"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "폐경 전",
+          "char_start": 161,
+          "char_end": 165
+        }
+      ]
+    },
     "age_at_index": {
       "scope": "current",
       "system": 41,
@@ -113,7 +131,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T1c",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T1c",
       "status": "confirmed",
       "detail": {
@@ -131,14 +149,17 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": "not_recorded",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "not_recorded",
-      "status": "confirmed"
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      }
     },
     "stage.n": {
       "scope": "diagnosis",
       "system": "negative",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "negative",
       "status": "confirmed",
       "detail": {
@@ -152,6 +173,50 @@
           "char_end": 547
         }
       ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T1c",
+      "system_source": "patient_state",
+      "confirmed": "T1c",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0, stage IA",
+          "char_start": 527,
+          "char_end": 547
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0, stage IA",
+          "char_start": 527,
+          "char_end": 547
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -230,6 +295,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

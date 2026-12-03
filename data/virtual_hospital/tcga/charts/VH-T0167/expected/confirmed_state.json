@@ -131,7 +131,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T3",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T3",
       "status": "confirmed",
       "detail": {
@@ -149,14 +149,17 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": "not_recorded",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "not_recorded",
-      "status": "confirmed"
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      }
     },
     "stage.n": {
       "scope": "diagnosis",
       "system": "negative",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "negative",
       "status": "confirmed",
       "detail": {
@@ -170,6 +173,50 @@
           "char_end": 550
         }
       ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T3",
+      "system_source": "patient_state",
+      "confirmed": "T3",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N0 M0, stage IIB (AJCC 7th)",
+          "char_start": 519,
+          "char_end": 550
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N0 M0, stage IIB (AJCC 7th)",
+          "char_start": 519,
+          "char_end": 550
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -248,6 +295,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

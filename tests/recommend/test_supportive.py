@@ -92,9 +92,9 @@ def test_pipeline_passes_schema_and_bone_from_confirmed_state():
     answer = {"options": [opt("letrozole + palbociclib", ["letrozole", "palbociclib"], LUM["chunk_id"])],
               "tests_needed": [], "out_of_scope": False, "conflicts": []}
     confirmed = {"items": {"metastatic_sites": {"confirmed": ["bone", "lung"]}}}
-    rec, log, errors = recommend({}, RECORD, [LUM, BONE], ROWS, lambda p: answer,
+    rec, log, errors = recommend(confirmed, RECORD, [LUM, BONE], ROWS, lambda p: answer,
                                  {"booklet_date": "2026-11-01", "overlay_notices": [], "scheduled_count": 0,
-                                  "in_progress_count": 0}, "fake-local", TODAY, confirmed_state=confirmed)
+                                  "in_progress_count": 0}, "fake-local", TODAY)
     assert errors == [], errors
     assert [o["therapy"] for o in rec["supportive_options"]][:2] == ["denosumab", "zoledronic acid"]
     assert len(rec["supportive_options"]) == 3
