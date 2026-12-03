@@ -74,6 +74,66 @@
       "confirmed": 57,
       "status": "confirmed"
     },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/55",
+          "char_start": 332,
+          "char_end": 336
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 55,
+      "system_source": "patient_state",
+      "confirmed": 55,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/55",
+          "char_start": 332,
+          "char_end": 336
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 1,
+      "system_source": "patient_state",
+      "confirmed": 1,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 1",
+          "char_start": 165,
+          "char_end": 174
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "invasive_NOS",
+      "system_source": "patient_state",
+      "confirmed": "invasive_NOS",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "Infiltrating Carcinoma NOS",
+          "char_start": 395,
+          "char_end": 421
+        }
+      ]
+    },
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",

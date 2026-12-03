@@ -76,6 +76,66 @@
       "confirmed": 61,
       "status": "confirmed"
     },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/56",
+          "char_start": 480,
+          "char_end": 484
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 56,
+      "system_source": "patient_state",
+      "confirmed": 56,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/56",
+          "char_start": 480,
+          "char_end": 484
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 242,
+          "char_end": 251
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
+          "char_start": 553,
+          "char_end": 593
+        }
+      ]
+    },
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
@@ -129,6 +189,27 @@
           "char_end": 718
         }
       ]
+    },
+    "stage.yp_t": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "stage.yp_n": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "stage.yp_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",

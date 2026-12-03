@@ -382,6 +382,16 @@ def build_draft(patient_state: dict, biomarker_record: dict, drug_table=None) ->
         refs=_ref((patient.get("menopausal_status") or {}).get("source")),
         detail={"basis": _value(patient.get("menopausal_basis")) or "not_recorded"}, note=meno_note)
     put("age_at_index", "current", at_index.get("age"), "patient_state")
+    gender = _value(patient.get("gender"))
+    put("sex", "diagnosis", gender.lower() if isinstance(gender, str) else None, "patient_state",
+        refs=_ref((patient.get("gender") or {}).get("source")))
+    put("age_at_diagnosis", "diagnosis", _value(patient.get("age")), "patient_state",
+        refs=_ref((patient.get("age") or {}).get("source")))
+    ecog = _value(patient.get("ecog"))
+    put("ecog", "current", ecog if ecog is not None else "not_recorded", "patient_state",
+        refs=_ref((patient.get("ecog") or {}).get("source")))
+    histology = (fields.get("diagnosis") or {}).get("histology")
+    put("histology", "diagnosis", _value(histology) or "not_recorded", "patient_state", refs=_ref((histology or {}).get("source")))
 
     # 병기
     tnm, basis, tnm_src = _tnm(fields)
@@ -394,6 +404,20 @@ def build_draft(patient_state: dict, biomarker_record: dict, drug_table=None) ->
         detail={"basis": size_basis} if size_basis else None)
     put("stage.n", "diagnosis", _n_status((tnm or {}).get("n")), "patient_state", refs=_ref(tnm_src),
         detail={"basis": basis} if basis else None)
+    # 선행요법 뒤 수술 병기 (선행 뒤 보조 행의 T·N·크기 조건). 수술 전이거나 선행요법을 받지 않았으면 해당 없음
+    yp_cell = stage.get("yptnm") or {}
+    if _present(yp_cell):
+        yp, yp_refs = yp_cell["value"], _ref(yp_cell.get("source"))
+        yp_size = yp.get("residual_size_mm")
+        put("stage.yp_t", "diagnosis", yp.get("t"), "patient_state", refs=yp_refs)
+        if yp.get("t") and items["stage.yp_t"]["confirmed"] is None:
+            notes["stage.yp_t"] = f"ypT 값 '{yp['t']}'은 확정 칸 형식에 없음"
+        put("stage.yp_n", "diagnosis", _n_status(yp.get("n")), "patient_state", refs=yp_refs)
+        put("stage.yp_size_mm", "diagnosis", yp_size if yp_size is not None else "not_recorded", "patient_state", refs=yp_refs)
+    else:
+        unknown = yp_cell.get("status") == "not_recorded"   # 수술했지만 보고서에 병기가 없음: 의사가 채운다
+        for key in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm"):
+            put(key, "diagnosis", None if unknown else "not_applicable", "patient_state")
     ln_cell = stage.get("positive_ln_count")
     ln = (_value(ln_cell) or {}).get("positive") if _present(ln_cell) else None
     ln_src = (ln_cell or {}).get("source")

@@ -155,6 +155,40 @@ def test_anthracycline_cumulative():
     assert judge("cumulative_dose_mg_m2", "gte", 450, ps, br, cs3, of={"drugs": ["doxorubicin"]}) is None
 
 
+def test_yp_items_for_post_neoadjuvant_rows():
+    """2단계: 선행 뒤 보조 행은 pT·pN·병리 크기 대신 ypTNM을 읽는다. 의사가 바꾼 yp 칸이 그 자리에 들어간다."""
+    ps, br, cs = load("VC-0119")   # ypT2 ypN1a 잔존 25 mm
+    assert judge("pathologic_size_mm", "gt", 20, ps, br, cs) is True
+    cs2 = change(change(change(cs, "stage.yp_size_mm", 0), "stage.yp_n", "negative"), "stage.yp_t", "T1b")
+    assert judge("pathologic_size_mm", "gt", 20, ps, br, cs2) is False
+    assert judge("pn_status", "eq", "negative", ps, br, cs2) is True
+    assert judge("pt_stage", "gte", "T2", ps, br, cs) is True
+    assert judge("pt_stage", "gte", "T2", ps, br, cs2) is False
+    assert judge("ct_stage", "gte", "T2", ps, br, cs2) == judge("ct_stage", "gte", "T2", ps, br, cs)   # 선행 전 cT는 그대로
+
+
+def test_ypt0_compares_below_t1():
+    """ypT0 (선행 뒤 원발 종양 없음)도 T 조건과 비교한다. 예전에는 T 순서에 T0가 없어 알 수 없음이었다 (2026-12-03)."""
+    ps, br, cs = load("VC-0120")   # ypT0 ypN0
+    assert judge("pt_stage", "gte", "T1c", ps, br, cs) is False
+    assert judge("pt_stage", "lte", "T1", ps, br, cs) is True
+    ps, br, cs = load("VC-0119")
+    assert judge("pt_stage", "gte", "T2", ps, br, change(cs, "stage.yp_t", "T0")) is False
+
+
+def test_sex_age_histology_ecog():
+    ps, br, cs = load("VC-0103")
+    cs2 = change(change(change(change(cs, "sex", "male"), "age_at_diagnosis", 35), "histology", "ILC"), "ecog", 2)
+    assert judge("sex", "eq", "MALE", ps, br, cs2) is True
+    assert judge("sex", "eq", "MALE", ps, br, cs) is False
+    assert judge("age", "lt", 40, ps, br, cs2) is True
+    ps2, br2 = apply_confirmed(ps, br, cs2)
+    assert patient_summary(ps2, br2, cs2)["histology"] == "ILC"
+    assert ps2["fields"]["patient"]["ecog"]["value"] == 2
+    ps3, _ = apply_confirmed(ps, br, change(cs, "ecog", "not_recorded"))
+    assert ps3["fields"]["patient"]["ecog"] == {"status": "not_recorded"}
+
+
 def test_conditions_checker_and_recommend_use_changes():
     """판정기와 recommend()가 confirmed_state를 받으면 바꾼 값을 쓴다 (화면 2·run_flow 순서)."""
     ps, br, cs = load("VC-0107")

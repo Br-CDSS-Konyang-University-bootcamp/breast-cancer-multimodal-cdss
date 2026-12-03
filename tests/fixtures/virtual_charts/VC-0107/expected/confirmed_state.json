@@ -76,6 +76,66 @@
       "confirmed": 38,
       "status": "confirmed"
     },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "여성",
+          "char_start": 434,
+          "char_end": 436
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 38,
+      "system_source": "patient_state",
+      "confirmed": 38,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "38세",
+          "char_start": 430,
+          "char_end": 433
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "ECOG PS 0",
+          "char_start": 531,
+          "char_end": 540
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "Invasive ductal carcinoma, NST",
+          "char_start": 729,
+          "char_end": 759
+        }
+      ]
+    },
     "stage.t": {
       "scope": "diagnosis",
       "system": "T1c",

@@ -76,6 +76,66 @@
       "confirmed": 41,
       "status": "confirmed"
     },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/41",
+          "char_start": 521,
+          "char_end": 525
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 41,
+      "system_source": "patient_state",
+      "confirmed": 41,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/41",
+          "char_start": 521,
+          "char_end": 525
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 225,
+          "char_end": 234
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "Invasive ductal carcinoma, NST",
+          "char_start": 611,
+          "char_end": 641
+        }
+      ]
+    },
     "stage.t": {
       "scope": "diagnosis",
       "system": "T3",
@@ -127,6 +187,51 @@
           "quote": "cT3N1M0",
           "char_start": 278,
           "char_end": 285
+        }
+      ]
+    },
+    "stage.yp_t": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D5",
+          "quote": "ypT2 ypN1a (AJCC 8th)",
+          "char_start": 1372,
+          "char_end": 1393
+        }
+      ]
+    },
+    "stage.yp_n": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D5",
+          "quote": "ypT2 ypN1a (AJCC 8th)",
+          "char_start": 1372,
+          "char_end": 1393
+        }
+      ]
+    },
+    "stage.yp_size_mm": {
+      "scope": "diagnosis",
+      "system": 25,
+      "system_source": "patient_state",
+      "confirmed": 25,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D5",
+          "quote": "ypT2 ypN1a (AJCC 8th)",
+          "char_start": 1372,
+          "char_end": 1393
         }
       ]
     },

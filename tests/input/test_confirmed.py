@@ -132,6 +132,24 @@ def test_ln_count_from_yptnm():
     assert items["high_risk_early"]["confirmed"] == {"hira": "yes", "esmo": "yes"}
 
 
+def test_yp_items_and_patient_items():
+    """2단계 칸 (2026-12-03): 선행 뒤 수술 병기는 ypTNM에서, 없으면 해당 없음. 성별·진단 시 나이·조직형·ECOG는 patient_state 값."""
+    items = draft_of("VC-0119")["items"]   # ypT2 ypN1a 25 mm
+    assert [items[k]["confirmed"] for k in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm")] == ["T2", "positive", 25]
+    assert items["stage.yp_t"]["evidence_refs"]
+    items = draft_of("VC-0103")["items"]
+    assert [items[k]["confirmed"] for k in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm")] == ["not_applicable"] * 3
+    ps = load("VC-0103", "patient_state.json")
+    assert items["sex"]["confirmed"] == "female"
+    assert items["age_at_diagnosis"]["confirmed"] == ps["fields"]["patient"]["age"]["value"]
+    assert items["histology"]["confirmed"] == "IDC"
+    assert items["ecog"]["confirmed"] == ps["fields"]["patient"]["ecog"]["value"]
+    ps["fields"]["stage"]["yptnm"] = {"status": "not_recorded"}   # 수술했지만 병기 기록 없음: 의사가 채울 빈 칸
+    ps["fields"]["patient"].pop("ecog")
+    items = c.build_draft(ps, bm.assess(ps))["items"]
+    assert items["stage.yp_t"]["confirmed"] is None and items["ecog"]["confirmed"] == "not_recorded"
+
+
 
 def test_metastatic_sites_include_new_imaging_sites():
     """진행 뒤 새로 생긴 전이(VC-0111 뇌, MRI)는 재발·병기 칸에 없고 영상 소견에만 있다. 확정 전이 부위에 더한다."""

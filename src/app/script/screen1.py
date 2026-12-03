@@ -100,9 +100,16 @@ ROWS = [
     ("stage.group", "report", None, "", True),
     ("stage.positive_ln_count", "report", None, "", True),
     ("stage.size_mm", "report", None, "", False),
+    ("stage.yp_t", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
+    ("stage.yp_n", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
+    ("stage.yp_size_mm", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
     ("grade", "report", None, "", True),
     ("pcr", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
     ("metastatic_sites", "report", lambda x: x["dis"] == MET, "전이성에서만", True),
+    ("histology", "report", None, "", False),
+    ("sex", "report", None, "", False),
+    ("age_at_diagnosis", "report", None, "", False),
+    ("ecog", "report", None, "", False),
 ]
 # 값 충돌이 난 patient_state 칸 → 확정 칸 (A 묶음으로 올린다)
 CONFLICT_ITEM = {"proliferation.ki67_percent": "markers.Ki-67", "receptors.er_percent": "markers.ER",
@@ -118,6 +125,8 @@ LABELS = {
     "prior_regimens": "이전 요법", "endocrine_relapse_12m": "보조 ET 중·12개월 내 재발", "dfi_days": "무병 기간 (일)",
     "recurrence_type": "재발 유형", "deemed_lines": "심평원 차수 간주", "anthracycline_cumulative": "anthracycline 누적",
     "visceral_crisis": "장기 위기", "contraindicated_classes": "금기 약 계열", "age_at_index": "기준일 나이",
+    "sex": "성별", "age_at_diagnosis": "진단 시 나이", "histology": "조직형", "ecog": "ECOG",
+    "stage.yp_t": "선행 뒤 ypT", "stage.yp_n": "선행 뒤 림프절 (ypN)", "stage.yp_size_mm": "선행 뒤 잔존 크기 (mm)",
 }
 # 저장 코드 → 화면 표시. 칸별로 다르면 "칸:코드"
 VALUE_LABELS = {
@@ -128,7 +137,8 @@ VALUE_LABELS = {
     "neoadjuvant": "선행요법", "adjuvant": "보조요법", "palliative": "고식요법", "premenopausal": "폐경 전", "postmenopausal": "폐경 후",
     "markers.ER:low": "저발현 (1~10%)", "markers.Ki-67:positive": "고증식 (20% 이상)", "markers.Ki-67:negative": "저증식",
     "markers.PD-L1:positive": "양성 (22C3 CPS 10 이상)", "stage.n:positive": "양성 (N1mi 이상)", "stage.n:negative": "음성 (N0)",
-    "stage.n:not_assessed": "평가 안됨 (NX)", "stage.t:not_assessed": "TX (평가 안됨)", "grade:1": "1", "grade:2": "2", "grade:3": "3",
+    "stage.n:not_assessed": "평가 안됨 (NX)", "stage.yp_n:positive": "양성 (ypN1mi 이상)", "stage.yp_n:negative": "음성 (ypN0)",
+    "stage.yp_n:not_assessed": "평가 안됨 (ypNX)", "female": "여성", "male": "남성", "stage.t:not_assessed": "TX (평가 안됨)", "grade:1": "1", "grade:2": "2", "grade:3": "3",
     "high_risk_early:unknown": "확인 필요", "met": "충족", "not_met": "불충족",
     "locoregional_curative": "국소 재발 (근치 수술)", "locoregional_other": "국소 재발 (그 밖)", "distant": "원격 전이",
     "none": "재발 없음", ">=3L": "3차 이상", "1L": "1차", "2L": "2차",

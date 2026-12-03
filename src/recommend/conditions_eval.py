@@ -17,7 +17,8 @@ import math
 from pathlib import Path
 
 DRUG_CLASSES_CSV = Path(__file__).resolve().parents[2] / "data" / "dictionaries" / "drug_classes.csv"
-T_ORDER = ["Tis", "T1mi", "T1a", "T1b", "T1c", "T2", "T3", "T4a", "T4b", "T4c", "T4d"]
+# T0 (원발 종양 없음, 선행요법 뒤 ypT0)은 Tis보다 낮다. 조건에 T0는 없지만 환자 값이 T0면 비교할 수 있어야 한다 (2026-12-03)
+T_ORDER = ["T0", "Tis", "T1mi", "T1a", "T1b", "T1c", "T2", "T3", "T4a", "T4b", "T4c", "T4d"]
 JUDGED = {"positive", "negative", "low", "ultralow"}
 LINE_RULE_MIN = {"1차": (1, 1), "1차 이상": (1, None), "2차": (2, 2), "2차 이상": (2, None), "3차 이상": (3, None)}
 LINE_STAGE_COUNT = {"palliative_endocrine": "endocrine_line", "palliative_chemo": "chemo_line"}
