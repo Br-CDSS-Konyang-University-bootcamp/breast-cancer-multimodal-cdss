@@ -12,6 +12,7 @@ from datetime import date, datetime
 
 from llm import LLMOutputError
 from src.recommend.clinical_notes import _confirmed, clinical_notes
+from src.recommend.confirmed_input import apply_confirmed
 from src.recommend.postprocess import postprocess
 from src.recommend.prompt import fit_prompt
 from src.recommend.validate import validate
@@ -101,8 +102,11 @@ def recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_c
               model_name, today=None, conditions_checker=None, confirmed_state=None):
     """환자 한 명 -> (recommendation, 후처리 로그, 형식 오류 목록). 형식 오류가 비어 있어야 쓸 수 있다.
     질문지 길이 때문에 뺀 지침 청크는 후처리에서도 받지 않은 청크로 본다. 급여 청크는 후처리에 모두 넘긴다.
-    confirmed_state(화면 1 의사 확정값)를 주면 참고란에 장기 위기·금기 계열을 의사 확정값으로 넣는다."""
+    confirmed_state(화면 1 의사 확정값)를 주면 참고란에 장기 위기·금기 계열을 의사 확정값으로 넣고, 의사가 바꾼 확정값을
+    patient_state·biomarker_record 사본에 넣어 질문지·마커 관문·후처리가 그 값을 읽는다 (confirmed_input.apply_confirmed)."""
     today = today or date.today()
+    if confirmed_state:   # 의사가 화면 1에서 바꾼 확정값을 질문지·후처리 입력에 넣는다 (confirmed_input, 2026-12-03)
+        patient_state, biomarker_record = apply_confirmed(patient_state, biomarker_record, confirmed_state)
     base = {"schema_version": SCHEMA_VERSION, "patient_ref": biomarker_record.get("patient_ref"),
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"), "model": model_name,
             "index_status": index_status}

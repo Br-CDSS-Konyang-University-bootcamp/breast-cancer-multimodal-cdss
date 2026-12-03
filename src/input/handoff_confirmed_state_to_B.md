@@ -45,7 +45,7 @@ Draft202012Validator(schema).validate(data)
 | 급여 판정기 | `make_conditions_checker(patient_state, biomarker_record)`. D의 조건 정의(`src/reimbursement/conditions.py` FIELDS)가 `patient_state` 경로로 적혀 있다 |
 | 첫 시험 | VC-0103: 2026-11-04 시나리오 기대값과 일치. 46건 실행 결과는 `team_report_run_flow_2026-11-05.md` |
 
-**지금 구조의 결과:** 의사가 화면 1에서 고친 값(아형, 마커, 차수, 폐경 상태, 이전 요법 등)은 C 검색에만 반영되고, B의 프롬프트와 급여 판정에는 반영되지 않는다.
+**지금 구조의 결과 (2026-12-03 1단계):** `recommend()`와 `make_conditions_checker()`는 `confirmed_state`를 받으면 `src/recommend/confirmed_input.py`의 `apply_confirmed()`로 의사가 바꾼 확정값(confirmed ≠ system)을 `patient_state`·`biomarker_record` 사본과 급여 조건 칸에 넣는다. 바꾸지 않은 칸은 같은 `patient_state` 값에서 나온 것이라 더 자세한 `patient_state`를 그대로 읽는다. 확정값에 칸이 없는 값(성별, 진단 시 나이, ypTNM, PD-L1 CPS 점수, 조직형, ECOG)은 `PATIENT_STATE_ONLY`에 적었고 2단계(스키마 제안)에서 옮긴다.
 
 ## 4. B가 할 일
 
@@ -101,7 +101,7 @@ Draft202012Validator(schema).validate(data)
 | 3 | 차트의 BRCA 이름 | **결정:** gBRCA. 생식세포 칸(`molecular.germline`)을 먼저, 없으면 `mutations`를 읽는다 (A 2026-10-28, B 2026-10-29 `gene_field_of`). 확정값에서는 gBRCA1·2를 하나로 합친다 (§5) |
 | 4 | 검사 권고(`tests_needed`)를 2단계에 넘기는 방법 | **열림.** A 제안: `confirmed_state`에 `tests_needed` 칸을 추가해 화면 1에서 의사가 고른 권고만 넘긴다. 스키마 변경이라 4명 검토가 필요하다. 그 전까지는 `assess()`의 목록을 그대로 쓴다 |
 | 5 | 계산 항목 위치 | **결정 (2026-10-30):** `dfi_days`, `high_risk_early`, `endocrine_relapse_12m`, `setting.phase`는 A가 `confirmed.py`에서 계산한다 |
-| 6 | 2단계 모듈의 입력을 `confirmed_state`만으로 할지 (§4 2번) | **열림.** draft7 체크리스트 §5 1번 (4명) |
+| 6 | 2단계 모듈의 입력을 `confirmed_state`만으로 할지 (§4 2번) | **1단계 진행 (A, 2026-12-03 PR, 4명 확인 필요):** 의사가 바꾼 확정값을 B·급여 판정이 읽는다 (§3). 2단계: 확정값에 없는 칸을 스키마에 더한 뒤 `patient_state`를 받지 않게 한다. draft7 체크리스트 §5 1번 |
 | 7 | 의사 판단 칸 추가: 항암 불가, 내분비 적합, 활동성 뇌 전이·국소 치료 적응, 소수 전이, 임신 | **열림.** draft7 체크리스트 §5 3번 (4명). 2026-11-04 46건 실행에서 이 칸이 없어 틀린 추천이 나왔다 (VC-0137, 0141, 0111, 0143, 0144) |
 
 확정 항목을 고른 근거, 초진·재진 구분, 판독이 결정되지 않은 값 17건은 A의 작업 노트(`notes/confirmed_state_items_2026-10-21.md`, 저장소 밖)에 있다. 필요하면 요청하면 된다.
