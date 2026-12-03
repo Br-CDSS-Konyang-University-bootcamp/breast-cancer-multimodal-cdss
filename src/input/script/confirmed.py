@@ -393,30 +393,39 @@ def build_draft(patient_state: dict, biomarker_record: dict, drug_table=None) ->
     histology = (fields.get("diagnosis") or {}).get("histology")
     put("histology", "diagnosis", _value(histology) or "not_recorded", "patient_state", refs=_ref((histology or {}).get("source")))
 
-    # 병기
+    # 병기. 임상(c)·병리(p)·선행 뒤 병리(yp)를 따로 확정한다 (급여 행마다 읽는 시기가 다름, 2026-12-03).
+    # stage.t·n·size_mm은 기준(basis) 칸의 값으로 _sync_stage가 채운다 (C 검색·재발 고위험 판정용)
     tnm, basis, tnm_src = _tnm(fields)
     t = (tnm or {}).get("t")
-    put("stage.t", "diagnosis", t, "patient_state", refs=_ref(tnm_src), detail={"basis": basis} if basis else None)
-    if t and items["stage.t"]["confirmed"] is None:
-        notes["stage.t"] = f"T 값 '{t}'은 확정 칸 형식에 없음"
+    basis = basis or ("c" if _phase(fields)[0] == "neoadjuvant" else "p")   # 병기 기록이 없을 때 의사가 채울 칸
+    put("stage.t", "diagnosis", t, "derived", refs=_ref(tnm_src), detail={"basis": basis})
     size, size_basis, size_src = _size(fields, basis)
-    put("stage.size_mm", "diagnosis", size, "patient_state", refs=_ref(size_src),
-        detail={"basis": size_basis} if size_basis else None)
-    put("stage.n", "diagnosis", _n_status((tnm or {}).get("n")), "patient_state", refs=_ref(tnm_src),
-        detail={"basis": basis} if basis else None)
+    put("stage.size_mm", "diagnosis", size, "derived", refs=_ref(size_src), detail={"basis": size_basis or basis})
+    put("stage.n", "diagnosis", _n_status((tnm or {}).get("n")), "derived", refs=_ref(tnm_src), detail={"basis": basis})
+    for key, kind in (("c", "ctnm"), ("p", "ptnm")):
+        cell = stage.get(kind) or {}
+        v, refs = (_value(cell) or {}) if _present(cell) else {}, _ref(cell.get("source"))
+        put(f"stage.{key}t", "diagnosis", v.get("t"), "patient_state", refs=refs)
+        if v.get("t") and items[f"stage.{key}t"]["confirmed"] is None:
+            notes[f"stage.{key}t"] = f"T 값 '{v['t']}'은 확정 칸 형식에 없음"
+        put(f"stage.{key}n", "diagnosis", _n_status(v.get("n")), "patient_state", refs=refs)
+        size_key = {"c": "clinical_size_mm", "p": "pathologic_size_mm"}[key]
+        size_cell = stage.get(size_key) or {}
+        put(f"stage.{key}_size_mm", "diagnosis", _value(size_cell) if _present(size_cell) else "not_recorded",
+            "patient_state", refs=_ref(size_cell.get("source")))
     # 선행요법 뒤 수술 병기 (선행 뒤 보조 행의 T·N·크기 조건). 수술 전이거나 선행요법을 받지 않았으면 해당 없음
     yp_cell = stage.get("yptnm") or {}
     if _present(yp_cell):
         yp, yp_refs = yp_cell["value"], _ref(yp_cell.get("source"))
         yp_size = yp.get("residual_size_mm")
-        put("stage.yp_t", "diagnosis", yp.get("t"), "patient_state", refs=yp_refs)
-        if yp.get("t") and items["stage.yp_t"]["confirmed"] is None:
-            notes["stage.yp_t"] = f"ypT 값 '{yp['t']}'은 확정 칸 형식에 없음"
-        put("stage.yp_n", "diagnosis", _n_status(yp.get("n")), "patient_state", refs=yp_refs)
+        put("stage.ypt", "diagnosis", yp.get("t"), "patient_state", refs=yp_refs)
+        if yp.get("t") and items["stage.ypt"]["confirmed"] is None:
+            notes["stage.ypt"] = f"ypT 값 '{yp['t']}'은 확정 칸 형식에 없음"
+        put("stage.ypn", "diagnosis", _n_status(yp.get("n")), "patient_state", refs=yp_refs)
         put("stage.yp_size_mm", "diagnosis", yp_size if yp_size is not None else "not_recorded", "patient_state", refs=yp_refs)
     else:
         unknown = yp_cell.get("status") == "not_recorded"   # 수술했지만 보고서에 병기가 없음: 의사가 채운다
-        for key in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm"):
+        for key in ("stage.ypt", "stage.ypn", "stage.yp_size_mm"):
             put(key, "diagnosis", None if unknown else "not_applicable", "patient_state")
     ln_cell = stage.get("positive_ln_count")
     ln = (_value(ln_cell) or {}).get("positive") if _present(ln_cell) else None
@@ -531,6 +540,8 @@ def build_draft(patient_state: dict, biomarker_record: dict, drug_table=None) ->
     comorb = _value(patient.get("comorbidities"))
     put("contraindicated_classes", "current", [], "derived",
         note=("동반질환: " + ", ".join(comorb)) if comorb else None)
+    put("comorbidities", "current", list(comorb) if isinstance(comorb, list) else [], "patient_state",
+        refs=_ref((patient.get("comorbidities") or {}).get("source")))
 
     items["markers"] = _markers(biomarker_record, fields, checks)
 
@@ -613,7 +624,37 @@ def missing_items(items: dict) -> dict[str, list[str]]:
             "recommended": [k for k in RECOMMENDED.get(ctx, []) if k not in req and items_get(items, k) and empty(k)]}
 
 
+# 기준 병기 칸 → (임상 칸, 병리 칸). detail.basis(c/p)에 맞는 칸의 확정값을 옮긴다 (2026-12-03)
+STAGE_DERIVED = {"stage.t": ("stage.ct", "stage.pt"), "stage.n": ("stage.cn", "stage.pn"),
+                 "stage.size_mm": ("stage.c_size_mm", "stage.p_size_mm")}
+
+
+def stage_source(items: dict, key: str) -> str | None:
+    """기준 병기 칸(stage.t·n·size_mm)의 값을 가져오는 c 또는 p 칸 이름."""
+    it, pair = items.get(key), STAGE_DERIVED.get(key)
+    if not it or not pair:
+        return None
+    return pair[0] if (it.get("detail") or {}).get("basis") == "c" else pair[1]
+
+
+def _sync_stage(items: dict) -> None:
+    """stage.t·n·size_mm = 기준(c/p) 칸의 확정값. 의사는 c·p 칸만 고친다."""
+    for key in STAGE_DERIVED:
+        src = items.get(stage_source(items, key) or "")
+        if not src:
+            continue
+        it, value = items[key], src.get("confirmed")
+        it["confirmed"] = value
+        if value is None or value == it.get("system"):
+            it["status"] = "confirmed"
+            it.pop("reason", None)
+        else:
+            it["status"] = "changed"
+            it["reason"] = f"{stage_source(items, key)} 확정값"
+
+
 def _refresh(draft: dict) -> None:
+    _sync_stage(draft["items"])
     draft["decision_context"] = decision_context(draft["items"])
     draft["needs"] = missing_items(draft["items"])
 

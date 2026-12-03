@@ -139,7 +139,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T3",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T3",
       "status": "confirmed",
       "detail": {
@@ -157,7 +157,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 55,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 55,
       "status": "confirmed",
       "detail": {
@@ -175,7 +175,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -187,6 +187,58 @@
           "quote": "pT3 N1a M0, stage IIIA (AJCC 8th)",
           "char_start": 388,
           "char_end": 421
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T3",
+      "system_source": "patient_state",
+      "confirmed": "T3",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N1a M0, stage IIIA (AJCC 8th)",
+          "char_start": 388,
+          "char_end": 421
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N1a M0, stage IIIA (AJCC 8th)",
+          "char_start": 388,
+          "char_end": 421
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": 55,
+      "system_source": "patient_state",
+      "confirmed": 55,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "5.5 cm",
+          "char_start": 341,
+          "char_end": 347
         }
       ]
     },
@@ -274,6 +326,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

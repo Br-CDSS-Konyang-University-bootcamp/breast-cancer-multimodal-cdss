@@ -1,7 +1,7 @@
 # tests/recommend/test_conditions_eval.py
 # 급여 조건 판정기: D 조건 형식(schemas/chunk.json, src/reimbursement/schema_proposal.md "읽는 법")을 가짜 조건으로 시험한다.
 # 조건 text는 모두 지어낸 테스트 문장이다 (심평원 공고 원문을 옮기지 않는다).
-from src.recommend.conditions_eval import evaluate_conditions, evaluate_item, make_conditions_checker
+from src.recommend.conditions_eval import evaluate_conditions, evaluate_item, state_conditions_checker
 from src.recommend.postprocess import postprocess
 
 
@@ -121,7 +121,7 @@ def test_checker_in_postprocess():
            "reimbursement": "covered", "reimbursement_reason": "", "reimbursement_citations": ["r1"]}
     from datetime import date
     def run(rec, reviewed, chunk=rchunk):
-        chk = make_conditions_checker(patient(), rec, conditions_reviewed=reviewed)
+        chk = state_conditions_checker(patient(), rec, conditions_reviewed=reviewed)
         out, _ = postprocess({"options": [dict(opt)]}, rec, [g], [chunk], date(2026, 10, 21), chk)
         return out["options"][0]["reimbursement"] if out["options"] else None
     assert run(record(PIK3CA="positive"), reviewed=False) == "covered_conditions_unverified"      # 사람 검수 전
@@ -326,10 +326,10 @@ def test_default_is_final_with_review_note():
     rchunk = {"chunk_id": "r1", "doc_type": "reimbursement", "source": "HIRA-booklet", "drugs": ["capivasertib"],
               "reimbursement": {"source_type": "baseline", "notice_no": "x", "effective_from": "2026-10-01",
                                 "conditions": cond([item("pik3ca", "eq", "positive")])}}
-    chk = make_conditions_checker(patient(), record(PIK3CA="positive"))
+    chk = state_conditions_checker(patient(), record(PIK3CA="positive"))
     res = chk({"drugs": ["capivasertib"]}, [rchunk])
     assert res["status"] == "met" and res["reason"].endswith("의료진 검토 전")
-    res = make_conditions_checker(patient(), record(PIK3CA="negative"))({"drugs": ["capivasertib"]}, [rchunk])
+    res = state_conditions_checker(patient(), record(PIK3CA="negative"))({"drugs": ["capivasertib"]}, [rchunk])
     assert res["status"] == "not_met" and "의료진 검토 전" in res["reason"]
 
 
@@ -373,7 +373,7 @@ def test_doctor_confirmed_values_used_for_conditions():
                                                     item("bone_metastasis", "eq", True),
                                                     item("prior_drugs", "not_contains", ["AI_nonsteroidal"])])}}
     empty = patient(treatment_history=[])
-    check = lambda c: make_conditions_checker(empty, record(), confirmed_state=c)({"drugs": ["x"]}, [rchunk])["status"]  # noqa: E731
+    check = lambda c: state_conditions_checker(empty, record(), confirmed_state=c)({"drugs": ["x"]}, [rchunk])["status"]  # noqa: E731
     assert check(None) == "not_met"                                                  # patient_state는 폐경 후
     assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging="yes", prior_regimens=[])) == "met"
     assert check(cs(menopausal_status="premenopausal", bone_metastasis_imaging="yes")) == "unknown"   # 전이성인데 이전 요법 칸 없음

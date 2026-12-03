@@ -1,59 +1,51 @@
-"""[4] 화면 1 의사 확정값(confirmed_state)을 B 입력으로 (handoff_confirmed_state_to_B.md §6 6번 1·2단계, 2026-12-03).
+"""[4] 화면 1 의사 확정값(confirmed_state)만으로 B 입력 만들기 (handoff_confirmed_state_to_B.md §6 6번, 2026-12-03).
 
-C 검색은 confirmed_state만 읽는데 B(질문지·마커 관문·후처리)와 급여 조건 판정은 patient_state와 assess() 결과를 읽어,
-의사가 화면 1에서 고친 값이 검색에만 반영되었다. recommend()·make_conditions_checker()는 confirmed_state를 받으면
-apply_confirmed()로 입력을 바꾼 뒤 판정한다.
+recommend()·make_conditions_checker()는 patient_state를 받지 않는다. 확정값에서 B 읽기 함수(질문지, 마커 관문, 후처리,
+안전 확인, 참고란, 급여 조건 판정)가 쓰는 patient_state 모양의 상태를 만든다 (state_from_confirmed). 읽기 함수는 그대로 두고
+입력만 확정값으로 바꾼 것이다. 확정값에 없는 칸은 상태에도 없어 '알 수 없음'이 된다 (patient_state로 채우지 않는다).
 
-원칙: 확정값이 기준이다. 의사가 바꾸지 않은 칸(confirmed == system)은 같은 patient_state 값에서 만든 것이라 patient_state를
-그대로 읽는다. 확정값은 patient_state보다 거칠다 (T·크기는 c/p 중 하나, N은 양성·음성, 투약은 기준일까지만). 의사가 바꾼 칸만
-B가 읽는 자리에 넣는다:
-- biomarker_record: subtype, setting.disease, molecular_subtype, markers.*, (이전 요법을 바꾸면) setting.prior_drug_classes
-- patient_state: menopausal_status, metastatic_sites, recurrence_day, metastasis_day, prior_regimens(→ treatment_history),
-  deemed_lines, visceral_crisis, sex, age_at_diagnosis, histology, ecog (2단계)
-- 급여 조건 칸 값 (patient_state["_confirmed_edits"], conditions_eval._value가 먼저 읽음): T·N·크기(c/p), 림프절 수, 병기군,
-  등급, pCR, 수술 가능, 기준일 나이, 심장 병력, 종격동 방사선, anthracycline 누적 용량, 재발 종류,
-  선행 뒤 ypT·ypN·잔존 크기 (2단계, 선행 뒤 보조 행이 pT·pN·병리 크기 대신 읽는 값)
+- 환자: sex → gender, age_at_diagnosis → age, menopausal_status, ecog, comorbidities, visceral_crisis,
+  cardiac_risk → cardiac_history, mediastinal_radiation
+- 진단: grade, histology
+- 병기: stage.ct·cn → ctnm, stage.pt·pn → ptnm, stage.ypt·ypn·yp_size_mm → yptnm, c·p 크기, 병기군, 림프절 수, 수술 가능
+  (N은 양성·음성만 확정하므로 N1·N0·NX로 적는다. 급여 조건은 양성·음성만 본다)
+- pCR, PD-L1 점수 (markers.PD-L1.detail), 재발 (recurrence_type → 재발 종류·재발 부위 근치 수술), 재발·전이일, 전이 부위
+- 기준일 나이·4주 이내 투여, 간주 차수, 이전 요법 (prior_regimens → treatment_history), anthracycline 누적 용량
+- biomarker_record: 아형, 분자 아형, 병기 범주, 차수, 마커를 확정값으로 덮고, 이전 치료 계열을 확정 이전 요법으로 다시 센다.
+  biomarker_record가 없으면 확정값만으로 만든다 (검사 권고 tests_needed는 비어 있음)
 
-확정값에 칸이 없어 화면 1에서 고칠 수 없는 값은 patient_state에서만 읽는다 (PATIENT_STATE_ONLY).
+영상 소견(imaging_findings)은 옮기지 않는다. 급여 '영상으로 골전이 입증'은 확정값 bone_metastasis_imaging으로 판정한다.
 """
 import copy
 import csv
 
 from .conditions_eval import DRUG_CLASSES_CSV
 
-# 확정값에 칸이 없거나 화면 1에서 고칠 수 없는 값: (patient_state 칸, 읽는 곳).
-# 성별·진단 시 나이·ypTNM·조직형·ECOG는 2단계(2026-12-03)에서 확정 칸으로 옮겼다
-PATIENT_STATE_ONLY = {
-    "receptors.pdl1 (22C3 CPS 점수)": "급여 pdl1_22c3_cps (PD-L1 양성·음성은 markers로 확정. 점수는 markers.PD-L1.detail에 있지만 화면 1에서 고치지 않음)",
-    "patient.comorbidities": "B 참고란 (쓰지 못하는 약 계열은 contraindicated_classes로 확정)",
-    "imaging_findings": "급여 bone_metastasis (bone_metastasis_imaging을 확정하면 그 값)",
-    "recurrence.surgery, surgery_intent": "급여 recurrence_operable (recurrence_type을 바꾸면 그 값)",
-}
-
 MERGED_GENES = {"gBRCA": ("gBRCA1", "gBRCA2"), "sBRCA": ("sBRCA1", "sBRCA2")}   # input confirmed.py와 같은 이름
+EMPTY = (None, "not_recorded", "not_applicable", "unknown")
+N_CATEGORY = {"positive": "N1", "negative": "N0", "not_assessed": "NX"}   # 확정 N(양성·음성) → 범주 (급여 판정은 양성·음성만 봄)
+# 차수 간주 규칙 (schemas confirmed_state deemed_lines). 화면 1은 전이성에서만 보여 저장한다
+DEEMED_RULES = ("DEEM-ANTHRA-TAXANE", "DEEM-SG-1Y", "DEEM-HER2ADC-6M", "DEEM-ENDO-ADJ-1Y")
+RECURRENCE = {"none": "none", "distant": "distant", "locoregional_curative": "locoregional", "locoregional_other": "locoregional"}
 
 
-def edited(confirmed_state):
-    """의사가 바꾼 칸 {항목 키: 확정값}. 마커는 'markers.HER2'. 확정값이 비었으면 넣지 않는다."""
-    items = (confirmed_state or {}).get("items") or {}
+def _items(confirmed_state):
+    return (confirmed_state or {}).get("items") or {}
+
+
+def confirmed_values(confirmed_state):
+    """{항목 키: 확정값} (마커는 'markers.HER2'). 확정값이 빈 칸은 넣지 않는다."""
+    items = _items(confirmed_state)
     flat = {k: v for k, v in items.items() if k != "markers"}
     flat.update({f"markers.{m}": v for m, v in (items.get("markers") or {}).items()})
-    return {k: v["confirmed"] for k, v in flat.items()
-            if isinstance(v, dict) and v.get("confirmed") is not None and v.get("confirmed") != v.get("system")}
-
-
-def _basis(confirmed_state, key):
-    item = ((confirmed_state or {}).get("items") or {}).get(key) or {}
-    return (item.get("detail") or {}).get("basis")
+    return {k: v["confirmed"] for k, v in flat.items() if isinstance(v, dict) and v.get("confirmed") is not None}
 
 
 def _cell(value):
+    """patient_state 칸 하나. 확정값이 비었거나 기록 없음·해당 없음이면 값 없는 칸."""
+    if value in EMPTY:
+        return {"status": "not_recorded"}
     return {"status": "present", "value": value}
-
-
-def _value_cell(value):
-    """확정값 not_recorded는 patient_state의 빈 칸 (status not_recorded)."""
-    return {"status": "not_recorded"} if value == "not_recorded" else _cell(value)
 
 
 def _merge_genes(statuses):
@@ -108,25 +100,90 @@ def _prior_classes(regimens):
                   - NON_ANTICANCER_CLASSES)
 
 
-def biomarker_view(record, confirmed_state, changes=None):
-    """biomarker_record 사본에 의사가 바꾼 아형·병기 범주·분자 아형·마커를 넣는다. 받은 값은 바꾸지 않는다."""
-    changes = edited(confirmed_state) if changes is None else changes
+def _tnm(t, n, **extra):
+    if t in EMPTY and n in EMPTY and all(v in EMPTY for v in extra.values()):
+        return {"status": "not_recorded"}
+    value = {"t": None if t in EMPTY else t, "n": N_CATEGORY.get(n), "m": None,
+             **{k: (None if v in EMPTY else v) for k, v in extra.items()}}
+    return {"status": "present", "value": value}
+
+
+def state_from_confirmed(confirmed_state):
+    """확정값 → B 읽기 함수가 쓰는 patient_state 모양의 상태 (확정값에 없는 칸은 없음)."""
+    v = confirmed_values(confirmed_state)
+    g = v.get
+    # 조기 결정에서 화면 1이 해당 없다고 잠가 저장하지 않은 칸은 '해당 없음'으로 채운다 (screen1 ROWS, drop_not_applicable):
+    # 재발 유형(전이성·국소 재발에서만 보임) → 재발 없음, 차수 간주(전이성에서만) → 모두 해당 없음
+    if g("setting.disease") in ("early", "locally_advanced"):
+        v.setdefault("recurrence_type", "none")
+        v.setdefault("deemed_lines", {r: "not_applicable" for r in DEEMED_RULES})
+    sex = g("sex")
+    patient = {"gender": _cell(sex.upper() if isinstance(sex, str) else None), "age": _cell(g("age_at_diagnosis")),
+               "menopausal_status": _cell(g("menopausal_status")), "ecog": _cell(g("ecog")),
+               "comorbidities": _cell(g("comorbidities") or None), "visceral_crisis": _cell(g("visceral_crisis")),
+               "cardiac_history": _cell(g("cardiac_risk")), "mediastinal_radiation": _cell(g("mediastinal_radiation"))}
+    ln = g("stage.positive_ln_count")
+    stage = {"ctnm": _tnm(g("stage.ct"), g("stage.cn")), "ptnm": _tnm(g("stage.pt"), g("stage.pn")),
+             "yptnm": _tnm(g("stage.ypt"), g("stage.ypn"), residual_size_mm=g("stage.yp_size_mm")),
+             "clinical_size_mm": _cell(g("stage.c_size_mm")), "pathologic_size_mm": _cell(g("stage.p_size_mm")),
+             "group": _cell(g("stage.group")), "operable": _cell(g("operable")),
+             "positive_ln_count": _cell({"positive": ln, "examined": None} if isinstance(ln, int) else None)}
+    rtype = g("recurrence_type")
+    recurrence = {"status": _cell(RECURRENCE.get(rtype)), "metastatic_sites": _cell(g("metastatic_sites")),
+                  "recurrence_day": _cell(g("recurrence_day")), "metastasis_day": _cell(g("metastasis_day"))}
+    if rtype == "locoregional_curative":   # 재발 부위 근치 수술 (급여 '절제 가능한 국소 재발')
+        recurrence.update(surgery=_cell("yes"), surgery_intent=_cell("curative"))
+    pdl1 = (((_items(confirmed_state).get("markers") or {}).get("PD-L1") or {}).get("detail") or {})
+    pdl1 = {k: pdl1[k] for k in ("assay", "score_type", "score") if k in pdl1}
+    anthra = g("anthracycline_cumulative")
+    fields = {
+        "patient": patient,
+        "diagnosis": {"grade": _cell(g("grade")), "histology": _cell(g("histology"))},
+        "stage": stage,
+        "neoadjuvant_response": {"pcr": _cell(g("pcr"))},
+        "receptors": {"pdl1": _cell(pdl1 or None)},
+        "recurrence": recurrence,
+        "at_index": {"age": g("age_at_index"),
+                     "recent_therapy_28d": {"status": g("recent_therapy_28d")} if g("recent_therapy_28d") else None},
+        "deemed_lines": [{"rule_id": k, "status": s} for k, s in (g("deemed_lines") or {}).items()],
+    }
+    # 조기 결정에서 이전 요법 칸이 없으면 '받은 적 없음' (화면 1이 이전 요법이 없을 때 그 칸을 잠그고 저장하지 않는다.
+    # conditions_eval.with_confirmed의 no_prior_regimens와 같은 규칙). 전이성은 필수 칸이라 없으면 알 수 없음으로 둔다
+    if "prior_regimens" in v or g("setting.disease") in ("early", "locally_advanced"):
+        fields["treatment_history"] = _history(v.get("prior_regimens") or [])
+    if isinstance(anthra, dict):
+        fields["anthracycline_drug_dose"] = {
+            "administered": "positive" if anthra else "negative",
+            "drugs": [{"drug": d, "total_dose": dose if isinstance(dose, dict) else None} for d, dose in anthra.items()]}
+    return {"patient_ref": (confirmed_state or {}).get("patient_ref"), "index_day": (confirmed_state or {}).get("index_day"),
+            "fields": fields}
+
+
+def biomarker_view(record, confirmed_state):
+    """biomarker_record 사본을 확정값(아형·분자 아형·병기 범주·차수·마커·이전 치료 계열)으로 덮는다. 받은 값은 바꾸지 않는다.
+    record가 없으면 확정값만으로 만든다."""
+    v = confirmed_values(confirmed_state)
+    record = record or {"patient_ref": (confirmed_state or {}).get("patient_ref"), "records": [], "setting": {},
+                        "tests_needed": []}
     out = {**record, "setting": dict(record.get("setting") or {}), "records": [dict(r) for r in record.get("records") or []]}
-    if "subtype" in changes:
-        out["subtype"] = changes["subtype"]
-    if "molecular_subtype" in changes:
-        out["molecular_subtype"] = changes["molecular_subtype"]
-    if "setting.disease" in changes:
-        out["setting"]["disease"] = changes["setting.disease"]
+    for key in ("subtype", "molecular_subtype"):
+        if key in v:
+            out[key] = v[key]
+    for key, name in (("setting.disease", "disease"), ("setting.line_endocrine", "line_endocrine"),
+                      ("setting.line_chemo", "line_chemo")):
+        if key in v:
+            out["setting"][name] = v[key]
+    if "prior_regimens" in v:
+        out["setting"]["prior_drug_classes"] = _prior_classes(v["prior_regimens"])
     by_marker = {r["marker"]: r for r in out["records"]}
-    for key, status in changes.items():
+    for key, status in v.items():
         if not key.startswith("markers."):
             continue
         marker = key.split(".", 1)[1]
         names = MERGED_GENES.get(marker, (marker,))
         current = [by_marker.get(n, {}).get("status") for n in names]
         if (_merge_genes(current) if len(names) > 1 else current[0]) == status:
-            continue
+            continue   # 같은 값이면 B 판정 근거(규칙·이유)를 그대로 둔다 (gBRCA1만 양성인 환자의 gBRCA2 지키기)
         for name in names:
             rec = by_marker.get(name)
             if rec is None:
@@ -137,73 +194,6 @@ def biomarker_view(record, confirmed_state, changes=None):
     return out
 
 
-def _condition_edits(changes, confirmed_state):
-    """급여 조건 칸 이름(D FIELDS) → 의사가 바꾼 값. conditions_eval._value가 patient_state보다 먼저 읽는다."""
-    out = {}
-    # T·N·크기는 확정값 detail.basis(c/p)에 맞는 칸 하나만 바꾼다 (basis가 없으면 병리로 본다: input confirmed._size 기본값)
-    staged = {"stage.t": ("ct_stage", "pt_stage", lambda v: v),
-              "stage.n": ("cn_status", "pn_status", lambda v: v if v in ("positive", "negative") else None),
-              "stage.size_mm": ("clinical_size_mm", "pathologic_size_mm",
-                                lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else None)}
-    for key, (clinical, pathologic, conv) in staged.items():
-        if key in changes:
-            out[clinical if _basis(confirmed_state, key) == "c" else pathologic] = conv(changes[key])
-    simple = {"stage.positive_ln_count": "positive_ln_count", "stage.group": "stage_group", "grade": "grade",
-              "pcr": "pcr", "operable": "operable", "age_at_index": "age_at_index"}
-    for key, field in simple.items():
-        if key in changes:
-            v = changes[key]
-            out[field] = None if v in ("not_recorded", "not_applicable", "unknown") else v
-    for key, field in (("cardiac_risk", "cardiac_history"), ("mediastinal_radiation", "mediastinal_radiation")):
-        if key in changes:
-            out[field] = {"yes": True, "no": False}.get(changes[key])
-    if "recurrence_type" in changes:
-        rt = changes["recurrence_type"]
-        out["recurrence"] = {"none": "none", "distant": "distant"}.get(rt, "locoregional")
-        out["recurrence_operable"] = "yes" if rt == "locoregional_curative" else None
-    if "anthracycline_cumulative" in changes:
-        out["anthracycline_cumulative"] = changes["anthracycline_cumulative"]
-    # 선행 뒤 수술 병기: conditions_eval은 선행요법 환자의 pT·pN·병리 크기 칸을 yptnm에서 읽는다 (POST_NEO_FIELDS)
-    for key, (field, conv) in {"stage.yp_t": ("pt_stage", staged["stage.t"][2]),
-                               "stage.yp_n": ("pn_status", staged["stage.n"][2]),
-                               "stage.yp_size_mm": ("pathologic_size_mm", staged["stage.size_mm"][2])}.items():
-        if key in changes:
-            out[field] = None if changes[key] == "not_applicable" else conv(changes[key])
-    return out
-
-
-def apply_confirmed(patient_state, record, confirmed_state):
-    """(patient_state, biomarker_record) → 의사가 바꾼 확정값을 넣은 사본 둘. confirmed_state가 없으면 그대로."""
-    changes = edited(confirmed_state)
-    if not changes:
-        return patient_state, record
-    ps = copy.deepcopy(patient_state or {})
-    fields = ps.setdefault("fields", {})
-    patient = fields.setdefault("patient", {})
-    if "menopausal_status" in changes:
-        patient["menopausal_status"] = _cell(changes["menopausal_status"])
-    if "visceral_crisis" in changes:
-        patient["visceral_crisis"] = _cell(changes["visceral_crisis"])
-    if "sex" in changes:
-        patient["gender"] = _cell(changes["sex"].upper())
-    if "age_at_diagnosis" in changes:
-        patient["age"] = _cell(changes["age_at_diagnosis"])
-    if "ecog" in changes:
-        patient["ecog"] = _value_cell(changes["ecog"])
-    if "histology" in changes:
-        fields.setdefault("diagnosis", {})["histology"] = _value_cell(changes["histology"])
-    recurrence = fields.setdefault("recurrence", {})
-    for key in ("recurrence_day", "metastasis_day"):
-        if key in changes:
-            v = changes[key]
-            recurrence[key] = _cell(v) if isinstance(v, int) else {"status": "not_applicable"}
-    if "metastatic_sites" in changes:
-        recurrence["metastatic_sites"] = _cell(list(changes["metastatic_sites"]))
-    if "deemed_lines" in changes:
-        fields["deemed_lines"] = [{"rule_id": k, "status": v} for k, v in changes["deemed_lines"].items()]
-    br = biomarker_view(record, confirmed_state, changes)
-    if "prior_regimens" in changes:
-        fields["treatment_history"] = _history(changes["prior_regimens"])
-        br["setting"]["prior_drug_classes"] = _prior_classes(changes["prior_regimens"])
-    ps["_confirmed_edits"] = _condition_edits(changes, confirmed_state)
-    return ps, br
+def inputs(confirmed_state, record=None):
+    """(B 읽기 함수용 상태, 확정값으로 덮은 biomarker_record)."""
+    return state_from_confirmed(confirmed_state), biomarker_view(copy.deepcopy(record) if record else None, confirmed_state)

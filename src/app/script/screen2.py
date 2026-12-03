@@ -5,7 +5,7 @@
 
 흐름: 화면 1이 확정 파일(v<n>.json)을 저장 → 화면 2가 그 파일로
   C retrieve_for_recommend(confirmed_state) → 지침·급여 청크
-  B recommend(patient_state, biomarker_record, 청크, 로컬 LLM, index_status, confirmed_state=...) → recommendation
+  B recommend(confirmed_state, biomarker_record, 청크, 로컬 LLM, index_status) → recommendation (patient_state는 assess에만)
   를 백그라운드로 돌린다 (CPU에서 수 분). 결과는 data/app/recommendations/<patient_ref>/c<확정 버전>.json에 두고 다시 쓴다.
 - LLM은 이 PC 주소의 Ollama만 쓴다 (B make_llm이 주소를 확인). 모델: llm/config.toml [recommend] (B 선택 qwen3:14b,
   2026-11-02, src/recommend/README.md "LLM 모델"). [recommend]가 없을 때만 --model을 쓴다.
@@ -154,12 +154,12 @@ class Recommender:
                                    timeout=1800, max_tokens=4096)
             if self.host:   # GPU 서버는 SSH 터널로 이 PC 주소(127.0.0.1:11435)에 연다 (src/input/py_files.md)
                 config = replace(config, host=self.host)
-            br = self.bm.assess(patient_state)   # 의사가 바꾼 확정값은 recommend()·판정기가 넣는다 (confirmed_input)
+            br = self.bm.assess(patient_state)   # 검사 권고(tests_needed)만 쓴다. 나머지는 확정값으로 덮는다 (confirmed_input)
             with open(INDEX_STATUS, encoding="utf-8") as f:
                 index = json.load(f)
-            rec, log, errors = recommend(patient_state, br, guideline, reimb, make_llm(config=config), index["index_status"],
-                                         config.model, conditions_checker=make_conditions_checker(patient_state, br, confirmed_state=confirmed_state),
-                                         confirmed_state=confirmed_state)
+            # B 추천·급여 판정은 확정값만 읽는다 (patient_state를 넘기지 않음, 2026-12-03)
+            rec, log, errors = recommend(confirmed_state, br, guideline, reimb, make_llm(config=config), index["index_status"],
+                                         config.model, conditions_checker=make_conditions_checker(confirmed_state, br))
             out = {"recommendation": rec, "ranked": ranked(rec["options"]), "shown": SHOWN, "log": log,
                    "schema_errors": errors, "index_summary": index.get("summary"),
                    "chunks": {ch["chunk_id"]: chunk_card(ch) for ch in [*guideline, *reimb]},

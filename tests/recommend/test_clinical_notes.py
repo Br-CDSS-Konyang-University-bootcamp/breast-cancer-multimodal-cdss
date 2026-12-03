@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from src.recommend.clinical_notes import clinical_notes
-from src.recommend.pipeline import recommend
+from src.recommend.pipeline import recommend_state
 
 ROOT = Path(__file__).resolve().parents[2]
 VC0108 = json.loads((ROOT / "tests/fixtures/virtual_charts/VC-0108/expected/patient_state.json").read_text(encoding="utf-8"))
@@ -47,7 +47,7 @@ def test_recommend_output_passes_schema():
     record = {"patient_ref": "VC-0108", "subtype": "HR+/HER2-", "setting": {"disease": "metastatic"},
               "records": [], "tests_needed": []}
     answer = {"options": [], "out_of_scope": True, "out_of_scope_reason": "TEST", "conflicts": []}
-    out, _, errors = recommend(VC0108, record, [CHUNK], [], lambda prompt: answer, INDEX, "test",
+    out, _, errors = recommend_state(VC0108, record, [CHUNK], [], lambda prompt: answer, INDEX, "test",
                                confirmed_state=confirmed(contraindicated_classes=["CDK4/6_inhibitor"]))
     assert not errors
     assert {n["topic"] for n in out["clinical_notes"]} >= {"comorbidity", "contraindicated_classes"}

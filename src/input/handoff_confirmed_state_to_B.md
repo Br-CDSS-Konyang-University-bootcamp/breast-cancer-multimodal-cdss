@@ -12,7 +12,7 @@
                          └─▶ D 급여 조건 ──────────────┴─▶ B recommend() + 로컬 LLM ─▶ recommendation ─▶ 화면 2
 ```
 
-목표는 2단계(`retrieve_for_recommend`, `recommend()`, `postprocess`, 급여 조건 판정기)가 **`confirmed_state` 하나**만 받고, 이 파일의 `items.*.confirmed`만 읽는 것이다. **2026-11-05 현재는 C만 이렇게 읽는다.** B와 D는 아직 `patient_state` + `biomarker_record`를 읽는다 (§3). 바꿀지는 4명이 정한다 (`draft7_checklist_BCD_2026-10-28.md` §5 1번).
+목표는 2단계(`retrieve_for_recommend`, `recommend()`, `postprocess`, 급여 조건 판정기)가 **`confirmed_state` 하나**만 받고, 이 파일의 `items.*.confirmed`만 읽는 것이다. **2026-12-03 A PR(#201)로 C와 B·급여 판정 모두 이렇게 읽는다** (§3). B는 검사 권고(`tests_needed`)만 `assess()` 결과에서 가져온다. D의 조건 정의 경로는 그대로이고, B가 확정값으로 그 경로의 상태를 만든다.
 
 ## 2. 관련 파일
 
@@ -41,29 +41,29 @@ Draft202012Validator(schema).validate(data)
 |---|---|
 | 실제 LLM | **연결됨.** `llm/config.toml`의 `[recommend]` qwen3:14b (B, 2026-11-02 `b2357e4`). GPU 서버에 SSH 터널(127.0.0.1:11435)로 붙는다 |
 | C 검색 | `retrieve_for_recommend(confirmed_state, as_of)`. `items.*.confirmed`만 읽는다 |
-| B `recommend()` | `recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today=None, conditions_checker=None, confirmed_state=None)`. 프롬프트의 아형·차수·마커는 `biomarker_record`에서 읽는다. `confirmed_state`는 세 곳에만 쓴다: 치료 단계(`setting.phase`), 골 보조약 판단(`metastatic_sites`), 참고란(`visceral_crisis`, `contraindicated_classes`) |
-| 급여 판정기 | `make_conditions_checker(patient_state, biomarker_record)`. D의 조건 정의(`src/reimbursement/conditions.py` FIELDS)가 `patient_state` 경로로 적혀 있다 |
+| B `recommend()` | `recommend(confirmed_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today=None, conditions_checker=None)` (2026-12-03). `patient_state`를 받지 않는다. `biomarker_record`(`assess()` 결과)는 검사 권고 `tests_needed`에만 쓰고, 아형·차수·마커·이전 치료 계열은 확정값으로 덮는다 |
+| 급여 판정기 | `make_conditions_checker(confirmed_state, biomarker_record=None)` (2026-12-03). D의 조건 정의(`src/reimbursement/conditions.py` FIELDS)는 `patient_state` 경로로 적혀 있어, B가 확정값만으로 그 모양의 상태를 만들어 읽는다 |
 | 첫 시험 | VC-0103: 2026-11-04 시나리오 기대값과 일치. 46건 실행 결과는 `team_report_run_flow_2026-11-05.md` |
 
-**지금 구조의 결과 (2026-12-03 1단계):** `recommend()`와 `make_conditions_checker()`는 `confirmed_state`를 받으면 `src/recommend/confirmed_input.py`의 `apply_confirmed()`로 의사가 바꾼 확정값(confirmed ≠ system)을 `patient_state`·`biomarker_record` 사본과 급여 조건 칸에 넣는다. 바꾸지 않은 칸은 같은 `patient_state` 값에서 나온 것이라 더 자세한 `patient_state`를 그대로 읽는다. **2단계 (2026-12-03, 스키마 변경이라 4명 확인 필요):** 확정값에 없던 성별(`sex`), 진단 시 나이(`age_at_diagnosis`), 조직형(`histology`), ECOG(`ecog`), 선행 뒤 수술 병기(`stage.yp_t`·`stage.yp_n`·`stage.yp_size_mm`)를 `schemas/confirmed_state.json`에 선택 칸으로 더했다. 화면 1은 C 묶음(보고서 값)에 보여 주고, 의사가 바꾸면 B·급여 판정이 그 값을 읽는다. 남은 값(PD-L1 CPS 점수: `markers.PD-L1.detail`에 있지만 화면 1에서 고치지 않음, 동반질환: `contraindicated_classes`로 확정, 영상 소견·재발 수술: `bone_metastasis_imaging`·`recurrence_type`으로 확정)은 `PATIENT_STATE_ONLY`에 적었다.
+**지금 구조 (2026-12-03, #201, 스키마 변경이라 4명 확인 필요):** `src/recommend/confirmed_input.py`의 `inputs(confirmed_state, biomarker_record)`가 확정값만으로 B 읽기 함수용 상태(`state_from_confirmed`)와 확정값으로 덮은 `biomarker_record` 사본(`biomarker_view`)을 만든다. 확정값에 없는 칸은 `patient_state`로 채우지 않고 알 수 없음이 된다. 단, 화면 1이 조기 결정에서 해당 없다고 저장하지 않는 칸은 해당 없음으로 읽는다: 이전 요법 → 이력 없음, 재발 유형 → 재발 없음, 차수 간주 → 모두 해당 없음. 이를 위해 `schemas/confirmed_state.json`에 칸을 더했다: 성별(`sex`), 진단 시 나이(`age_at_diagnosis`), 조직형(`histology`), ECOG(`ecog`), 동반질환(`comorbidities`), 병기 c·p·yp 칸(`stage.ct`·`cn`·`c_size_mm`, `stage.pt`·`pn`·`p_size_mm`, `stage.ypt`·`ypn`·`yp_size_mm`). `stage.t`·`n`·`size_mm`은 기준(`detail.basis`, 선행요법 결정이면 c, 아니면 p) 칸을 따라 자동으로 채운다(`derived`). C 검색은 지금처럼 `stage.t`·`n`·`group`을 읽는다. PD-L1 점수는 `markers.PD-L1.detail`에서 읽는다. 영상 소견은 옮기지 않고, 급여 '영상으로 골전이 입증'은 `bone_metastasis_imaging`으로 판정한다.
 
 ## 4. B가 할 일
 
 | 번호 | 할 일 | 상태 |
 |---|---|---|
 | 1 | **LLM 연결.** `llm/config.toml`에 `[recommend]`(`provider = "ollama"`, `patient_data = true`), `complete_json`을 감싼 함수를 `recommend(..., llm=...)`에 넘김 | 완료 (2026-11-02) |
-| 2 | **입력 바꾸기.** `recommend()`와 급여 판정기가 `confirmed_state`의 확정값을 읽게 한다. 읽는 값의 대응은 §5에 있다. D의 조건 경로도 함께 바뀐다 | **남음.** 4명 결정 뒤 (draft7 체크리스트 §5 1번) |
+| 2 | **입력 바꾸기.** `recommend()`와 급여 판정기가 `confirmed_state`의 확정값을 읽게 한다. 읽는 값의 대응은 §5에 있다 | **A가 먼저 고침 (2026-12-03 #201).** B·D가 나중에 확인 |
 | 3 | **C에 요청.** `retrieve_for_recommend(confirmed_state, as_of)`. 필터는 `subtype`, `setting.disease`, 차수(이번에 고를 요법 종류의 차수), 이전 약은 `prior_regimens[].subclasses` | 완료 |
 | 4 | **첫 시험.** VC-0103 확정값 + C·D 청크로 `recommend()`. 기대값은 fulvestrant + CDK4/6가 1안이고, 보조 AI 투여 중 재발이라 AI + CDK4/6는 급여 조건 불충족 | 완료 (2026-11-04 일치) |
 
 ## 5. 지금 읽는 값 → confirmed_state 값
 
-`items` 키 전체: `age_at_index`, `anthracycline_cumulative`, `bone_metastasis_imaging`, `cardiac_risk`, `contraindicated_classes`, `deemed_lines`, `dfi_days`, `endocrine_relapse_12m`, `grade`, `high_risk_early`, `markers`, `mediastinal_radiation`, `menopausal_status`, `metastasis_day`, `metastatic_sites`, `operable`, `pcr`, `prior_regimens`, `recent_therapy_28d`, `recurrence_day`, `recurrence_type`, `setting.disease`, `setting.line_chemo`, `setting.line_endocrine`, `setting.phase`, `stage.group`, `stage.n`, `stage.positive_ln_count`, `stage.size_mm`, `stage.t`, `subtype`, `visceral_crisis`.
+`items` 키 전체: `age_at_index`, `anthracycline_cumulative`, `bone_metastasis_imaging`, `cardiac_risk`, `contraindicated_classes`, `deemed_lines`, `dfi_days`, `endocrine_relapse_12m`, `grade`, `high_risk_early`, `markers`, `mediastinal_radiation`, `menopausal_status`, `metastasis_day`, `metastatic_sites`, `operable`, `pcr`, `prior_regimens`, `recent_therapy_28d`, `recurrence_day`, `recurrence_type`, `setting.disease`, `setting.line_chemo`, `setting.line_endocrine`, `setting.phase`, `stage.group`, `stage.n`, `stage.positive_ln_count`, `stage.size_mm`, `stage.t`, `subtype`, `visceral_crisis`. 2026-12-03 더한 선택 칸: `sex`, `age_at_diagnosis`, `histology`, `ecog`, `comorbidities`, `stage.ct`, `stage.cn`, `stage.c_size_mm`, `stage.pt`, `stage.pn`, `stage.p_size_mm`, `stage.ypt`, `stage.ypn`, `stage.yp_size_mm` (`stage.t`·`n`·`size_mm`은 기준 칸에서 자동).
 
 필수는 `setting.disease`, `subtype`, `markers`(ER·PR·HER2)이다. 결정 범주에 따라 더 필요하다 (`confirmed.py`의 `required_items`):
 
 - 전이성: `setting.line_endocrine`, `setting.line_chemo`, `prior_regimens`, `metastatic_sites`.
-- 조기: `setting.phase`, `stage.t`, `stage.positive_ln_count`, `stage.group`.
+- 조기: `setting.phase`, `stage.t`, `stage.positive_ln_count`, `stage.group`. 화면 1은 `stage.t`·`n` 대신 그 기준 칸(`stage.ct`·`cn` 또는 `stage.pt`·`pn`)을 필수로 보여 준다.
 - HR+: `menopausal_status`. 전이성이면 `endocrine_relapse_12m`도 필요하다.
 - 전이성 TNBC: `dfi_days`, `markers.PD-L1`.
 
@@ -89,7 +89,7 @@ Draft202012Validator(schema).validate(data)
 | `patient_state` `at_index.recent_therapy_28d` | `items.recent_therapy_28d.confirmed` | |
 | `patient_state` `fields.deemed_lines` | `items.deemed_lines.confirmed` | |
 | `patient_state` `recurrence.*` | `items.recurrence_type`, `recurrence_day`, `metastasis_day` | |
-| `patient_state` `histology` | 없음 | 처방·급여 조건에 없어 확정 항목에서 뺐다. 필요하면 추가 요청 |
+| `patient_state` `histology` | `items.histology.confirmed` | 2026-12-03 더함 (질문지 요약에 나온다) |
 | 없음 | `endocrine_relapse_12m`, `dfi_days`, `high_risk_early`, `pcr`, `operable`, `stage.*`, `grade`, `age_at_index` | A가 계산하거나 옮기는 조건 값 (ESMO M02/M03 분기, TNBC DFI, abemaciclib 고위험, 보조 T-DM1·capecitabine 등) |
 
 ## 6. 같이 정할 것
@@ -101,7 +101,7 @@ Draft202012Validator(schema).validate(data)
 | 3 | 차트의 BRCA 이름 | **결정:** gBRCA. 생식세포 칸(`molecular.germline`)을 먼저, 없으면 `mutations`를 읽는다 (A 2026-10-28, B 2026-10-29 `gene_field_of`). 확정값에서는 gBRCA1·2를 하나로 합친다 (§5) |
 | 4 | 검사 권고(`tests_needed`)를 2단계에 넘기는 방법 | **열림.** A 제안: `confirmed_state`에 `tests_needed` 칸을 추가해 화면 1에서 의사가 고른 권고만 넘긴다. 스키마 변경이라 4명 검토가 필요하다. 그 전까지는 `assess()`의 목록을 그대로 쓴다 |
 | 5 | 계산 항목 위치 | **결정 (2026-10-30):** `dfi_days`, `high_risk_early`, `endocrine_relapse_12m`, `setting.phase`는 A가 `confirmed.py`에서 계산한다 |
-| 6 | 2단계 모듈의 입력을 `confirmed_state`만으로 할지 (§4 2번) | **1·2단계 진행 (A, 2026-12-03 PR 2개, 4명 확인 필요):** 1단계: 의사가 바꾼 확정값을 B·급여 판정이 읽는다 (§3). 2단계: 확정값에 없던 성별·진단 시 나이·조직형·ECOG·ypTNM 칸을 스키마에 더했다. `patient_state`를 아예 받지 않게 하는 것은 하지 않았다 (확정값이 c/p TNM 하나, N 양성·음성만 남겨 더 거칠다). draft7 체크리스트 §5 1번 |
+| 6 | 2단계 모듈의 입력을 `confirmed_state`만으로 할지 (§4 2번) | **확정값만 받게 바꿈 (A, 2026-12-03 #201, 4명 확인 필요).** B `recommend()`와 급여 판정기는 `patient_state`를 받지 않는다 (§3). 확정값이 거칠던 병기는 c·p·yp 칸으로 나눴다 (N은 지금처럼 양성·음성). 성별·진단 시 나이·조직형·ECOG·동반질환 칸을 더했다. #199(1단계, 바꾼 칸만 덮기)는 합쳐졌고 #200(2단계)은 #201로 대신한다. draft7 체크리스트 §5 1번 |
 | 7 | 의사 판단 칸 추가: 항암 불가, 내분비 적합, 활동성 뇌 전이·국소 치료 적응, 소수 전이, 임신 | **열림.** draft7 체크리스트 §5 3번 (4명). 2026-11-04 46건 실행에서 이 칸이 없어 틀린 추천이 나왔다 (VC-0137, 0141, 0111, 0143, 0144) |
 
 확정 항목을 고른 근거, 초진·재진 구분, 판독이 결정되지 않은 값 17건은 A의 작업 노트(`notes/confirmed_state_items_2026-10-21.md`, 저장소 밖)에 있다. 필요하면 요청하면 된다.

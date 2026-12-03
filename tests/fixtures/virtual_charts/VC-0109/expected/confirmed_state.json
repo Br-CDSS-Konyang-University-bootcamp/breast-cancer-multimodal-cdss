@@ -131,7 +131,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -149,7 +149,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 24,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 24,
       "status": "confirmed",
       "detail": {
@@ -167,7 +167,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "negative",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "negative",
       "status": "confirmed",
       "detail": {
@@ -182,14 +182,66 @@
         }
       ]
     },
-    "stage.yp_t": {
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": 24,
+      "system_source": "patient_state",
+      "confirmed": 24,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "2.4 cm",
+          "char_start": 891,
+          "char_end": 897
+        }
+      ]
+    },
+    "stage.ypt": {
       "scope": "diagnosis",
       "system": "not_applicable",
       "system_source": "patient_state",
       "confirmed": "not_applicable",
       "status": "confirmed"
     },
-    "stage.yp_n": {
+    "stage.ypn": {
       "scope": "diagnosis",
       "system": "not_applicable",
       "system_source": "patient_state",
@@ -385,6 +437,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

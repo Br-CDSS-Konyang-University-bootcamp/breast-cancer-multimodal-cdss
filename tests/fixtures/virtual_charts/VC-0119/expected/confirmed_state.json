@@ -139,7 +139,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T3",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T3",
       "status": "confirmed",
       "detail": {
@@ -157,7 +157,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 55,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 55,
       "status": "confirmed",
       "detail": {
@@ -175,7 +175,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -190,7 +190,59 @@
         }
       ]
     },
-    "stage.yp_t": {
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T3",
+      "system_source": "patient_state",
+      "confirmed": "T3",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT3N1M0",
+          "char_start": 278,
+          "char_end": 285
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT3N1M0",
+          "char_start": 278,
+          "char_end": 285
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": 55,
+      "system_source": "patient_state",
+      "confirmed": 55,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "좌측 유방 5.5 cm 종괴",
+          "char_start": 893,
+          "char_end": 908
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.ypt": {
       "scope": "diagnosis",
       "system": "T2",
       "system_source": "patient_state",
@@ -205,7 +257,7 @@
         }
       ]
     },
-    "stage.yp_n": {
+    "stage.ypn": {
       "scope": "diagnosis",
       "system": "positive",
       "system_source": "patient_state",
@@ -530,6 +582,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

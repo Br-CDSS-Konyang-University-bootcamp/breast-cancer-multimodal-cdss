@@ -94,14 +94,20 @@ ROWS = [
     ("anthracycline_cumulative", "rule", lambda x: x["prior"], "이전 요법 없음", False),
     ("visceral_crisis", "judge", lambda x: x["dis"] == MET, "전이성에서만", False),
     ("contraindicated_classes", "judge", None, "", False),
-    ("menopausal_status", "report", lambda x: x["sub"] in HR_POS, "HR+에서만 판정에 씀", True),
-    ("stage.t", "report", None, "", True),
-    ("stage.n", "report", None, "", True),
+    # 모든 아형에 보인다: 보조 bisphosphonate(폐경 후)·질문지가 아형과 관계없이 읽는다. 필수는 HR+만 (스키마, 2026-12-03)
+    ("menopausal_status", "report", None, "", False),
+    # 병기는 임상(c)·병리(p)·선행 뒤(yp)를 따로 확정한다. 기준 T·N·크기(stage.t·n·size_mm)는 기준 칸에서 자동으로 채워
+    # 화면에 따로 두지 않는다. 기준 칸이 필수다 (rows, 2026-12-03)
+    ("stage.ct", "report", None, "", False),
+    ("stage.cn", "report", None, "", False),
+    ("stage.c_size_mm", "report", None, "", False),
+    ("stage.pt", "report", None, "", False),
+    ("stage.pn", "report", None, "", False),
+    ("stage.p_size_mm", "report", None, "", False),
     ("stage.group", "report", None, "", True),
     ("stage.positive_ln_count", "report", None, "", True),
-    ("stage.size_mm", "report", None, "", False),
-    ("stage.yp_t", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
-    ("stage.yp_n", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
+    ("stage.ypt", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
+    ("stage.ypn", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
     ("stage.yp_size_mm", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
     ("grade", "report", None, "", True),
     ("pcr", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
@@ -110,7 +116,10 @@ ROWS = [
     ("sex", "report", None, "", False),
     ("age_at_diagnosis", "report", None, "", False),
     ("ecog", "report", None, "", False),
+    ("comorbidities", "report", None, "", False),
 ]
+# 화면에서 늘 필수인 기준 병기 칸 (예전 ROWS의 stage.t·stage.n 필수). 값은 기준(c/p) 칸에서 오므로 그 칸을 필수로 보인다
+STAGE_REQUIRED = ("stage.t", "stage.n")
 # 값 충돌이 난 patient_state 칸 → 확정 칸 (A 묶음으로 올린다)
 CONFLICT_ITEM = {"proliferation.ki67_percent": "markers.Ki-67", "receptors.er_percent": "markers.ER",
                  "receptors.pr_percent": "markers.PR", "receptors.her2_ihc": "markers.HER2", "receptors.her2_ish": "markers.HER2",
@@ -126,7 +135,9 @@ LABELS = {
     "recurrence_type": "재발 유형", "deemed_lines": "심평원 차수 간주", "anthracycline_cumulative": "anthracycline 누적",
     "visceral_crisis": "장기 위기", "contraindicated_classes": "금기 약 계열", "age_at_index": "기준일 나이",
     "sex": "성별", "age_at_diagnosis": "진단 시 나이", "histology": "조직형", "ecog": "ECOG",
-    "stage.yp_t": "선행 뒤 ypT", "stage.yp_n": "선행 뒤 림프절 (ypN)", "stage.yp_size_mm": "선행 뒤 잔존 크기 (mm)",
+    "stage.ypt": "선행 뒤 ypT", "stage.ypn": "선행 뒤 림프절 (ypN)", "stage.yp_size_mm": "선행 뒤 잔존 크기 (mm)",
+    "stage.ct": "임상 T (cT)", "stage.cn": "임상 림프절 (cN)", "stage.c_size_mm": "임상 크기 (mm)",
+    "stage.pt": "병리 T (pT)", "stage.pn": "병리 림프절 (pN)", "stage.p_size_mm": "병리 크기 (mm)", "comorbidities": "동반질환",
 }
 # 저장 코드 → 화면 표시. 칸별로 다르면 "칸:코드"
 VALUE_LABELS = {
@@ -137,8 +148,10 @@ VALUE_LABELS = {
     "neoadjuvant": "선행요법", "adjuvant": "보조요법", "palliative": "고식요법", "premenopausal": "폐경 전", "postmenopausal": "폐경 후",
     "markers.ER:low": "저발현 (1~10%)", "markers.Ki-67:positive": "고증식 (20% 이상)", "markers.Ki-67:negative": "저증식",
     "markers.PD-L1:positive": "양성 (22C3 CPS 10 이상)", "stage.n:positive": "양성 (N1mi 이상)", "stage.n:negative": "음성 (N0)",
-    "stage.n:not_assessed": "평가 안됨 (NX)", "stage.yp_n:positive": "양성 (ypN1mi 이상)", "stage.yp_n:negative": "음성 (ypN0)",
-    "stage.yp_n:not_assessed": "평가 안됨 (ypNX)", "female": "여성", "male": "남성", "stage.t:not_assessed": "TX (평가 안됨)", "grade:1": "1", "grade:2": "2", "grade:3": "3",
+    "stage.n:not_assessed": "평가 안됨 (NX)", "stage.ypn:positive": "양성 (ypN1mi 이상)", "stage.ypn:negative": "음성 (ypN0)",
+    "stage.ypn:not_assessed": "평가 안됨 (ypNX)", "stage.cn:positive": "양성 (cN1 이상)", "stage.cn:negative": "음성 (cN0)",
+    "stage.cn:not_assessed": "평가 안됨 (cNX)", "stage.pn:positive": "양성 (pN1mi 이상)", "stage.pn:negative": "음성 (pN0)",
+    "stage.pn:not_assessed": "평가 안됨 (pNX)", "stage.ct:not_assessed": "TX (평가 안됨)", "stage.pt:not_assessed": "TX (평가 안됨)", "female": "여성", "male": "남성", "stage.t:not_assessed": "TX (평가 안됨)", "grade:1": "1", "grade:2": "2", "grade:3": "3",
     "high_risk_early:unknown": "확인 필요", "met": "충족", "not_met": "불충족",
     "locoregional_curative": "국소 재발 (근치 수술)", "locoregional_other": "국소 재발 (그 밖)", "distant": "원격 전이",
     "none": "재발 없음", ">=3L": "3차 이상", "1L": "1차", "2L": "2차",
@@ -232,6 +245,8 @@ def rows(items: dict) -> list[dict]:
          # 시스템 값으로 본다: 의사가 고친 확정값으로 보면 칸이 잠겨 되돌릴 수 없다
          "rec": (c.items_get(items, "recurrence_type") or {}).get("system")}
     schema_req = set(c.required_items(items))
+    # 기준 병기 칸(stage.t 등)이 필수면 값을 주는 c 또는 p 칸을 필수로 보인다
+    schema_req |= {c.stage_source(items, k) for k in schema_req | set(STAGE_REQUIRED) if k in c.STAGE_DERIVED}
     out = []
     for key, group, when, why, req in ROWS:
         if c.items_get(items, key) is None:
@@ -404,13 +419,14 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     out["setting.disease"] = setting.get("reason", "") + (f" · 병기 원문 {ext['raw']}" if _raw(ext) else "")
     phase = c.items_get(items, "setting.phase") or {}
     out["setting.phase"] = f"규칙: {phase.get('note') or ''}. 수술 시점은 시스템이 고를 근거가 없어 수술 기록 유무로 정함"
-    tnm = stage.get("ptnm") if _raw(stage.get("ptnm")) else stage.get("ctnm")
-    t_it, n_it = c.items_get(items, "stage.t") or {}, c.items_get(items, "stage.n") or {}
-    basis = {"p": "병리 병기", "c": "임상 병기"}.get((t_it.get("detail") or {}).get("basis"), "")
-    if _raw(tnm):
-        out["stage.t"] = f"{basis} 원문 {tnm['raw']}"
-        n = ((tnm.get("value") or {}).get("n")) or ""
-        out["stage.n"] = f"{basis} {n} → N0 음성 / N1mi 이상 양성 / NX 평가 안됨"
+    basis_t = c.stage_source(items, "stage.t")
+    for key, kind, name in (("c", "ctnm", "임상 병기"), ("p", "ptnm", "병리 병기"), ("yp", "yptnm", "선행 뒤 병리 병기")):
+        tnm = stage.get(kind)
+        if _raw(tnm):
+            base = " · 치료 결정 기준 (C 검색·고위험 판정)" if basis_t == f"stage.{key}t" else ""
+            out[f"stage.{key}t"] = f"{name} 원문 {tnm['raw']}{base}"
+            n = ((tnm.get("value") or {}).get("n")) or ""
+            out[f"stage.{key}n"] = f"{name} {n} → N0 음성 / N1mi 이상 양성 / NX 평가 안됨"
     if _raw(stage.get("group")):
         out["stage.group"] = f"원문 {stage['group']['raw']}"
     if _raw(stage.get("positive_ln_count")):

@@ -43,6 +43,25 @@
         }
       ]
     },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "premenopausal",
+      "system_source": "patient_state",
+      "confirmed": "premenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "not_recorded"
+      },
+      "note": "peri → premenopausal (급여 2026-10-15 규칙, ESMO M01)",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "Peri (6-12 months since last menstrual period)",
+          "char_start": 160,
+          "char_end": 206
+        }
+      ]
+    },
     "age_at_index": {
       "scope": "current",
       "system": 51,
@@ -113,7 +132,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -131,14 +150,17 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": "not_recorded",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "not_recorded",
-      "status": "confirmed"
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      }
     },
     "stage.n": {
       "scope": "diagnosis",
       "system": "negative",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "negative",
       "status": "confirmed",
       "detail": {
@@ -152,6 +174,50 @@
           "char_end": 600
         }
       ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
+          "char_start": 569,
+          "char_end": 600
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 7th)",
+          "char_start": 569,
+          "char_end": 600
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -230,6 +296,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

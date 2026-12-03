@@ -43,6 +43,24 @@
         }
       ]
     },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "premenopausal",
+      "system_source": "patient_state",
+      "confirmed": "premenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "age_amenorrhea"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "폐경 전",
+          "char_start": 1021,
+          "char_end": 1025
+        }
+      ]
+    },
     "age_at_index": {
       "scope": "current",
       "system": 49,
@@ -113,7 +131,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -131,7 +149,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 28,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 28,
       "status": "confirmed",
       "detail": {
@@ -149,7 +167,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -164,7 +182,59 @@
         }
       ]
     },
-    "stage.yp_t": {
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": 28,
+      "system_source": "patient_state",
+      "confirmed": 28,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "좌측 유방 2.8 cm 종괴",
+          "char_start": 556,
+          "char_end": 571
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.ypt": {
       "scope": "diagnosis",
       "system": "T1c",
       "system_source": "patient_state",
@@ -179,7 +249,7 @@
         }
       ]
     },
-    "stage.yp_n": {
+    "stage.ypn": {
       "scope": "diagnosis",
       "system": "positive",
       "system_source": "patient_state",
@@ -364,6 +434,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

@@ -12,7 +12,7 @@ from datetime import date, datetime
 
 from llm import LLMOutputError
 from src.recommend.clinical_notes import _confirmed, clinical_notes
-from src.recommend.confirmed_input import apply_confirmed
+from src.recommend.confirmed_input import inputs
 from src.recommend.postprocess import postprocess
 from src.recommend.prompt import fit_prompt
 from src.recommend.validate import validate
@@ -98,15 +98,22 @@ def _phase_and_bone(patient_state, biomarker_record, confirmed_state):
     return phase, bone
 
 
-def recommend(patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status,
-              model_name, today=None, conditions_checker=None, confirmed_state=None):
-    """환자 한 명 -> (recommendation, 후처리 로그, 형식 오류 목록). 형식 오류가 비어 있어야 쓸 수 있다.
+def recommend(confirmed_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status,
+              model_name, today=None, conditions_checker=None):
+    """화면 1 확정값(confirmed_state) 한 명 -> (recommendation, 후처리 로그, 형식 오류 목록). patient_state는 받지 않는다.
+    질문지·마커 관문·후처리·안전 확인·참고란은 확정값으로 만든 상태를 읽는다 (confirmed_input.inputs, 2026-12-03).
+    biomarker_record(B assess 결과, 검사 권고 tests_needed)는 확정값으로 덮어 쓴다. 없으면 None."""
+    state, record = inputs(confirmed_state, biomarker_record)
+    return recommend_state(state, record, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today,
+                           conditions_checker, confirmed_state)
+
+
+def recommend_state(patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status,
+                    model_name, today=None, conditions_checker=None, confirmed_state=None):
+    """patient_state 모양의 상태로 추천 (recommend()가 확정값으로 만든 상태를 넘긴다. 규칙 시험은 상태를 직접 만든다).
     질문지 길이 때문에 뺀 지침 청크는 후처리에서도 받지 않은 청크로 본다. 급여 청크는 후처리에 모두 넘긴다.
-    confirmed_state(화면 1 의사 확정값)를 주면 참고란에 장기 위기·금기 계열을 의사 확정값으로 넣고, 의사가 바꾼 확정값을
-    patient_state·biomarker_record 사본에 넣어 질문지·마커 관문·후처리가 그 값을 읽는다 (confirmed_input.apply_confirmed)."""
+    confirmed_state를 주면 참고란·질문지가 의사 확정값(장기 위기, 금기 계열, 차수, 단계)을 먼저 본다."""
     today = today or date.today()
-    if confirmed_state:   # 의사가 화면 1에서 바꾼 확정값을 질문지·후처리 입력에 넣는다 (confirmed_input, 2026-12-03)
-        patient_state, biomarker_record = apply_confirmed(patient_state, biomarker_record, confirmed_state)
     base = {"schema_version": SCHEMA_VERSION, "patient_ref": biomarker_record.get("patient_ref"),
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"), "model": model_name,
             "index_status": index_status}

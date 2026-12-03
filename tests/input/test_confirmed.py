@@ -135,10 +135,10 @@ def test_ln_count_from_yptnm():
 def test_yp_items_and_patient_items():
     """2단계 칸 (2026-12-03): 선행 뒤 수술 병기는 ypTNM에서, 없으면 해당 없음. 성별·진단 시 나이·조직형·ECOG는 patient_state 값."""
     items = draft_of("VC-0119")["items"]   # ypT2 ypN1a 25 mm
-    assert [items[k]["confirmed"] for k in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm")] == ["T2", "positive", 25]
-    assert items["stage.yp_t"]["evidence_refs"]
+    assert [items[k]["confirmed"] for k in ("stage.ypt", "stage.ypn", "stage.yp_size_mm")] == ["T2", "positive", 25]
+    assert items["stage.ypt"]["evidence_refs"]
     items = draft_of("VC-0103")["items"]
-    assert [items[k]["confirmed"] for k in ("stage.yp_t", "stage.yp_n", "stage.yp_size_mm")] == ["not_applicable"] * 3
+    assert [items[k]["confirmed"] for k in ("stage.ypt", "stage.ypn", "stage.yp_size_mm")] == ["not_applicable"] * 3
     ps = load("VC-0103", "patient_state.json")
     assert items["sex"]["confirmed"] == "female"
     assert items["age_at_diagnosis"]["confirmed"] == ps["fields"]["patient"]["age"]["value"]
@@ -147,7 +147,23 @@ def test_yp_items_and_patient_items():
     ps["fields"]["stage"]["yptnm"] = {"status": "not_recorded"}   # 수술했지만 병기 기록 없음: 의사가 채울 빈 칸
     ps["fields"]["patient"].pop("ecog")
     items = c.build_draft(ps, bm.assess(ps))["items"]
-    assert items["stage.yp_t"]["confirmed"] is None and items["ecog"]["confirmed"] == "not_recorded"
+    assert items["stage.ypt"]["confirmed"] is None and items["ecog"]["confirmed"] == "not_recorded"
+
+
+def test_stage_c_p_items_and_derived_t_n():
+    """병기 칸 (2026-12-03): c·p·yp를 따로 확정하고, stage.t·n·size_mm은 기준(detail.basis) 칸을 따라 자동으로 채운다."""
+    draft = draft_of("VC-0107")   # 수술 먼저: pT1c pN0 18 mm, basis p
+    items = draft["items"]
+    assert items["stage.t"]["detail"] == {"basis": "p"} and items["stage.t"]["system_source"] == "derived"
+    assert [items[k]["confirmed"] for k in ("stage.t", "stage.n", "stage.size_mm")] ==         [items[k]["confirmed"] for k in ("stage.pt", "stage.pn", "stage.p_size_mm")]
+    draft = c.set_item(draft, "stage.pt", "T2", reason="병리 보고서 재확인")
+    draft = c.set_item(draft, "stage.ct", "T3", reason="영상 재확인")
+    items = draft["items"]
+    assert items["stage.t"]["confirmed"] == "T2" and items["stage.t"]["status"] == "changed"
+    assert "stage.pt" in items["stage.t"]["reason"]
+    items = draft_of("VC-0124")["items"]   # 선행요법 결정: basis c
+    assert items["stage.t"]["detail"] == {"basis": "c"}
+    assert items["stage.t"]["confirmed"] == items["stage.ct"]["confirmed"]
 
 
 

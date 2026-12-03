@@ -75,8 +75,8 @@ def _present(field):
 
 # 화면 1에서 의사가 확정한 값(confirmed_state items) 중 급여 조건 판정에 먼저 쓰는 것 (2026-12-02).
 # 조건 field -> (confirmed_state 항목, 값 바꾸기). 확정 값이 없으면(빈 칸·unknown) 예전처럼 patient_state를 읽는다.
-# 의사가 화면 1에서 채우는 칸인데 판정기가 읽지 않아, 채워도 '조건 확인 필요'가 남던 것. 그 밖에 의사가 바꾼 확정값은
-# confirmed_input.apply_confirmed가 _confirmed_edits로 넣는다 (handoff_confirmed_state_to_B.md §6 6번 1단계, 2026-12-03)
+# 의사가 화면 1에서 채우는 칸인데 판정기가 읽지 않아, 채워도 '조건 확인 필요'가 남던 것. 그 밖의 칸은 make_conditions_checker가
+# 확정값으로 만든 상태(confirmed_input.state_from_confirmed)에서 읽는다 (handoff_confirmed_state_to_B.md §6 6번, 2026-12-03)
 CONFIRMED_FIELDS = {"menopause": ("menopausal_status", lambda v: v),
                     "bone_metastasis": ("bone_metastasis_imaging", {"yes": True, "no": False}.get),
                     "recent_therapy_28d": ("recent_therapy_28d", lambda v: v if v in ("yes", "no") else None)}
@@ -97,6 +97,9 @@ def with_confirmed(patient_state, confirmed_state):
         v = conv(v) if v not in (None, "unknown") else None
         if v is not None:
             conf[field] = v
+    anthra = (items.get("anthracycline_cumulative") or {}).get("confirmed")
+    if isinstance(anthra, dict):   # 의사가 확정한 anthracycline 누적 용량 (mg/m²)
+        conf["anthracycline_cumulative"] = anthra
     regimens = (items.get("prior_regimens") or {}).get("confirmed")
     early = (items.get("setting.disease") or {}).get("confirmed") not in (None, "metastatic")
     if regimens == [] or (regimens is None and early):
@@ -285,6 +288,12 @@ def _confirmed_cumulative(doses, of):
     return round(sum(v["value"] for v in rows), 1)
 
 
+def _anthracycline_only(of):
+    """of.drugs가 모두 anthracycline 약이나 계열 이름이면 예 (확정 anthracycline 누적 용량으로 판정할 수 있음)."""
+    drugs = [d.lower() for d in (of or {}).get("drugs") or []]
+    return bool(drugs) and all("anthracycline" in _drug_classes().get(d, {d}) for d in drugs)
+
+
 def _bone_by_imaging(fields):
     """영상 소견(imaging_findings)에 확정(confirmed)된 뼈 전이가 있으면 True. 뼈가 의심으로만 적혔거나
     전이 부위 목록에만 있으면 영상 입증을 알 수 없어 None. 영상 소견과 전이 부위 어디에도 뼈가 없으면 False."""
@@ -310,11 +319,8 @@ def _value(field, it, patient_state, record):
     confirmed = (patient_state or {}).get("_confirmed") or {}
     if field in confirmed and field in CONFIRMED_FIELDS:   # 화면 1 의사 확정값이 먼저 (with_confirmed)
         return confirmed[field]
-    edits = (patient_state or {}).get("_confirmed_edits") or {}   # 의사가 바꾼 확정값 (confirmed_input.apply_confirmed)
-    if field in edits:
-        return edits[field]
-    if field == "cumulative_dose_mg_m2" and "anthracycline_cumulative" in edits:
-        return _confirmed_cumulative(edits["anthracycline_cumulative"], of)
+    if field == "cumulative_dose_mg_m2" and "anthracycline_cumulative" in confirmed and _anthracycline_only(of):
+        return _confirmed_cumulative(confirmed["anthracycline_cumulative"], of)
     if field in ("her2", "er", "pr"):
         s = _marker(record, field.upper())
         return s if s in JUDGED else None
@@ -600,16 +606,21 @@ def _fill_row_drugs(cond, drugs):
     return out
 
 
-def make_conditions_checker(patient_state, record, conditions_reviewed=True, confirmed_state=None):
-    """recommend()·postprocess()의 conditions_checker. (option, 시행 중인 급여 청크 목록) -> {status, reason}.
+def make_conditions_checker(confirmed_state, record=None, conditions_reviewed=True):
+    """화면 1 확정값만으로 판정하는 conditions_checker (patient_state를 받지 않음, 2026-12-03).
+    record(B assess 결과)는 확정값으로 덮어 쓴다 (confirmed_input.inputs). 판정 규칙은 state_conditions_checker와 같다."""
+    from .confirmed_input import inputs
+    state, record = inputs(confirmed_state, record)
+    return state_conditions_checker(state, record, conditions_reviewed, confirmed_state)
+
+
+def state_conditions_checker(patient_state, record, conditions_reviewed=True, confirmed_state=None):
+    """patient_state 모양의 상태로 판정하는 conditions_checker. (option, 시행 중인 급여 청크 목록) -> {status, reason}.
     D가 급여 조건 131행 검수를 마쳐(2026-11-04) 기본값은 확정 판정(conditions_reviewed=True)이다. 의료진 검토는 할 수 없어
     확정 판정의 이유 끝에 REVIEW_NOTE를 붙인다 (B 결정, 사용자 확인 2026-11-04). conditions_reviewed=False면 충족이든
     불충족이든 확정하지 않고 unknown(급여(조건 확인 필요))으로 돌려준다.
     confirmed_state(화면 1 확정)를 주면 CONFIRMED_FIELDS 칸과 '이전 요법 없음'은 의사 확정값으로 판정한다 (with_confirmed).
-    의사가 바꾼 확정값은 다른 칸도 그 값으로 판정한다 (confirmed_input.apply_confirmed, 2026-12-03)."""
-    if confirmed_state:
-        from .confirmed_input import apply_confirmed
-        patient_state, record = apply_confirmed(patient_state, record, confirmed_state)
+    화면 2는 make_conditions_checker(확정값만)를 쓴다. 이 함수는 상태를 직접 만들어 규칙을 시험할 때 쓴다."""
     patient_state = with_confirmed(patient_state, confirmed_state)
 
     def check(option, chunks):

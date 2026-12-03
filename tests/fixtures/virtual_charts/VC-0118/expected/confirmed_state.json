@@ -43,6 +43,24 @@
         }
       ]
     },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "postmenopausal",
+      "system_source": "patient_state",
+      "confirmed": "postmenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "age_amenorrhea"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 165,
+          "char_end": 169
+        }
+      ]
+    },
     "age_at_index": {
       "scope": "current",
       "system": 63,
@@ -113,7 +131,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T1b",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T1b",
       "status": "confirmed",
       "detail": {
@@ -131,7 +149,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 8,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 8,
       "status": "confirmed",
       "detail": {
@@ -149,7 +167,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "negative",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "negative",
       "status": "confirmed",
       "detail": {
@@ -161,6 +179,58 @@
           "quote": "pT1b N0 M0, stage IA (AJCC 8th)",
           "char_start": 595,
           "char_end": 626
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T1b",
+      "system_source": "patient_state",
+      "confirmed": "T1b",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1b N0 M0, stage IA (AJCC 8th)",
+          "char_start": 595,
+          "char_end": 626
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT1b N0 M0, stage IA (AJCC 8th)",
+          "char_start": 595,
+          "char_end": 626
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": 8,
+      "system_source": "patient_state",
+      "confirmed": 8,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "8 mm",
+          "char_start": 551,
+          "char_end": 555
         }
       ]
     },
@@ -244,6 +314,13 @@
       "scope": "current",
       "system": [],
       "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
       "confirmed": [],
       "status": "confirmed"
     },

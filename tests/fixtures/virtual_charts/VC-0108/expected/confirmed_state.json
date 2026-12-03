@@ -129,7 +129,7 @@
     "stage.t": {
       "scope": "diagnosis",
       "system": "T2",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "T2",
       "status": "confirmed",
       "detail": {
@@ -147,7 +147,7 @@
     "stage.size_mm": {
       "scope": "diagnosis",
       "system": 27,
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": 27,
       "status": "confirmed",
       "detail": {
@@ -165,7 +165,7 @@
     "stage.n": {
       "scope": "diagnosis",
       "system": "positive",
-      "system_source": "patient_state",
+      "system_source": "derived",
       "confirmed": "positive",
       "status": "confirmed",
       "detail": {
@@ -179,6 +179,58 @@
           "char_end": 328
         }
       ]
+    },
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 321,
+          "char_end": 328
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "cT2N1M1",
+          "char_start": 321,
+          "char_end": 328
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": 27,
+      "system_source": "patient_state",
+      "confirmed": 27,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "우측 유방 2.7 cm 종괴",
+          "char_start": 1032,
+          "char_end": 1047
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
     },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
@@ -393,6 +445,25 @@
       "confirmed": [],
       "status": "confirmed",
       "note": "동반질환: CKD 3a (eGFR 52)"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [
+        "CKD 3a (eGFR 52)"
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        "CKD 3a (eGFR 52)"
+      ],
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "CKD 3a (eGFR 52)",
+          "char_start": 187,
+          "char_end": 203
+        }
+      ]
     },
     "markers": {
       "ER": {
