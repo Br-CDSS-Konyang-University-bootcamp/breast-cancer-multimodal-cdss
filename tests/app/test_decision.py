@@ -159,3 +159,40 @@ def test_ranked_same_evidence_uses_reimbursement_tier_then_llm_order():
             {"evidence": "LoE I, GoR A", "reimbursement": "covered"},
             {"evidence": "LoE II, GoR B", "reimbursement": "covered"}]
     assert [o["index"] for o in s2.ranked(opts)] == [1, 2, 0, 3]
+
+
+def _bm_case(case):
+    """가상 차트의 정답 patient_state·confirmed_state와 B assess() 결과."""
+    from src.app.script.screen1 import load_bm
+    base = s2.ROOT / "tests" / "fixtures" / "virtual_charts" / case / "expected"
+    ps = json.loads((base / "patient_state.json").read_text(encoding="utf-8"))
+    cs = json.loads((base / "confirmed_state.json").read_text(encoding="utf-8"))
+    return load_bm().assess(ps), cs
+
+
+@pytest.mark.parametrize("case", sorted(p.parents[1].name for p in
+                                        (s2.ROOT / "tests" / "fixtures" / "virtual_charts").glob("*/expected/confirmed_state.json")))
+def test_confirmed_biomarker_unchanged_without_edits(case):
+    """화면 1에서 고친 값이 없으면 B에 넘기는 값은 assess() 그대로 (gBRCA1·2를 합친 확정값도 다시 나누지 않는다)."""
+    br, cs = _bm_case(case)
+    assert s2.confirmed_biomarker(br, cs) == br
+
+
+def test_confirmed_biomarker_takes_screen1_edits():
+    """의사가 아형·HER2를 고치면 B 질문지·마커 관문이 보는 값도 바뀐다 (C 검색과 같은 값). 입력은 바꾸지 않는다."""
+    from src.recommend import postprocess as pp
+    from src.recommend.prompt import patient_summary
+    br, cs = _bm_case("VC-0103")
+    before = json.dumps(br, sort_keys=True)
+    items = {**cs["items"], "subtype": {**cs["items"]["subtype"], "confirmed": "HR+/HER2+"},
+             "markers": {**cs["items"]["markers"], "HER2": {**cs["items"]["markers"]["HER2"], "confirmed": "positive"},
+                         "gBRCA": {"confirmed": "positive"}}}
+    edited = {**cs, "items": items}
+    out = s2.confirmed_biomarker(br, edited)
+    assert json.dumps(br, sort_keys=True) == before
+    assert patient_summary({}, out, edited)["subtype"] == "HR+/HER2+"
+    records = {r["marker"]: r["status"] for r in out["records"]}
+    assert records["HER2"] == "positive" and records["gBRCA1"] == records["gBRCA2"] == "positive"
+    tests, conflicts = pp._gate({"therapy": "Paclitaxel + trastuzumab", "drugs": ["Paclitaxel", "Trastuzumab"]},
+                                records, out["setting"]["disease"])
+    assert (tests, conflicts) == ([], [])

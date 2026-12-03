@@ -71,6 +71,45 @@ def ranked(options: list[dict]) -> list[dict]:
     return [{**options[i], "index": i} for i in order]
 
 
+def confirmed_biomarker(record: dict, confirmed_state: dict) -> dict:
+    """B recommend()에 넘길 biomarker_record: B assess() 결과에 화면 1 의사 확정값을 덮어쓴다.
+    C 검색은 확정값만 읽는데 B가 원래 patient_state로 다시 계산한 값을 쓰면, 화면 1에서 고친 아형·마커가 검색에만
+    반영되고 B 질문지·마커 관문·급여 조건 판정에는 반영되지 않는다 (2026-12-03 확인: HER2를 고쳐도 trastuzumab이 충돌).
+    덮어쓰는 칸: subtype, setting.disease, molecular_subtype, markers.* (확정값이 있을 때만).
+    gBRCA·sBRCA는 확정값이 두 유전자를 합친 값이라, B 값을 같은 규칙으로 합친 것과 다를 때만 두 유전자를 확정값으로 바꾼다."""
+    items = confirmed_state.get("items") or {}
+
+    def conf(key):
+        item = items.get(key)
+        return item.get("confirmed") if isinstance(item, dict) else None
+
+    out = {**record, "setting": dict(record.get("setting") or {}), "records": [dict(r) for r in record.get("records") or []]}
+    for key, value in (("subtype", conf("subtype")), ("molecular_subtype", conf("molecular_subtype"))):
+        if value is not None:
+            out[key] = value
+    if conf("setting.disease") is not None:
+        out["setting"]["disease"] = conf("setting.disease")
+    by_marker = {r["marker"]: r for r in out["records"]}
+    for marker, item in (items.get("markers") or {}).items():
+        status = item.get("confirmed") if isinstance(item, dict) else None
+        if status is None:
+            continue
+        names = c.MERGED_GENES.get(marker, (marker,))
+        current = [by_marker.get(n, {}).get("status") for n in names]
+        same = (c._merge_genes(current) if len(names) > 1 else current[0]) == status
+        if same:
+            continue
+        for name in names:
+            rec = by_marker.get(name)
+            if rec is None:
+                rec = {"marker": name}
+                out["records"].append(rec)
+                by_marker[name] = rec
+            rec.update(status=status, reason=f"화면 1 의사 확정값 (B 판정 {rec.get('status') or '없음'})",
+                       rule_id="SCREEN1-CONFIRMED", rag_tags=[])
+    return out
+
+
 def chunk_card(ch: dict) -> dict:
     """인용 청크를 화면에 보일 만큼만 (출처, 판, 쪽, 소단원, 본문 앞부분). 원문 파일은 이 PC에만 있다."""
     return {"chunk_id": ch.get("chunk_id"), "doc_type": ch.get("doc_type"), "source": ch.get("source"),
@@ -154,7 +193,7 @@ class Recommender:
                                    timeout=1800, max_tokens=4096)
             if self.host:   # GPU 서버는 SSH 터널로 이 PC 주소(127.0.0.1:11435)에 연다 (src/input/py_files.md)
                 config = replace(config, host=self.host)
-            br = self.bm.assess(patient_state)
+            br = confirmed_biomarker(self.bm.assess(patient_state), confirmed_state)
             with open(INDEX_STATUS, encoding="utf-8") as f:
                 index = json.load(f)
             rec, log, errors = recommend(patient_state, br, guideline, reimb, make_llm(config=config), index["index_status"],
