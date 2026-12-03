@@ -74,8 +74,8 @@ def _present(field):
 
 # 화면 1에서 의사가 확정한 값(confirmed_state items) 중 급여 조건 판정에 먼저 쓰는 것 (2026-12-02).
 # 조건 field -> (confirmed_state 항목, 값 바꾸기). 확정 값이 없으면(빈 칸·unknown) 예전처럼 patient_state를 읽는다.
-# 입력 전체를 confirmed_state로 바꾸는 일은 4명이 정할 일이라(handoff_confirmed_state_to_B.md §6 6번) 이 칸들만 쓴다:
-# 의사가 화면 1에서 채우는 칸인데 판정기가 읽지 않아, 채워도 '조건 확인 필요'가 남던 것
+# 의사가 화면 1에서 채우는 칸인데 판정기가 읽지 않아, 채워도 '조건 확인 필요'가 남던 것. 그 밖에 의사가 바꾼 확정값은
+# confirmed_input.apply_confirmed가 _confirmed_edits로 넣는다 (handoff_confirmed_state_to_B.md §6 6번 1단계, 2026-12-03)
 CONFIRMED_FIELDS = {"menopause": ("menopausal_status", lambda v: v),
                     "bone_metastasis": ("bone_metastasis_imaging", {"yes": True, "no": False}.get),
                     "recent_therapy_28d": ("recent_therapy_28d", lambda v: v if v in ("yes", "no") else None)}
@@ -273,6 +273,17 @@ def _cumulative_mg_m2(fields, of):
     return round(total, 1)
 
 
+def _confirmed_cumulative(doses, of):
+    """의사가 확정한 anthracycline 약별 누적 용량 {약: {value, unit mg/m2} | not_recorded}에서 of.drugs 약의 합 (mg/m²).
+    of.drugs가 계열 이름(anthracycline)이면 모든 약. 맞는 약이 없으면 0, 기록 없음이 섞이면 알 수 없음."""
+    wanted = {d.lower() for d in (of or {}).get("drugs") or []}
+    rows = [v for drug, v in (doses or {}).items()
+            if not wanted or drug in wanted or wanted & _drug_classes().get(drug, set())]
+    if any(not isinstance(v, dict) or v.get("unit") != "mg/m2" for v in rows):
+        return None
+    return round(sum(v["value"] for v in rows), 1)
+
+
 def _bone_by_imaging(fields):
     """영상 소견(imaging_findings)에 확정(confirmed)된 뼈 전이가 있으면 True. 뼈가 의심으로만 적혔거나
     전이 부위 목록에만 있으면 영상 입증을 알 수 없어 None. 영상 소견과 전이 부위 어디에도 뼈가 없으면 False."""
@@ -298,6 +309,11 @@ def _value(field, it, patient_state, record):
     confirmed = (patient_state or {}).get("_confirmed") or {}
     if field in confirmed and field in CONFIRMED_FIELDS:   # 화면 1 의사 확정값이 먼저 (with_confirmed)
         return confirmed[field]
+    edits = (patient_state or {}).get("_confirmed_edits") or {}   # 의사가 바꾼 확정값 (confirmed_input.apply_confirmed)
+    if field in edits:
+        return edits[field]
+    if field == "cumulative_dose_mg_m2" and "anthracycline_cumulative" in edits:
+        return _confirmed_cumulative(edits["anthracycline_cumulative"], of)
     if field in ("her2", "er", "pr"):
         s = _marker(record, field.upper())
         return s if s in JUDGED else None
@@ -588,7 +604,11 @@ def make_conditions_checker(patient_state, record, conditions_reviewed=True, con
     D가 급여 조건 131행 검수를 마쳐(2026-11-04) 기본값은 확정 판정(conditions_reviewed=True)이다. 의료진 검토는 할 수 없어
     확정 판정의 이유 끝에 REVIEW_NOTE를 붙인다 (B 결정, 사용자 확인 2026-11-04). conditions_reviewed=False면 충족이든
     불충족이든 확정하지 않고 unknown(급여(조건 확인 필요))으로 돌려준다.
-    confirmed_state(화면 1 확정)를 주면 CONFIRMED_FIELDS 칸과 '이전 요법 없음'은 의사 확정값으로 판정한다 (with_confirmed)."""
+    confirmed_state(화면 1 확정)를 주면 CONFIRMED_FIELDS 칸과 '이전 요법 없음'은 의사 확정값으로 판정한다 (with_confirmed).
+    의사가 바꾼 확정값은 다른 칸도 그 값으로 판정한다 (confirmed_input.apply_confirmed, 2026-12-03)."""
+    if confirmed_state:
+        from .confirmed_input import apply_confirmed
+        patient_state, record = apply_confirmed(patient_state, record, confirmed_state)
     patient_state = with_confirmed(patient_state, confirmed_state)
 
     def check(option, chunks):

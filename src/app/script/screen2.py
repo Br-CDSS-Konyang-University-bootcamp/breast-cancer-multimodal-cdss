@@ -154,7 +154,7 @@ class Recommender:
                                    timeout=1800, max_tokens=4096)
             if self.host:   # GPU 서버는 SSH 터널로 이 PC 주소(127.0.0.1:11435)에 연다 (src/input/py_files.md)
                 config = replace(config, host=self.host)
-            br = self.bm.assess(patient_state)
+            br = self.bm.assess(patient_state)   # 의사가 바꾼 확정값은 recommend()·판정기가 넣는다 (confirmed_input)
             with open(INDEX_STATUS, encoding="utf-8") as f:
                 index = json.load(f)
             rec, log, errors = recommend(patient_state, br, guideline, reimb, make_llm(config=config), index["index_status"],
