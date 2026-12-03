@@ -76,6 +76,66 @@
       "confirmed": 58,
       "status": "confirmed"
     },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "F/58",
+          "char_start": 613,
+          "char_end": 617
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 58,
+      "system_source": "patient_state",
+      "confirmed": 58,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "F/58",
+          "char_start": 613,
+          "char_end": 617
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 226,
+          "char_end": 235
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
+          "char_start": 688,
+          "char_end": 728
+        }
+      ]
+    },
     "stage.t": {
       "scope": "diagnosis",
       "system": "T3",
