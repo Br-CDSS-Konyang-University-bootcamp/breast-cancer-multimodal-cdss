@@ -2,21 +2,18 @@
 # B의 추천 모듈(src/recommend/pipeline.py의 recommend)에 넘길 지침·급여 청크를 한 번에 준비한다.
 #     from src.rag import retrieve_for_recommend, close_searcher
 #     guideline_chunks, reimbursement_chunks = retrieve_for_recommend(confirmed_state, as_of="2026-10-21")
-#     (옛 방식도 받는다: retrieve_for_recommend(patient_state, biomarker_record, as_of=...))
 # 입력:
 #   - confirmed_state(schemas/confirmed_state.json, 화면 1에서 의사가 확정한 값): items.*.confirmed만 읽는다
 #     (from_confirmed_state). 2단계는 이 파일 하나만 받는다 (src/input/handoff_confirmed_state_to_B.md)
-#   - 옛 방식: biomarker_record(B) + patient_state(A). B가 confirmed_state로 바꿀 때까지 둔다. 부르면 경고(OldInputWarning)를 낸다:
-#     재발 시점 값(endocrine_relapse_12m)·결정 차수·장기 위기·금기 계열이 빠져 결과가 틀릴 수 있다
-#     (A 통합 점검 2026-10-29 §1.1: VC-0103 1위가 AI-CDK4/6 갈래로 바뀜)
+#   - 옛 방식(patient_state + biomarker_record)은 B가 confirmed_state로 옮긴 뒤 뺐다 (2026-12-04). 넘기면 TypeError
 # 하는 일:
-#   1. 입력에서 질의에 쓸 환자 정보를 꺼낸다 (from_confirmed_state 또는 patient_from_state)
+#   1. 입력에서 질의에 쓸 환자 정보를 꺼낸다 (from_confirmed_state)
 #   2. 지침: 주 검색(search_args) + 부위별·de novo 추가 검색(extra_search_args). 부모 소단원을 붙인다 (B의 프롬프트가 쓴다).
 #      알고리즘 그림 경로(chunk_kind = algorithm)는 같은 조건으로 따로 찾아 뒤에 붙인다 (권고와 함께 찾으면 권고가 밀린다)
 #   3. 급여: 찾은 지침 권고에 나오는 약마다 search_reimbursement로 급여 행을 찾는다. recommend()는 LLM에 묻기 전에
 #      급여 청크를 받아야 하는데, 후보 약은 지침 권고에 이미 있으므로 그 약으로 미리 찾는다. 약 하나씩 찾는 이유:
 #      권고 하나에 대안 약이 함께 적혀 있어(예: elacestrant or imlunestrant) 묶어서 찾으면 '모두 포함' 규칙에 걸린다
-# A·B의 내부 코드는 가져오지 않고 공용 스키마 형식(patient_state, biomarker_record, chunk)만 읽는다.
+# A·B의 내부 코드는 가져오지 않고 공용 스키마 형식(confirmed_state, chunk)만 읽는다.
 import csv
 import re
 import warnings
@@ -38,48 +35,6 @@ def _drug_classes() -> dict:
             _drug_info = {r["generic_name"].strip().lower(): (r["drug_class"], r["drug_subclass"])
                           for r in csv.DictReader(f)}
     return _drug_info
-
-
-def _value(field):
-    """추출값({status, value})에서 값. 값이 없거나 괄호 코드([Not Available] 등)면 None."""
-    if not isinstance(field, dict) or field.get("status") != "present":
-        return None
-    value = field.get("value")
-    return None if isinstance(value, str) and value.startswith("[") else value
-
-
-def patient_from_state(patient_state: dict, disease: str = None) -> dict:
-    """patient_state → query.search_args가 받는 환자 정보.
-    disease(현재 병기 범주, biomarker_record.setting.disease)가 metastatic일 때만 이전 치료를 넣는다:
-    조기·국소 진행성의 선행요법 정보는 pcr로 들어가고, '이전 치료'는 전이성 차수 권고를 가르는 데 쓴다."""
-    f = (patient_state or {}).get("fields") or {}
-    stage, recurrence = f.get("stage") or {}, f.get("recurrence") or {}
-    sites = []
-    for value in (_value(stage.get("metastatic_sites")), _value(recurrence.get("metastatic_sites"))):
-        for site in value if isinstance(value, list) else []:
-            if site not in sites:
-                sites.append(site)
-    menopausal = _value((f.get("patient") or {}).get("menopausal_status"))
-    subclasses, classes = [], []
-    if disease == "metastatic":
-        info = _drug_classes()
-        for therapy in f.get("treatment_history") or []:
-            for drug in therapy.get("drugs") or []:
-                drug_class, subclass = info.get(str(drug).strip().lower(), ("", ""))
-                if drug_class in SKIP_CLASSES or not drug_class:
-                    continue
-                if subclass and subclass not in subclasses:
-                    subclasses.append(subclass)
-                elif not subclass and drug_class not in classes:
-                    classes.append(drug_class)
-    return {
-        "metastatic_sites": sites,
-        "menopausal_status": menopausal if menopausal != "indeterminate" else None,
-        "pcr": _value((f.get("neoadjuvant_response") or {}).get("pcr")),
-        "stage_at_diagnosis": _value(stage.get("disease_extent")),
-        "prior_subclasses": subclasses,
-        "prior_classes": classes,
-    }
 
 
 # ---------- confirmed_state (의사 확정값) ----------
@@ -210,7 +165,7 @@ def from_confirmed_state(confirmed_state: dict):
     record = {"subtype": subtype, "setting": {"disease": disease, "line": lines["guideline"][0]}, "records": records}
 
     subclasses, classes = [], []
-    if disease == "metastatic":  # 이전 치료는 전이성 차수 권고를 가르는 데만 쓴다 (patient_from_state와 같은 규칙)
+    if disease == "metastatic":  # 이전 치료는 전이성 차수 권고를 가르는 데만 쓴다
         known = {s for _, s in _drug_classes().values() if s}
         for regimen in _confirmed(items, "prior_regimens") or []:
             # HR+/HER2-는 보조·선행 항암을 넣지 않는다. ESMO 호르몬 양성 장의 '이전 ChT'는 전이 후 항암이라, 넣으면 질의에
@@ -341,21 +296,12 @@ def endocrine_drugs(text: str, subtype, disease, menopausal_status) -> list[str]
     return names
 
 
-class OldInputWarning(UserWarning):
-    """retrieve_for_recommend를 옛 방식(patient_state + biomarker_record)으로 불렀다."""
-
-
-OLD_INPUT_MESSAGE = ("retrieve_for_recommend(patient_state, biomarker_record)는 옛 방식이다. 재발 시점(endocrine_relapse_12m)·"
-                     "결정 차수·장기 위기·금기 계열을 읽지 못해 지침 순위가 틀릴 수 있다 (VC-0103: 1위가 12개월 넘어 재발 갈래). "
-                     "의사 확정값 confirmed_state 하나로 부르세요 (src/input/script/confirmed.py가 초안을 만든다)")
-
-
-def retrieve_for_recommend(state: dict, biomarker_record: dict = None, as_of=None, top_k: int = 5,
+def retrieve_for_recommend(state: dict, as_of=None, top_k: int = 5,
                            extra_top_k: int = 3, algorithm_top_k: int = 2, reimbursement_per_drug: int = 5,
                            rerank: bool = True, with_reimbursement_only: bool = False):
     """→ (지침 청크 목록, 급여 청크 목록). 둘 다 schemas/chunk.json 형식에 검색 정보(score, parent 등)를 더한 것.
-    state: confirmed_state 하나 (biomarker_record 없이), 또는 옛 방식의 patient_state (+ biomarker_record).
-    as_of: 급여 판정 기준일. confirmed_state면 비울 때 confirmed_at의 날짜를 쓴다.
+    state: confirmed_state 하나. 옛 방식(patient_state + biomarker_record)은 뺐다.
+    as_of: 급여 판정 기준일. 비우면 confirmed_at의 날짜를 쓴다.
     지침: 주 검색 top_k개 + 추가 검색 각 extra_top_k개 (부위별·de novo, 전이성 HR+/HER2-의 항암 차수) + 알고리즘 그림 경로
     algorithm_top_k개 (중복 없이, 주 검색이 앞). 알고리즘 경로의 약은 급여 검색에 쓰지 않는다 (권고에 이미 있고, 다음 차수
     약까지 들어 있다). 급여: 지침 권고의 약마다, 급여 차수(decision_lines)마다 맞는 행 reimbursement_per_drug개까지
@@ -367,19 +313,14 @@ def retrieve_for_recommend(state: dict, biomarker_record: dict = None, as_of=Non
     from .reimbursement_search import search_reimbursement, search_reimbursement_rows
     from .searcher import search_guidelines
 
-    if biomarker_record is None:
-        if not is_confirmed_state(state):
-            raise TypeError("confirmed_state 하나 또는 (patient_state, biomarker_record)를 넘기세요.")
-        if out_of_scope_reason(state):  # 범위 밖이면 빈 목록 (B는 지침 없음 → out_of_scope)
-            warnings.warn(out_of_scope_reason(state), stacklevel=2)
-            return ([], [], []) if with_reimbursement_only else ([], [])
-        biomarker_record, patient, lines = from_confirmed_state(state)
-        as_of = as_of or (state.get("confirmed_at") or "")[:10] or None
-    else:
-        warnings.warn(OLD_INPUT_MESSAGE, OldInputWarning, stacklevel=2)
-        setting = biomarker_record.get("setting") or {}
-        patient = patient_from_state(state, setting.get("disease"))
-        lines = {"guideline": [setting.get("line")], "reimbursement": [setting.get("line")]}
+    if not is_confirmed_state(state):
+        raise TypeError("confirmed_state(schemas/confirmed_state.json) 하나를 넘기세요. "
+                        "옛 방식 (patient_state, biomarker_record)은 2026-12-04에 뺐다.")
+    if out_of_scope_reason(state):  # 범위 밖이면 빈 목록 (B는 지침 없음 → out_of_scope)
+        warnings.warn(out_of_scope_reason(state), stacklevel=2)
+        return ([], [], []) if with_reimbursement_only else ([], [])
+    biomarker_record, patient, lines = from_confirmed_state(state)
+    as_of = as_of or (state.get("confirmed_at") or "")[:10] or None
     disease = (biomarker_record.get("setting") or {}).get("disease")
 
     guideline, seen = [], set()
