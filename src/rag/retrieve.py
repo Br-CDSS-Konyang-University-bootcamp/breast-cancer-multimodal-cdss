@@ -240,7 +240,11 @@ def from_confirmed_state(confirmed_state: dict):
                                           or _confirmed(items, "dfi_days") == "not_applicable")
     patient = {
         "metastatic_sites": _confirmed(items, "metastatic_sites") or [],
-        "menopausal_status": _confirmed(items, "menopausal_status"),
+        # 폐경 상태는 호르몬 수용체 양성(HR+/HER2-, HR+/HER2+)일 때만 쓴다. ESMO에서 폐경이 가르는 권고는 내분비요법·OFS·
+        # 보조 bisphosphonate뿐이다. A #201부터 화면 1이 모든 아형에 폐경을 저장해, TNBC·HR-/HER2+ 질의에도 'pre- and
+        # perimenopausal'이 붙고 'TNBC MBC' 같은 아형 표현이 빠졌다 (VC-0115·0118 등 17건, 2026-12-04)
+        "menopausal_status": (_confirmed(items, "menopausal_status")
+                              if subtype in HR_POSITIVE + ("HR+/HER2+",) else None),
         "pcr": pcr if pcr in ("yes", "no") else None,
         "stage_at_diagnosis": "metastatic" if de_novo else None,
         "prior_subclasses": subclasses,

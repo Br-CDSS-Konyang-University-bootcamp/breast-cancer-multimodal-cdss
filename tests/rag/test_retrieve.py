@@ -477,3 +477,16 @@ def test_post_neoadjuvant_rows_keep_only_trastuzumab_rows():
     assert [r["chunk_id"] for r in _post_neoadjuvant_rows_only(rows, post_neo)] == ["neo-her2pos", "adj", "both", "any"]
     neo_decision = {"guideline": ["neoadjuvant"], "reimbursement": ["neoadjuvant"]}
     assert _post_neoadjuvant_rows_only(rows, neo_decision) == rows   # 선행 결정이면 그대로
+
+
+def test_menopause_is_used_only_for_hormone_receptor_positive_subtypes():
+    # A #201부터 화면 1이 모든 아형에 폐경을 저장한다. C는 HR 양성(HR+/HER2-, HR+/HER2+)에만 쓴다: ESMO에서 폐경이 가르는
+    # 권고는 내분비·OFS·보조 bisphosphonate뿐이고, TNBC 질의에 'pre- and perimenopausal'이 붙으면 'TNBC MBC'가 빠졌다
+    import json
+    from pathlib import Path
+    from src.rag.retrieve import from_confirmed_state
+    base = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "virtual_charts"
+    for case, want in (("VC-0115", None), ("VC-0118", None), ("VC-0105", None), ("VC-0119", "premenopausal")):
+        state = json.loads((base / case / "expected" / "confirmed_state.json").read_text(encoding="utf-8"))
+        _, patient, _ = from_confirmed_state(state)
+        assert patient["menopausal_status"] == want, case
