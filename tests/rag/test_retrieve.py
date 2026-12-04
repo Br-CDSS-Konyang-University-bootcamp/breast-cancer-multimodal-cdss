@@ -1,5 +1,5 @@
 # tests/rag/test_retrieve.py
-# retrieve_for_recommend: patient_state + biomarker_record → B의 recommend()에 넘길 (지침 청크, 급여 청크)
+# retrieve_for_recommend: confirmed_state → B의 recommend()에 넘길 (지침 청크, 급여 청크)
 import json
 import sys
 import types
@@ -12,17 +12,9 @@ pytest.importorskip("qdrant_client")
 from qdrant_client import QdrantClient  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-# 옛 방식(patient_state + biomarker_record) 입력. TCGA 예시가 삭제돼(2026-10-27, A) 가상 차트 VC-0101로 바꿨다:
-# 보조 AC-T·AI 뒤 뼈·간 전이, 1차 CDK4/6 + AI 진행, ESR1 변이로 내분비 2차 결정
-PATIENT = json.loads((BASE_DIR / "tests" / "fixtures" / "virtual_charts" / "VC-0101" / "expected" /
-                      "patient_state.json").read_text(encoding="utf-8"))
-RECORD = {
-    "subtype": "HR+/HER2-",
-    "setting": {"disease": "metastatic", "line": "2L"},
-    "records": [{"marker": "ESR1", "status": "positive", "rag_tags": ["ESR1-mut"]},
-                {"marker": "gBRCA1", "status": "negative", "rag_tags": ["gBRCA"]},
-                {"marker": "gBRCA2", "status": "negative", "rag_tags": ["gBRCA"]}],
-}
+# VC-0101: 보조 AC-T·AI 뒤 뼈·간 전이, 1차 CDK4/6 + AI 진행, ESR1 변이로 내분비 2차 결정 (의사 확정값)
+VC0101 = json.loads((BASE_DIR / "tests" / "fixtures" / "virtual_charts" / "VC-0101" / "expected" /
+                     "confirmed_state.json").read_text(encoding="utf-8"))
 
 
 class FakeModel:
@@ -61,29 +53,19 @@ def index(monkeypatch):
     rag_client._client = None
 
 
-def test_patient_from_state_reads_schema_fields():
-    from src.rag.retrieve import patient_from_state
-    p = patient_from_state(PATIENT, "metastatic")
-    assert p["metastatic_sites"] == ["bone", "liver"] and p["menopausal_status"] == "postmenopausal"
-    assert p["stage_at_diagnosis"] == "early" and p["pcr"] is None
-    assert {"AI_nonsteroidal", "CDK4/6_inhibitor"} <= set(p["prior_subclasses"])  # 보조 AI와 전이 후 CDK4/6
-    assert "Bone-modifying Agent" not in p["prior_classes"]  # 골 보호제는 이전 치료로 넣지 않는다
-    assert patient_from_state(PATIENT, "early")["prior_subclasses"] == []  # 전이성일 때만
-
-
 def test_retrieve_returns_guideline_with_parents_and_matching_reimbursement(index, monkeypatch):
     from src.rag import searcher
     from src.rag.retrieve import retrieve_for_recommend
     calls, real = [], searcher.search_guidelines
     monkeypatch.setattr(searcher, "search_guidelines", lambda **kw: calls.append(kw) or real(**kw))
-    from src.rag.retrieve import OldInputWarning
-    with pytest.warns(OldInputWarning, match="confirmed_state"):  # 옛 방식은 재발 시점 값이 빠져 틀릴 수 있다고 알린다
-        guideline, reimbursement = retrieve_for_recommend(PATIENT, RECORD, as_of="2026-10-20", rerank=False)
-    # 주 검색 1번 + 뼈 전이 추가 검색 1번 (간은 부위별 질의 없음, de novo 아님: 진단 시 조기) + 알고리즘 그림 경로 검색 1번 (주 검색과 같은 조건).
-    # 모두 부모를 붙여 달라고 부른다
-    assert [kw["query_text"].split()[0] for kw in calls] == ["second-line", "bone", "second-line"]
-    assert [kw.get("chunk_kind", "recommendation") for kw in calls] == ["recommendation", "recommendation", "algorithm"]
-    assert all(kw["with_parent"] and kw["negative_tags"] == ["gBRCA"] for kw in calls)
+    guideline, reimbursement = retrieve_for_recommend(VC0101, as_of="2026-10-20", rerank=False)
+    # 주 검색(내분비 2차) 1번 + 뼈 전이 추가 검색 1번 (간은 부위별 질의 없음, de novo 아님: 진단 시 조기)
+    # + 항암 차수(1차) 검색 1번 (내분비·항암 차수가 다름) + 알고리즘 그림 경로 검색 1번 (주 검색과 같은 조건). 모두 부모를 붙인다
+    assert [kw["query_text"].split()[0] for kw in calls] == ["second-line", "bone", "second-line", "second-line"]
+    assert [kw.get("line") for kw in calls] == ["2L", None, "1L", "2L"]
+    assert [kw.get("chunk_kind", "recommendation") for kw in calls] == ["recommendation"] * 3 + ["algorithm"]
+    assert all(kw["with_parent"] for kw in calls)
+    assert calls[0]["negative_tags"] == ["PIK3CA-mut", "AKT1-mut", "PTEN-alt"]
     assert guideline and all(c["doc_type"] == "guideline" and c["parent"] for c in guideline)
     assert len({c["chunk_id"] for c in guideline}) == len(guideline)
     kinds = [c["chunk_kind"] for c in guideline]
@@ -92,7 +74,7 @@ def test_retrieve_returns_guideline_with_parents_and_matching_reimbursement(inde
     assert all(r["doc_type"] == "reimbursement" and set(r["matched_drugs"]) <= drugs for r in reimbursement)
     ids = {r["chunk_id"] for r in reimbursement}
     if "fulvestrant" in drugs:
-        assert "r-fulv" in ids and "r-fulv-1l" not in ids  # 2차 환자에게 1차 급여 행은 거른다
+        assert "r-fulv" in ids  # 내분비 2차 급여 행 (항암 1차라 1차 행도 찾는다)
     if "zoledronic acid" in drugs:
         assert "r-zol" in ids
 
@@ -490,3 +472,14 @@ def test_menopause_is_used_only_for_hormone_receptor_positive_subtypes():
         state = json.loads((base / case / "expected" / "confirmed_state.json").read_text(encoding="utf-8"))
         _, patient, _ = from_confirmed_state(state)
         assert patient["menopausal_status"] == want, case
+
+
+def test_old_input_is_rejected():
+    # 옛 방식 (patient_state, biomarker_record)은 2026-12-04에 뺐다
+    from src.rag.retrieve import retrieve_for_recommend
+    patient_state = json.loads((BASE_DIR / "tests" / "fixtures" / "virtual_charts" / "VC-0101" / "expected" /
+                                "patient_state.json").read_text(encoding="utf-8"))
+    with pytest.raises(TypeError):
+        retrieve_for_recommend(patient_state, as_of="2026-10-20")
+    with pytest.raises(TypeError):
+        retrieve_for_recommend(patient_state, {"subtype": "HR+/HER2-", "setting": {"disease": "metastatic", "line": "2L"}})
