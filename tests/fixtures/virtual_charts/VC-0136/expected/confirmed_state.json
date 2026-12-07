@@ -225,13 +225,6 @@
         }
       ]
     },
-    "stage.p_size_mm": {
-      "scope": "diagnosis",
-      "system": "not_recorded",
-      "system_source": "patient_state",
-      "confirmed": "not_recorded",
-      "status": "confirmed"
-    },
     "stage.positive_ln_count": {
       "scope": "diagnosis",
       "system": 0,

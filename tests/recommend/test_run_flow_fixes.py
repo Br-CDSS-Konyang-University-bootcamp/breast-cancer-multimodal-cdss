@@ -933,10 +933,10 @@ def test_post_neoadjuvant_her2_uses_received_neoadjuvant_row():
                                           citations=["esmo-ebc-her2-hp"])]},
                          HER2_ADJ, [HP_CHUNK], _neo_rows(), TODAY, met, phase="adjuvant")
     assert rec["options"][0]["reimbursement_citations"] == ["adj-hp"]
-    # TCHP를 다시 주는 후보는 선행 행으로도, 수술후보조 항HER2 행으로도 급여가 되지 않는다 (VC-0105)
-    o = run(["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"], pcr="no")
-    assert (o["reimbursement"], o["reimbursement_citations"], o["reimbursement_basis"]) == ("no_criteria", [], "no_matching_row")
-    assert "수술을 먼저 한 환자의 요법" in o["reimbursement_reason"]
+    # TCHP를 다시 주는 후보는 받은 항암(docetaxel·carboplatin)을 빼고 HP만 남겨 받은 선행 행으로 판정한다 (VC-0105·0120,
+    # 재투여 규칙 2026-12-07. 그 전에는 선행 행으로도, 수술후보조 항HER2 행으로도 급여가 되지 않는 TCHP로 남았다)
+    o = run(["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"])
+    assert (o["drugs"], o["reimbursement"], o["reimbursement_citations"]) == (["trastuzumab", "pertuzumab"], "covered", ["neo-tchp"])
     # 선행요법 없이 수술한 환자는 수술후보조 TCHP 행 그대로 (이 환자에게는 선행 행이 검색되지 않는다)
     rec, _ = postprocess({"options": [opt(therapy="TCHP", drugs=["docetaxel", "carboplatin", "trastuzumab", "pertuzumab"],
                                           rationale="권고된다 [esmo-ebc-her2-hp].", citations=["esmo-ebc-her2-hp"])]},

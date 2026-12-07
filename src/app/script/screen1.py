@@ -72,7 +72,8 @@ HIDDEN_ROWS = [
     ("visceral_crisis", "judge", lambda x: x["dis"] == MET, "전이성에서만", False),
 ]
 # 오른쪽 칸 목록 (순서대로 보인다). (칸, 묶음 rule/judge/report, 적용 조건, 해당 없음 이유, 필수 여부)
-# 적용 조건은 x = {"sub": 아형, "dis": 병기 범주, "phase": 치료 단계, "prior": 이전 요법 있음, "er": ER 판정,
+# 적용 조건은 x = {"sub": 아형, "dis": 병기 범주, "phase": 치료 단계, "prior": 이전 요법 있음,
+# "neo": 선행요법을 받음, "er": ER 판정,
 # "rec": 재발 유형 시스템 값}을 받는다. None = 항상
 ROWS = [
     ("subtype", "rule", None, "", True),
@@ -106,9 +107,10 @@ ROWS = [
     ("stage.ct", "report", None, "", False),
     ("stage.cn", "report", None, "", False),
     ("stage.c_size_mm", "report", None, "", False),
-    ("stage.pt", "report", None, "", False),
-    ("stage.pn", "report", None, "", False),
-    ("stage.p_size_mm", "report", None, "", False),
+    # 선행요법을 받은 환자의 수술 병기는 ypTNM이라 pT·pN·병리 크기는 늘 비어 있다 (2026-12-07)
+    ("stage.pt", "report", lambda x: not x["neo"], "선행요법 뒤 수술 병기는 ypTNM 칸", False),
+    ("stage.pn", "report", lambda x: not x["neo"], "선행요법 뒤 수술 병기는 ypTNM 칸", False),
+    ("stage.p_size_mm", "report", lambda x: not x["neo"], "선행요법 뒤 수술 병기는 ypTNM 칸", False),
     ("stage.group", "report", None, "", True),
     ("stage.positive_ln_count", "report", None, "", True),
     ("stage.ypt", "report", lambda x: x["prior"] and x["dis"] != MET, "선행요법 뒤에만", False),
@@ -251,6 +253,7 @@ def rows(items: dict, table=None) -> list[dict]:
     """지금 확정값으로 본 칸 목록. 맞지 않는 칸도 빼지 않고 applies=False와 이유를 단다. table을 주면 그 목록으로 본다."""
     x = {"sub": _confirmed(items, "subtype"), "dis": _confirmed(items, "setting.disease"),
          "phase": _confirmed(items, "setting.phase"), "prior": bool(_confirmed(items, "prior_regimens")),
+         "neo": any(r.get("setting") == "neoadjuvant" for r in _confirmed(items, "prior_regimens") or []),
          "er": _confirmed(items, "markers.ER"),
          # 시스템 값으로 본다: 의사가 고친 확정값으로 보면 칸이 잠겨 되돌릴 수 없다
          "rec": (c.items_get(items, "recurrence_type") or {}).get("system")}

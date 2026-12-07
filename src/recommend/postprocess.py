@@ -535,6 +535,43 @@ def _same_subclass_twice(drugs):
     return len(subs) != len(set(subs))
 
 
+def _chemo_subclass():
+    """{세포독성 항암 약 이름(소문자): 세부 계열 또는 ''} (공용 사전의 drug_class Chemotherapy)."""
+    if not hasattr(_chemo_subclass, "cache"):
+        with open(DRUG_CLASSES_CSV, encoding="utf-8-sig") as fh:
+            _chemo_subclass.cache = {r["generic_name"].strip().lower(): (r.get("drug_subclass") or "").strip()
+                                     for r in csv.DictReader(fh) if (r.get("drug_class") or "").strip() == "Chemotherapy"}
+    return _chemo_subclass.cache
+
+
+def _received_chemo(drugs, neo_drugs):
+    """drugs 중 선행요법으로 받은 항암 약이거나 그 약과 세부 계열(taxane·anthracycline)이 같은 항암 약."""
+    table = _chemo_subclass()
+    got_subs = {table[d] for d in neo_drugs if table.get(d)}
+    return [d for d in drugs if d.lower() in table and (d.lower() in neo_drugs or table[d.lower()] in got_subs)]
+
+
+def _drop_readministered(main, neo, rec, log):
+    """수술 후 결정에서 계열을 펼친 후보(candidates)의 조합 중 선행으로 받은 항암(neo, 소문자 약 이름들)을 다시 주는 조합을
+    뺀다. 모든 조합이 그러면 후보를 참고로 옮긴다. 남긴 후보 목록을 돌려준다. 약을 정한 후보는 postprocess의 check()가
+    받은 항암만 뺀다."""
+    kept = []
+    for o in main:
+        name, cands = o.get("therapy"), o.get("candidates") or []
+        left = [c for c in cands if not _received_chemo(c.get("drugs") or [], neo)]
+        if cands and not left:
+            again = sorted({d for c in cands for d in _received_chemo(c.get("drugs") or [], neo)})
+            rec["conflicts"] = [c for c in rec["conflicts"] if not c.startswith(f"{name}: ")]
+            rec["conflicts"].append(f"참고 (선행요법으로 이미 받은 항암 {'·'.join(again)}): {name}")
+            log.append(f"후보 삭제: {name} (펼친 조합이 모두 선행요법으로 받은 항암 {'·'.join(again)}을 다시 주는 조합이라 참고로 옮김)")
+            continue
+        if len(left) < len(cands):
+            log.append(f"{name}: 선행요법으로 받은 항암이 든 조합 {len(cands) - len(left)}개 뺌")
+            _apply_candidates(o, left)
+        kept.append(o)
+    return kept
+
+
 def _fixed_groups(text):
     """요법 이름 한 부분에서 계열이 아닌 약 묶음: LHRH·OFS(goserelin·leuprolide 그중 하나)와 사전에 있는 약 이름.
     (찾은 묶음 목록, 찾은 자리를 지운 글)."""
@@ -1259,6 +1296,7 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     (confirmed_state의 {hira, esmo})는 조기 결정 단계 규칙에, menopausal·ofs(난소 기능 억제를 받는 중)는 수술 후
     bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다.
     neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다.
+    neo_drugs는 수술 후 결정에서 받은 항암을 다시 주는 후보 거르기에도 쓴다.
     endocrine_relapse_12m(confirmed_state, yes / no / not_applicable)은 전이성 HR+ 내분비 감수성 규칙에 쓴다.
     her2_early_relapse_days(prompt.her2_early_relapse_days)는 HER2 양성 조기 재발 규칙에 쓴다."""
     today = today or date.today()
@@ -1311,6 +1349,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         o["rationale"] = _CITE_RE.sub(lambda m: f"[{child(m.group(1))}]" if m.group(1) in children else m.group(0),
                                       o.get("rationale") or "")
         log.append(f"{o.get('therapy')}: 소단원 ID 인용을 자식 청크로 바꿈 {hit}")
+
+    # 선행요법으로 받은 항암 다시 주기 (2026-12-07, VC-0105): 수술 후 결정에서만 본다. 전이(고식)는 재투여가 지침 선택지
+    readmin_neo = {d.lower() for d in neo_drugs or []} if disease != "metastatic" and phase == "adjuvant" else set()
 
     def check(o):
         """1~5·7번을 후보 하나에 적용한다. 남기면 True."""
@@ -1414,6 +1455,19 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
             return False
+        again = _received_chemo(o.get("drugs") or [], readmin_neo)
+        if again:   # 수술 후 결정에서 선행으로 받은 항암은 빼고 남은 약(항HER2·면역항암 이어 주기)만 남긴다 (A 결정 2026-12-07, VC-0117)
+            rest = [d for d in o["drugs"] if d not in again]
+            if not rest:
+                rec["conflicts"].append(f"참고 (선행요법으로 이미 받은 항암 {'·'.join(again)}): {name}")
+                log.append(f"후보 삭제: {name} (선행요법으로 받은 항암 {'·'.join(again)}을 수술 후 다시 주는 후보라 참고로 옮김)")
+                return False
+            o["drugs"] = rest
+            if o.get("_groups"):
+                o["_groups"] = [g2 for g2 in ([d for d in g if d not in again] for g in o["_groups"]) if g2]
+            rec["conflicts"].append(f"{name}: 선행요법으로 이미 받은 항암 {'·'.join(again)}은 빼고 {' + '.join(rest)}만 남김")
+            log.append(f"{name}: 선행요법으로 받은 항암 {'·'.join(again)}을 빼고 {' + '.join(rest)}만 남김")
+            o["therapy"] = " + ".join(rest)   # 이름에 뺀 항암이 남아 있으면 그 약까지 주는 것처럼 보인다 (VC-0105 TCHP → HP)
         wrong = _not_for_subtype(o, subtype, records, disease)
         if wrong:
             log.append(f"후보 삭제: {name} ({subtype}이라 {'·'.join(wrong)} 대상 아님, 검사 권고 없음)")
@@ -1492,9 +1546,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             else:
                 kept_main.append(o)
         main = kept_main
-    # HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발하면 ESMO MBC는
+    # HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 6개월 안에 재발하면 ESMO MBC는
     # 2차 선택지를 권한다 (her2-1l b8e579, 그림 6 각주 b). 인용한 지침 청크가 모두 HER2 양성 1차 청크인 후보(THP, T-DXd-P,
-    # 유지요법)를 지운다. 기준 12개월은 A 결정 (심평원 6개월 간주는 급여 판정이 따로 본다)
+    # 유지요법)를 지운다. 기준은 심평원 간주와 같은 6개월 (A 결정 2026-12-07, prompt.HER2_EARLY_RELAPSE_DAYS)
     if disease == "metastatic" and her2_early_relapse_days is not None:
         kept_main = []
         for o in main:
@@ -1506,6 +1560,12 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             else:
                 kept_main.append(o)
         main = kept_main
+    # 선행요법으로 받은 항암 다시 주기 (2026-12-07, VC-0105: 선행 docetaxel 뒤 수술 후 결정에 THP가 나옴). 후보의 세포독성
+    # 항암 약이 선행으로 받은 약이거나 같은 세부 계열(taxane·anthracycline)이면, 약을 정한 후보는 check()가 그 약만 빼고
+    # (받은 약뿐이면 참고로), 계열을 펼친 후보는 여기서 그 조합만 뺀다. 받지 않은 계열(r06 뒤 FEC + HP, 잔존 TNBC
+    # capecitabine)은 남긴다
+    if readmin_neo:
+        main = _drop_readministered(main, readmin_neo, rec, log)
     # 계열 이름 후보가 같은 지침 권고를 약 조합으로 쓴 후보와 겹치면 뺀다 (2026-11-30 VH-B0006: "Neoadjuvant ChT plus
     # pembrolizumab"과 "taxane-carboplatin followed by AC/EC with pembrolizumab"이 같은 청크를 인용)
     kept = []

@@ -94,3 +94,14 @@ def test_disease_reason_and_row_order():
     keys = [r[0] for r in s.ROWS]
     after = keys[keys.index("contraindicated_classes") + 1:keys.index("contraindicated_classes") + 5]
     assert after == ["setting.line_endocrine", "setting.line_chemo", "recurrence_type", "endocrine_relapse_12m"]
+
+
+def test_post_neoadjuvant_has_no_pt_rows():
+    """선행요법을 받은 환자의 수술 병기는 ypTNM이라 pT·pN·병리 크기 칸은 해당 없음 (2026-12-07)."""
+    def applies(case):
+        ps = json.loads((FIX / case / "expected" / "patient_state.json").read_text(encoding="utf-8"))
+        br = s.load_bm().assess(ps)
+        return {r["key"]: r["applies"] for r in s.rows(s.c.build_draft(ps, br)["items"])}
+    neo, surgery_first = applies("VC-0105"), applies("VC-0102")
+    assert [neo[k] for k in ("stage.pt", "stage.pn", "stage.p_size_mm", "stage.ypt")] == [False, False, False, True]
+    assert surgery_first["stage.pt"] and surgery_first["stage.pn"]
