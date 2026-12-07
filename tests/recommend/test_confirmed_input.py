@@ -244,5 +244,7 @@ def test_conditions_checker_and_recommend_read_confirmed():
     assert ce.make_conditions_checker(cs2)({}, [chunk])["status"] == "met"
 
     prompts = []
-    recommend(change(cs, "subtype", "TNBC"), tests, [], [], lambda text: prompts.append(text) or '{"options": []}', {}, "test")
+    g = {"chunk_id": "g1", "doc_type": "guideline", "source": "ESMO-MBC", "version": "2026-05", "page_start": 1,
+         "page_end": 1, "section_path": ["s"], "text": "t", "drugs": []}   # 청크가 없으면 LLM을 부르지 않으므로 하나
+    recommend(change(cs, "subtype", "TNBC"), tests, [g], [], lambda text: prompts.append(text) or '{"options": []}', {}, "test")
     assert '"subtype": "TNBC"' in prompts[0]

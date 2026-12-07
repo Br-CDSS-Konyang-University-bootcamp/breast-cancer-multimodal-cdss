@@ -189,7 +189,10 @@ const withCopay = (o, d) => { const v = (o.copay_by_drug || {})[String(d).toLowe
 const drugsText = (o) => (o.drugs || []).map((d) => withCopay(o, d)).join(" + ");
 const allCovered = (o) => o.reimbursement === "covered" && (o.drugs || []).length > 0
   && o.drugs.every((d) => (o.copay_by_drug || {})[String(d).toLowerCase()] === "급여");
-const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
+// 조건을 충족해도 약값 전액 본인부담(100/100) 약이 있으면 '급여 (조건 충족)'이 그 약까지 급여처럼 보여 '본인 부담'으로 쓴다
+// (2026-12-07 A 요청, 예: tamoxifen (급여) + abemaciclib (100/100), 공고 주2)
+const selfPay = (o) => o.reimbursement === "covered" && Object.values(o.copay_by_drug || {}).includes("100/100");
+const reimbText = (o) => [allCovered(o) ? "" : selfPay(o) ? "본인 부담" : reimbLabel(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
 const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
 
@@ -224,11 +227,11 @@ async function init() {
   if (D.rec.stage === "none") start(false); else onStatus(D.rec);
 }
 
-// 왼쪽: 확정한 상태. 수용체·Ki-67은 검체·검사일 없이 점수만 (Allred 8 (5+3), IHC 0, 5%)
+// 왼쪽: 확정한 상태. 수용체·Ki-67은 검체·검사일 없이 점수만 (Score 8 (5+3), IHC 0, 5%). Allred 점수는 "Score"로 (2026-12-07 A 요청)
 const pct = (d) => d.percent !== undefined && d.percent !== null ? `${d.percent}%`
   : Array.isArray(d.range) ? `${d.range[0]}-${d.range[1]}%` : "";
 const allred = (d) => d.allred && d.allred.total !== undefined
-  ? `Allred ${d.allred.total}${d.allred.ps !== undefined && d.allred.is !== undefined ? ` (${d.allred.ps}+${d.allred.is})` : ""}` : pct(d);
+  ? `Score ${d.allred.total}${d.allred.ps !== undefined && d.allred.is !== undefined ? ` (${d.allred.ps}+${d.allred.is})` : ""}` : pct(d);
 // detail.basis: 병기·크기·림프절은 어디서 정했는지 (p/c), 폐경은 판정 근거 (schemas patient_state menopausal_basis)
 const BASIS_KO = { p: "병리 병기", c: "임상 병기", yp: "선행요법 후 병리 병기", not_recorded: "근거 기록 없음",
   age_amenorrhea: "나이·무월경 기간", fsh: "혈중 FSH", oophorectomy: "양측 난소절제", ovarian_radiation: "난소 방사선",
@@ -249,7 +252,6 @@ function renderState() {
   };
   const kv = (k) => { const v = val(k); return v === null ? "" : `<div class="kv"><span class="k">${esc(label(k))}</span><span class="v">${v}</span></div>`; };
   const regs = (it.prior_regimens || {}).confirmed || [];
-  const deemed = Object.entries(((it.deemed_lines || {}).confirmed) || {}).filter(([, s]) => s === "met").map(([k]) => k);
   const groups = [
     ["현재 상황", ["subtype", "setting.disease", "setting.phase", "setting.line_endocrine", "setting.line_chemo", "menopausal_status", "age_at_index", "ecog", "comorbidities"]],
     ["바이오마커", Object.keys(mk).map((m) => "markers." + m)],
@@ -263,7 +265,7 @@ function renderState() {
     `<div class="grp"><h3>치료 이력</h3>${regs.length ? regs.map((r) => `<div class="kv"><span class="k">${esc(vl("", r.setting))}</span><span class="v reg">${esc(r.drugs.join(" + "))}
       <small>day ${esc(r.start_day)}~${esc(r.end_day ?? "")}${r.line_endocrine ? ` · 내분비 ${r.line_endocrine}차` : ""}${r.line_chemo ? ` · 항암 ${r.line_chemo}차` : ""}${r.response && r.response !== "unknown" ? ` · ${r.response}` : ""}${r.stop_reason ? ` · ${r.stop_reason}` : ""}</small></span></div>`).join("")
       : '<div class="kv"><span class="k"></span><span class="v">없음</span></div>'}
-      ${deemed.length ? `<div class="kv"><span class="k">차수 간주 충족</span><span class="v">${esc(deemed.join(", "))}</span></div>` : ""}</div>`;
+      </div>`;   // 차수 간주 충족 줄은 뺌 (2026-12-07 A 요청, 화면 1 차수 칸의 근거로 봄)
 }
 
 // 오른쪽 위: 추천

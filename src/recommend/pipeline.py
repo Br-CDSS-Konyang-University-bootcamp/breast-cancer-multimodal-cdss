@@ -137,6 +137,9 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
     def ask(text):
         """LLM에 한 번 묻고 후처리까지. (후처리 결과, LLM이 낸 주 후보 수)."""
         try:
+            if not guideline_chunks:   # 근거 청크가 없으면 LLM을 부르지 않는다. 후처리가 '지침 검색 결과 없음'으로 (A 결정 2026-12-07)
+                log.append("지침 검색 결과 없음이라 LLM을 부르지 않음")
+                return postprocess({"options": []}, biomarker_record, guideline_chunks, reimbursement_chunks, today)[0], 0
             answer = llm(text)
             raw = answer if isinstance(answer, dict) else _parse(answer)   # llm_link는 사전, 글로 답하는 함수는 글
         except (ValueError, LLMOutputError) as e:
