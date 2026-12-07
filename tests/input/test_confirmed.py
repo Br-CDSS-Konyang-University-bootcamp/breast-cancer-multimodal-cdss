@@ -110,6 +110,18 @@ def test_merge_genes(statuses, want):
     assert c._merge_genes(statuses) == want
 
 
+def test_merged_gene_detail_keeps_each_gene():
+    """gBRCA 칸은 두 유전자를 합친 값이고, 유전자별 값은 detail에 남긴다. B가 확정값만 읽어도 gBRCA1만 양성인 환자의
+    gBRCA2를 양성으로 바꾸지 않게 (2026-12-07)."""
+    ps = load("VC-0103", "patient_state.json")
+    br = bm.assess(ps)
+    br["records"] = [r for r in br["records"] if r["marker"] not in ("gBRCA1", "gBRCA2")] + [
+        {**r, "marker": m, "status": s} for r in br["records"][:1] for m, s in (("gBRCA1", "positive"), ("gBRCA2", "negative"))]
+    item = c.items_get(c.build_draft(ps, br)["items"], "markers.gBRCA")
+    assert item["system"] == "positive"
+    assert item["detail"] == {"gBRCA1": "positive", "gBRCA2": "negative"}
+
+
 @pytest.mark.parametrize("t, ln, grade, ki67, want", [
     ("T2", 4, 2, 10, {"hira": "yes", "esmo": "yes"}),
     ("T3", 1, 2, 10, {"hira": "yes", "esmo": "yes"}),

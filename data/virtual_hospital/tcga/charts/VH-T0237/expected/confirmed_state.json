@@ -479,6 +479,10 @@
         "system_source": "derived",
         "confirmed": "vus",
         "status": "confirmed",
+        "detail": {
+          "gBRCA1": "vus",
+          "gBRCA2": "negative"
+        },
         "note": "gBRCA1 vus, gBRCA2 negative",
         "evidence_refs": [
           {

@@ -6,7 +6,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from src.recommend.pipeline import recommend
+from src.recommend.pipeline import recommend_state
 from src.recommend.postprocess import DRUG_BIOMARKER_CSV, postprocess
 from src.recommend.prompt import build_prompt
 from src.recommend.validate import validate
@@ -181,14 +181,14 @@ def test_pipeline_with_fake_llm_passes_schema():
                                                    ensure_ascii=False) + "\n```"
     record = bm(PIK3CA="positive")
     record["tests_needed"] = [{"test": "ESR1 (cfDNA)", "reason": "재검", "rule_id": "BM4-ESR1-RETEST"}]
-    rec, log, errors = recommend({}, record, GUIDE, REIMB, lambda p: answer, INDEX_STATUS, "fake-local", TODAY)
+    rec, log, errors = recommend_state({}, record, GUIDE, REIMB, lambda p: answer, INDEX_STATUS, "fake-local", TODAY)
     assert errors == [], errors
     assert [o["therapy"] for o in rec["options"]] == ["fulvestrant + capivasertib"]
     assert rec["tests_needed"] == [{"test": "ESR1 (cfDNA)", "reason": "재검"}]
 
 
 def test_pipeline_unreadable_llm_answer():
-    rec, log, errors = recommend({}, bm(), GUIDE, REIMB, lambda p: "답을 못 하겠습니다", INDEX_STATUS, "fake", TODAY)
+    rec, log, errors = recommend_state({}, bm(), GUIDE, REIMB, lambda p: "답을 못 하겠습니다", INDEX_STATUS, "fake", TODAY)
     assert errors == [] and rec["out_of_scope"] is True and rec["options"] == []
 
 

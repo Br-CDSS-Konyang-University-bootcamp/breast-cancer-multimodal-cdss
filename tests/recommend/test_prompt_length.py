@@ -5,7 +5,7 @@ import copy
 import json
 
 from src.recommend.llm_link import make_llm
-from src.recommend.pipeline import recommend
+from src.recommend.pipeline import recommend_state
 from src.recommend.prompt import build_prompt, estimate_tokens, fit_prompt
 from tests.recommend.test_recommend import GUIDE, INDEX_STATUS, REIMB, TODAY, bm, opt
 
@@ -53,7 +53,7 @@ def test_pipeline_uses_budget_and_trimmed_chunks():
         return {"options": [opt(reimbursement_citations=["r-off"])], "tests_needed": [], "out_of_scope": False,
                 "conflicts": []}
     llm.prompt_budget = estimate_tokens(build_prompt({}, bm(PIK3CA="positive"), GUIDE, REIMB)) + 256 - 1
-    rec, log, errors = recommend({}, bm(PIK3CA="positive"), GUIDE, REIMB, llm, INDEX_STATUS, "fake-local", TODAY)
+    rec, log, errors = recommend_state({}, bm(PIK3CA="positive"), GUIDE, REIMB, llm, INDEX_STATUS, "fake-local", TODAY)
     assert errors == [] and "[r-off]" not in seen["prompt"]
     assert any("청크 1개 뺌" in m for m in log)
     # 질문지에서 빠진 급여 청크도 후처리에는 넘긴다 (약이 맞는 행을 규칙으로 붙이도록, D 확인 VC-0101).
@@ -71,7 +71,7 @@ def test_make_llm_sets_budget():
 def test_fill_empty_drugs_and_evidence():
     answer = json.dumps({"options": [opt(drugs=[], evidence="")], "tests_needed": [], "out_of_scope": False,
                          "conflicts": []})
-    rec, log, errors = recommend({}, bm(PIK3CA="positive"), GUIDE, REIMB, lambda p: answer, INDEX_STATUS, "x", TODAY)
+    rec, log, errors = recommend_state({}, bm(PIK3CA="positive"), GUIDE, REIMB, lambda p: answer, INDEX_STATUS, "x", TODAY)
     o = rec["options"][0]
     assert errors == [] and o["drugs"] == ["fulvestrant", "capivasertib"] and o["evidence"] == "LoE I, GoR A"
     assert any("빈 칸을" in m for m in log)
@@ -83,7 +83,7 @@ def test_dropped_reimbursement_row_still_attached():
         return {"options": [opt(reimbursement_citations=[])], "tests_needed": [], "out_of_scope": False, "conflicts": []}
     # 급여 청크를 모두 뺄 만큼 작은 길이 제한 (지침 청크는 1개 남김)
     llm.prompt_budget = estimate_tokens(build_prompt({}, bm(PIK3CA="positive"), GUIDE[:1], [])) + 256
-    rec, log, errors = recommend({}, bm(PIK3CA="positive"), GUIDE, REIMB, llm, INDEX_STATUS, "fake-local", TODAY)
+    rec, log, errors = recommend_state({}, bm(PIK3CA="positive"), GUIDE, REIMB, llm, INDEX_STATUS, "fake-local", TODAY)
     assert errors == [] and any("뺌" in m and "r-fulv" in m for m in log)
     assert rec["options"][0]["reimbursement_citations"] == ["r-fulv"]
 

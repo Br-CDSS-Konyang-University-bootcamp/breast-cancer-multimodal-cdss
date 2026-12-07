@@ -470,6 +470,10 @@
         "system_source": "derived",
         "confirmed": "negative",
         "status": "confirmed",
+        "detail": {
+          "gBRCA1": "negative",
+          "gBRCA2": "negative"
+        },
         "note": "gBRCA1 negative, gBRCA2 negative",
         "evidence_refs": [
           {

@@ -11,12 +11,12 @@ recommend()·make_conditions_checker()는 patient_state를 받지 않는다. 확
   (N은 양성·음성만 확정하므로 N1·N0·NX로 적는다. 급여 조건은 양성·음성만 본다)
 - pCR, PD-L1 점수 (markers.PD-L1.detail), 재발 (recurrence_type → 재발 종류·재발 부위 근치 수술), 재발·전이일, 전이 부위
 - 기준일 나이·4주 이내 투여, 간주 차수, 이전 요법 (prior_regimens → treatment_history), anthracycline 누적 용량
-- biomarker_record: 아형, 분자 아형, 병기 범주, 차수, 마커를 확정값으로 덮고, 이전 치료 계열을 확정 이전 요법으로 다시 센다.
-  biomarker_record가 없으면 확정값만으로 만든다 (검사 권고 tests_needed는 비어 있음)
+- biomarker_record 모양: 아형, 분자 아형, 병기 범주, 차수, 마커, 이전 치료 계열 모두 확정값에서 (biomarker_view).
+  B assess() 결과에서는 검사 권고(tests_needed)만 받는다 (patient_state로 검사 기록이 있는지 보는 규칙, 2026-12-07).
+  B 판정 이유 문장(마커 reason, 차수 이유)은 넣지 않는다
 
 영상 소견(imaging_findings)은 옮기지 않는다. 급여 '영상으로 골전이 입증'은 확정값 bone_metastasis_imaging으로 판정한다.
 """
-import copy
 import csv
 
 from .conditions_eval import DRUG_CLASSES_CSV
@@ -159,41 +159,43 @@ def state_from_confirmed(confirmed_state):
             "fields": fields}
 
 
-def biomarker_view(record, confirmed_state):
-    """biomarker_record 사본을 확정값(아형·분자 아형·병기 범주·차수·마커·이전 치료 계열)으로 덮는다. 받은 값은 바꾸지 않는다.
-    record가 없으면 확정값만으로 만든다."""
+def biomarker_view(confirmed_state, tests_needed=None):
+    """확정값만으로 biomarker_record 모양을 만든다: 아형, 분자 아형, 병기 범주, 차수, 이전 치료 계열, 마커.
+    검사 권고(tests_needed)만 B assess()가 patient_state(환자 원래 값)로 계산한 것을 받아 붙인다 (검사 기록이 있는지 보는
+    규칙이라 차트 값이 맞음, 2026-12-07). B 판정 이유 문장은 넣지 않는다. 화면 1이 잠가 저장하지 않은 마커는 없다.
+    gBRCA·sBRCA는 확정값 하나를 두 유전자로 편다: 화면 1 초안이 detail에 남긴 유전자별 값을 합친 값이 확정값과 같으면
+    그 값을, 의사가 바꿨거나 유전자별 값이 없으면 두 유전자 모두 확정값으로 둔다."""
+    if isinstance(tests_needed, dict):
+        raise TypeError("biomarker_record 대신 검사 권고 목록(assess 결과의 tests_needed)을 넘긴다 (2026-12-07)")
     v = confirmed_values(confirmed_state)
-    record = record or {"patient_ref": (confirmed_state or {}).get("patient_ref"), "records": [], "setting": {},
-                        "tests_needed": []}
-    out = {**record, "setting": dict(record.get("setting") or {}), "records": [dict(r) for r in record.get("records") or []]}
-    for key in ("subtype", "molecular_subtype"):
-        if key in v:
-            out[key] = v[key]
-    for key, name in (("setting.disease", "disease"), ("setting.line_endocrine", "line_endocrine"),
-                      ("setting.line_chemo", "line_chemo")):
-        if key in v:
-            out["setting"][name] = v[key]
+    markers = _items(confirmed_state).get("markers") or {}
+    setting = {name: v[key] for key, name in (("setting.disease", "disease"), ("setting.line_endocrine", "line_endocrine"),
+                                              ("setting.line_chemo", "line_chemo")) if key in v}
     if "prior_regimens" in v:
-        out["setting"]["prior_drug_classes"] = _prior_classes(v["prior_regimens"])
-    by_marker = {r["marker"]: r for r in out["records"]}
+        setting["prior_drug_classes"] = _prior_classes(v["prior_regimens"])
+    elif v.get("setting.disease") in ("early", "locally_advanced"):
+        setting["prior_drug_classes"] = []   # 조기 결정에서 이전 요법 칸이 없으면 받은 적 없음 (state_from_confirmed와 같은 규칙)
+    records = []
     for key, status in v.items():
         if not key.startswith("markers."):
             continue
         marker = key.split(".", 1)[1]
-        names = MERGED_GENES.get(marker, (marker,))
-        current = [by_marker.get(n, {}).get("status") for n in names]
-        if (_merge_genes(current) if len(names) > 1 else current[0]) == status:
-            continue   # 같은 값이면 B 판정 근거(규칙·이유)를 그대로 둔다 (gBRCA1만 양성인 환자의 gBRCA2 지키기)
-        for name in names:
-            rec = by_marker.get(name)
-            if rec is None:
-                rec = by_marker[name] = {"marker": name}
-                out["records"].append(rec)
-            rec.update(status=status, reason=f"화면 1 의사 확정값 (B 판정 {rec.get('status') or '없음'})",
-                       rule_id="SCREEN1-CONFIRMED", rag_tags=[])
+        names = MERGED_GENES.get(marker)
+        if names:
+            genes = (markers.get(marker) or {}).get("detail") or {}
+            per = {n: genes.get(n) for n in names}
+            if not genes or _merge_genes([per[n] for n in names]) != status:
+                per = {n: status for n in names}
+        else:
+            per = {marker: status}
+        records += [{"marker": n, "status": s, "reason": "화면 1 의사 확정값", "rule_id": "SCREEN1-CONFIRMED", "rag_tags": []}
+                    for n, s in per.items() if s is not None]
+    out = {"patient_ref": (confirmed_state or {}).get("patient_ref"), "records": records, "setting": setting,
+           "tests_needed": [dict(t) for t in tests_needed or []]}
+    out.update({k: v[k] for k in ("subtype", "molecular_subtype") if k in v})
     return out
 
 
-def inputs(confirmed_state, record=None):
-    """(B 읽기 함수용 상태, 확정값으로 덮은 biomarker_record)."""
-    return state_from_confirmed(confirmed_state), biomarker_view(copy.deepcopy(record) if record else None, confirmed_state)
+def inputs(confirmed_state, tests_needed=None):
+    """(B 읽기 함수용 상태, biomarker_record 모양) 둘 다 확정값만으로 만든다. tests_needed는 assess()의 검사 권고."""
+    return state_from_confirmed(confirmed_state), biomarker_view(confirmed_state, tests_needed)
