@@ -34,6 +34,25 @@ def _unmapped_check(text):
     return next((r["check"] for r in _unmapped_check.rows if r["phrase"] in (text or "")), None)
 
 
+RECURRED = ("distant", "locoregional", "site_unknown")   # D FIELDS '재발성'
+
+
+def _has_recurrence(patient_state):
+    """재발이 있는 환자인가 (recurrence.status가 RECURRED 중 하나)."""
+    rec = ((patient_state or {}).get("fields") or {}).get("recurrence") or {}
+    return _present(rec.get("status")) in RECURRED
+
+
+def _exception_item(it, patient_state, record):
+    """any_of_exceptions 항목 판정. 예외의 '국소진행성'(disease = locally_advanced)은 원발 병변(stage III) 뜻이라 재발 환자에게는
+    거짓이다. 진단 시 범주가 locally_advanced로 남은 국소 재발 환자에게 '절제 불가능한 국소진행성' 예외를 쓰지 않는다
+    (D #194 답, 2026-12-02: 팀 사전에서 국소진행성과 국소 재발성은 다른 용어. 지금 이 예외를 쓰는 행은 고식 2차 이상 r21)."""
+    if it.get("field") == "disease" and it.get("op") == "eq" and it.get("value") == "locally_advanced" \
+            and _has_recurrence(patient_state):
+        return False
+    return evaluate_item(it, patient_state, record)
+
+
 def _deem_rule(entry):
     """counts_as_prior_line 한 줄 -> A의 deemed_lines rule_id (D schema_proposal.md "차수 간주 규칙" 표).
     D가 rule_id를 적었으면 그 규칙을 그대로 본다 (D 요청 2026-10-22). 없으면 대응표로 맞춘다:
@@ -362,6 +381,10 @@ def _value(field, it, patient_state, record):
         s = _present(recurrence.get("status"))
         return None if s in (None, "unknown") else s
     if field == "operable":
+        # 진단 시 원발 병변 값(A #185)이라 재발이 없을 때만 쓴다. 공고의 '절제 불가능'은 투여 시점 병변 기준이므로
+        # 재발 환자는 알 수 없음으로 두고 재발 병소는 recurrence_operable로 본다 (D #194, 2026-12-02)
+        if _has_recurrence(patient_state):
+            return None
         v = _present(stage.get("operable"))
         return v if v in ("yes", "no") else None
     # 치료 시기별 병기 (D 2026-10-29, draft7 체크리스트 §4): 선행요법 행은 임상(c), 수술후보조 행은 병리(p).
@@ -554,7 +577,7 @@ def evaluate_conditions(cond, patient_state, record):
         groups.append(note({"text": g.get("text")}, v))
     any_of = _and(groups)
     if any_of is not True and cond.get("any_of_exceptions"):
-        exc = _or(_and(evaluate_item(it, patient_state, record) for it in e.get("all_of") or [])
+        exc = _or(_and(_exception_item(it, patient_state, record) for it in e.get("all_of") or [])
                   for e in cond["any_of_exceptions"])
         if exc is True:
             any_of = True
