@@ -11,6 +11,8 @@ VC-0103 질문지 81,998자 중 급여 소단원 56,917자).
 import json
 import re
 
+from src.recommend.conditions_eval import _drug_classes
+
 INSTRUCTIONS = """너는 유방암 처방 후보를 정리하는 도우미다. 아래 규칙을 지킨다.
 1. 아래 [지침 청크]와 [급여 청크]에 있는 내용만 쓴다. 청크에 없는 약, 수치, 근거는 쓰지 않는다.
 2. rationale의 모든 문장 끝에 근거 청크 ID를 [청크ID] 형식으로 붙인다. 예: "PIK3CA 변이 환자에게 권고된다 [esmo-mbc-2026-05-luminal-2l-49918b]."
@@ -27,6 +29,8 @@ INSTRUCTIONS = """너는 유방암 처방 후보를 정리하는 도우미다. �
 7. [환자]의 disease·line_endocrine·line_chemo·phase에 맞는 치료만 쓴다. 예: metastatic 환자에게 수술전·수술후보조요법을 쓰지 않고,
    phase가 neoadjuvant(수술 전 결정)이면 수술 후 보조요법 권고를 쓰지 않는다.
    deemed_lines_met·high_risk_early·positive_markers는 [지침 청크]의 권고 조건과 맞춰 보는 데 쓴다.
+   her2_early_relapse_days가 있으면 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발한 HER2 양성 환자다(값은 끝난 뒤 며칠).
+   [지침 청크]의 2차 치료(Second-line) 권고로 후보를 쓰고, 1차 유도 요법(taxane·trastuzumab·pertuzumab, 유지요법)은 쓰지 않는다.
 8. 골 보호제(denosumab, zoledronic acid, pamidronate, ibandronate, clodronate, bisphosphonate)는 options에 넣지 않고
    supportive_options(함께 처방할 보조 약물)에만 쓴다. 뼈 전이 환자의 골 보호제 권고나 수술 후 보조요법 단계의 bisphosphonate 권고가
    [지침 청크]에 있으면 주 처방과 상관없이 supportive_options에 쓴다. 수술 전(선행요법) 결정에는 쓰지 않는다.
@@ -62,6 +66,40 @@ def _deemed_met(patient_state, confirmed_state):
     return [d.get("rule_id") for d in rows if d.get("status") == "met"]
 
 
+HER2_POS = ("HR+/HER2+", "HR-/HER2+")
+HER2_EARLY_RELAPSE_DAYS = 365   # ESMO '6-12 months'의 상한 (A 결정 2026-12-07)
+
+
+def her2_early_relapse_days(patient_state, biomarker_record, confirmed_state=None):
+    """HER2 양성 전이성 환자의 고식 항암 1차 결정에서, 보조·선행 항HER2 치료(HER2 표적치료 계열 약이 든 요법) 중이거나
+    끝낸 뒤 365일 안에 재발했으면 그 간격(일, 투여 중 재발은 0). 아니면 None.
+    ESMO MBC 2026은 이 환자에게 2차 선택지를 권한다 (her2-1l b8e579 [II, B], 그림 6 각주 b 'recurrence during or within
+    6-12 months of completing adjuvant treatment'). 원문은 pertuzumab-trastuzumab·T-DM1 보조인데 trastuzumab 단독 보조도
+    같게 본다 (C 정답지 VC-0112). 심평원 6개월 간주(DEEM-HER2ADC-6M)는 급여 판정이 따로 본다."""
+    setting = biomarker_record.get("setting") or {}
+    line = _confirmed(confirmed_state, "setting.line_chemo") or setting.get("line_chemo")
+    if biomarker_record.get("subtype") not in HER2_POS or setting.get("disease") != "metastatic" or line != "1L":
+        return None
+    f = (patient_state or {}).get("fields") or {}
+    cell = (f.get("recurrence") or {}).get("recurrence_day") or {}
+    day = cell.get("value") if cell.get("status") == "present" else None
+    if not isinstance(day, (int, float)):
+        return None
+    gaps = []
+    for t in f.get("treatment_history") or []:
+        if t.get("setting") not in ("adjuvant", "neoadjuvant") or not any(
+                "her2-targeted therapy" in _drug_classes().get((d or "").lower(), ()) for d in t.get("drugs") or []):
+            continue
+        start, end = t.get("start_day"), t.get("end_day")
+        if isinstance(start, (int, float)) and start > day:
+            continue
+        if t.get("ongoing") or (isinstance(end, (int, float)) and end >= day):
+            gaps.append(0)
+        elif isinstance(end, (int, float)):
+            gaps.append(day - end)
+    return min(gaps) if gaps and min(gaps) <= HER2_EARLY_RELAPSE_DAYS else None
+
+
 def patient_summary(patient_state, biomarker_record, confirmed_state=None):
     """프롬프트에 넣을 환자 요약 (구조화 값만, 원문 인용 없음).
     phase·high_risk_early·deemed_lines_met은 A 공유 2026-11-05 B-8·B-11 (LLM이 수술 전후와 위험도, 조기 재발을 몰랐음).
@@ -71,8 +109,11 @@ def patient_summary(patient_state, biomarker_record, confirmed_state=None):
     phase = _confirmed(confirmed_state, "setting.phase")
     if phase not in ("neoadjuvant", "adjuvant"):
         phase = setting.get("line") if setting.get("line") in ("neoadjuvant", "adjuvant") else None
+    early = her2_early_relapse_days(patient_state, biomarker_record, confirmed_state)
     return {
         "phase": phase,
+        # 해당 환자에게만 넣는다 (2026-12-07 VC-0112: 규칙 ID DEEM-HER2ADC-6M만으로는 LLM이 2차 선택지를 고르지 않았다)
+        **({"her2_early_relapse_days": early} if early is not None else {}),
         "high_risk_early": _confirmed(confirmed_state, "high_risk_early"),
         "deemed_lines_met": _deemed_met(patient_state, confirmed_state),
         "positive_markers": [r["marker"] for r in biomarker_record.get("records") or []

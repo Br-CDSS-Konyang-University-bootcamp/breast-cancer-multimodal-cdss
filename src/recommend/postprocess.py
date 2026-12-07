@@ -293,6 +293,13 @@ def _post_neo_adj_rows(rows):
             and "trastuzumab emtansine" not in {d.lower() for d in c.get("drugs") or []}]
 
 
+def _her2_first_line(chunk):
+    """HER2 양성 전이성 1차 청크인지 (청크의 line·subtype·setting 칸으로). 2차 칸도 있으면 아니다."""
+    lines, subtypes = chunk.get("line") or [], chunk.get("subtype") or []
+    return ("1L" in lines and "2L" not in lines and "metastatic" in (chunk.get("setting") or [])
+            and bool(subtypes) and all(s in ("HR+/HER2+", "HR-/HER2+") for s in subtypes))
+
+
 def _gate_drugs(option):
     """4번이 보는 약. 약 칸이 빈 계열 이름 후보는 이름에 적힌 약으로 본다 (2026-12-01 VC-0118 "ChT 6-8 주기 + olaparib":
     약 칸만 보아 gBRCA 확인이 빠졌다). 예를 든 괄호의 약("(e.g. trastuzumab)")은 보지 않는다."""
@@ -1245,14 +1252,15 @@ def _early_bma_supportive(guideline_chunks, done):
 
 def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursement_chunks, today=None,
                 conditions_checker=None, phase=None, bone_metastasis=False, high_risk_early=None, menopausal=None,
-                ofs=False, pcr=None, neo_drugs=None, endocrine_relapse_12m=None):
+                ofs=False, pcr=None, neo_drugs=None, endocrine_relapse_12m=None, her2_early_relapse_days=None):
     """추천 결과를 고쳐서 돌려준다. (고친 결과, 로그 목록). 받은 값은 바꾸지 않는다.
     conditions_checker(option, 급여 청크 목록) -> {status, reason}: 급여 조건 판정 (conditions_eval.make_conditions_checker).
     phase(neoadjuvant / adjuvant / None)·bone_metastasis(bool)는 8번 보조 약물 규칙에, phase·high_risk_early
     (confirmed_state의 {hira, esmo})는 조기 결정 단계 규칙에, menopausal·ofs(난소 기능 억제를 받는 중)는 수술 후
     bisphosphonate 보조 칸 채우기에, pcr(confirmed_state의 선행요법 반응 yes/no)은 수술 후 항HER2 펼치기에 쓴다.
     neo_drugs(선행요법으로 받은 약 이름들)와 pcr은 수술 후 항HER2 후보의 급여 행 고르기(_post_neo_her2)에 쓴다.
-    endocrine_relapse_12m(confirmed_state, yes / no / not_applicable)은 전이성 HR+ 내분비 감수성 규칙에 쓴다."""
+    endocrine_relapse_12m(confirmed_state, yes / no / not_applicable)은 전이성 HR+ 내분비 감수성 규칙에 쓴다.
+    her2_early_relapse_days(prompt.her2_early_relapse_days)는 HER2 양성 조기 재발 규칙에 쓴다."""
     today = today or date.today()
     _PHASE.set(phase)
     _POST_NEO.set({"neo_drugs": {d.lower() for d in neo_drugs or []}, "pcr": pcr} if phase == "adjuvant" and neo_drugs else None)
@@ -1481,6 +1489,20 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
                 why = ("보조 내분비요법 중·끝난 지 12개월 안에 재발한 환자(내분비 저항성)라 감수성 환자 권고는 해당 없음" if resistant
                        else "진단 시부터 전이성이거나 12개월 이후 재발(내분비 감수성)이라 보조 내분비요법 중·12개월 안 재발 환자 권고는 해당 없음")
                 log.append(f"후보 삭제: {o.get('therapy')} ({why})")
+            else:
+                kept_main.append(o)
+        main = kept_main
+    # HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발하면 ESMO MBC는
+    # 2차 선택지를 권한다 (her2-1l b8e579, 그림 6 각주 b). 인용한 지침 청크가 모두 HER2 양성 1차 청크인 후보(THP, T-DXd-P,
+    # 유지요법)를 지운다. 기준 12개월은 A 결정 (심평원 6개월 간주는 급여 판정이 따로 본다)
+    if disease == "metastatic" and her2_early_relapse_days is not None:
+        kept_main = []
+        for o in main:
+            cited = [guide_by_id[i] for i in o.get("citations") or [] if i in guide_by_id]
+            if cited and all(_her2_first_line(c) for c in cited):
+                when = ("보조 항HER2 치료 중 재발" if her2_early_relapse_days == 0
+                        else f"보조 항HER2 치료를 끝낸 뒤 {her2_early_relapse_days}일에 재발")
+                log.append(f"후보 삭제: {o.get('therapy')} ({when}해 ESMO 2차 선택지 대상이라 1차 유도 권고는 해당 없음)")
             else:
                 kept_main.append(o)
         main = kept_main
