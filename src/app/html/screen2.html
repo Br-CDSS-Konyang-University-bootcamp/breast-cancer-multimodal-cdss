@@ -249,7 +249,6 @@ function renderState() {
   };
   const kv = (k) => { const v = val(k); return v === null ? "" : `<div class="kv"><span class="k">${esc(label(k))}</span><span class="v">${v}</span></div>`; };
   const regs = (it.prior_regimens || {}).confirmed || [];
-  const deemed = Object.entries(((it.deemed_lines || {}).confirmed) || {}).filter(([, s]) => s === "met").map(([k]) => k);
   const groups = [
     ["현재 상황", ["subtype", "setting.disease", "setting.phase", "setting.line_endocrine", "setting.line_chemo", "menopausal_status", "age_at_index", "ecog", "comorbidities"]],
     ["바이오마커", Object.keys(mk).map((m) => "markers." + m)],
@@ -263,7 +262,7 @@ function renderState() {
     `<div class="grp"><h3>치료 이력</h3>${regs.length ? regs.map((r) => `<div class="kv"><span class="k">${esc(vl("", r.setting))}</span><span class="v reg">${esc(r.drugs.join(" + "))}
       <small>day ${esc(r.start_day)}~${esc(r.end_day ?? "")}${r.line_endocrine ? ` · 내분비 ${r.line_endocrine}차` : ""}${r.line_chemo ? ` · 항암 ${r.line_chemo}차` : ""}${r.response && r.response !== "unknown" ? ` · ${r.response}` : ""}${r.stop_reason ? ` · ${r.stop_reason}` : ""}</small></span></div>`).join("")
       : '<div class="kv"><span class="k"></span><span class="v">없음</span></div>'}
-      ${deemed.length ? `<div class="kv"><span class="k">차수 간주 충족</span><span class="v">${esc(deemed.join(", "))}</span></div>` : ""}</div>`;
+      </div>`;   // 차수 간주 충족 줄은 뺌 (2026-12-07 A 요청, 화면 1 차수 칸의 근거로 봄)
 }
 
 // 오른쪽 위: 추천

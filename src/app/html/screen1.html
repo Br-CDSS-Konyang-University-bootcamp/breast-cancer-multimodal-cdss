@@ -88,10 +88,10 @@ header h1 { font-size: 15px; margin: 0; }
 .ctl { display: flex; flex-direction: column; gap: 4px; }
 .ctl select { max-width: 100%; }
 .ctl .line { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.ctl .sys { font-size: 12px; color: var(--muted); }
+.ctl .sys { font-size: 12px; color: var(--muted); white-space: pre-line; }   /* 근거 번호 줄 */
 .ctl .sys b { color: var(--text); font-weight: 600; }
 .ctl .hint { font-size: 12px; color: var(--warn); }
-.ctl .value { font-weight: 600; }
+.ctl .value { font-weight: 600; white-space: pre-line; }   /* 이전 요법은 한 줄에 하나 */
 .ctl .naval { font-size: 13px; }
 .reason { border-color: var(--chg); width: 100%; }
 .chk { font-size: 12px; display: flex; gap: 4px; align-items: center; padding-top: 4px; white-space: nowrap; }
@@ -339,7 +339,10 @@ function controlHtml(key, v) {
   return `<span class="value">${esc(vl(key, v))}</span>`;   // 이전 요법 등 구조 값은 보여주기만
 }
 
+const AI_ONLY = new Set(["prior_regimens"]);            // 값과 AI 줄이 같아 AI 줄만 보인다 (2026-12-07)
+const AI_IS_REASON = new Set(["anthracycline_cumulative"]); // AI 줄에 누적 용량 대신 1회 용량 · 주기 (2026-12-07)
 function aiLine(key, it) {
+  if (AI_IS_REASON.has(key) && S.reasons[key]) return `AI: <b>${esc(S.reasons[key])}</b>`;
   const why = key in S.reasons ? S.reasons[key] : (it.note || "");   // 서버가 비워 둔 설명은 note로 채우지 않는다
   return (isEmpty(it.system) || it.system === "unknown")
     ? `AI: <b>값 없음</b>${why ? ` · ${esc(why)}` : ""}`
@@ -370,7 +373,7 @@ function rowHtml(r, mode) {
   return `<div class="row ${cls}">
     <label class="chk ${done ? "done" : ""}"><input type="checkbox" data-check="${esc(r.key)}" ${done ? "checked" : ""} ${empty && r.required ? "disabled" : ""}> 확인</label>
     <div class="lab">${esc(label(r.key))}${tags}${r.group === "judge" ? "<small>의사 판단</small>" : ""}</div>
-    <div class="ctl">${aWhy}${controlHtml(r.key, v)}<span class="sys">${aiLine(r.key, it)}</span>${hint}${reason}</div></div>`;
+    <div class="ctl">${aWhy}${AI_ONLY.has(r.key) ? "" : controlHtml(r.key, v)}<span class="sys">${aiLine(r.key, it)}</span>${hint}${reason}</div></div>`;
 }
 
 function checkable() {
@@ -423,7 +426,7 @@ function renderFoot() {
 
 async function setItem(key, value, reason) {
   try {
-    const data = await api("/api/set", { draft: S.draft, key, value, reason });
+    const data = await api("/api/set", { draft: S.draft, key, value, reason, dx_date: S.header.dx_date });
     Object.assign(S, data);
     CHECKED.add(key);   // 의사가 직접 고른 칸은 확인한 것으로 본다
     $("#msg").innerHTML = "";

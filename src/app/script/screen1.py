@@ -65,6 +65,12 @@ FIELD_VOCAB = ROOT / "data" / "dictionaries" / "field_vocab.csv"
 HR_POS = ("HR+/HER2-", "HR+/HER2+")
 HER2_NEG = ("HR+/HER2-", "TNBC")
 MET = "metastatic"
+# 화면에 칸이 없지만 확정 파일에서 해당 없으면 비우는 칸 (2026-12-07 A 결정: 차수 간주는 차수 칸의 근거로만 보이고,
+# 장기 위기는 질문지에 들어가지 않아 고르지 않는다). 값은 시스템 값 그대로 저장된다
+HIDDEN_ROWS = [
+    ("deemed_lines", "rule", lambda x: x["dis"] == MET, "전이성에서만", False),
+    ("visceral_crisis", "judge", lambda x: x["dis"] == MET, "전이성에서만", False),
+]
 # 오른쪽 칸 목록 (순서대로 보인다). (칸, 묶음 rule/judge/report, 적용 조건, 해당 없음 이유, 필수 여부)
 # 적용 조건은 x = {"sub": 아형, "dis": 병기 범주, "phase": 치료 단계, "prior": 이전 요법 있음, "er": ER 판정,
 # "rec": 재발 유형 시스템 값}을 받는다. None = 항상
@@ -89,10 +95,8 @@ ROWS = [
      "전이성·국소 재발에서만", False),
     ("endocrine_relapse_12m", "rule", lambda x: x["dis"] == MET and x["sub"] in HR_POS, "전이성 HR+에서만", True),
     ("dfi_days", "rule", lambda x: x["dis"] == MET and x["sub"] == "TNBC", "전이성 TNBC에서만", True),
-    ("deemed_lines", "rule", lambda x: x["dis"] == MET, "전이성에서만", False),
     ("prior_regimens", "rule", lambda x: x["dis"] == MET or x["prior"], "이전 요법 없음", False),
     ("anthracycline_cumulative", "rule", lambda x: x["prior"], "이전 요법 없음", False),
-    ("visceral_crisis", "judge", lambda x: x["dis"] == MET, "전이성에서만", False),
     ("contraindicated_classes", "judge", None, "", False),
     # 모든 아형에 보인다: 보조 bisphosphonate(폐경 후)·질문지가 아형과 관계없이 읽는다. 필수는 HR+만 (스키마, 2026-12-03)
     ("menopausal_status", "report", None, "", False),
@@ -180,6 +184,11 @@ GENE_RESULT = {"detected": "검출", "not_detected": "검출되지 않음"}
 IMAGING = {"bone_scan": "뼈 스캔", "CT": "CT", "MRI": "MRI", "PET": "PET", "ultrasound": "초음파", "X-ray": "X선", "other": "기타"}
 TREATMENT = {"neoadjuvant": "선행 투약", "adjuvant": "보조 투약", "palliative": "고식적 투약"}
 CERTAINTY = {"confirmed": "확정", "suspected": "의심", "equivocal": "불확실"}
+ALLRED_RE = re.compile(r"Allred\s+score", re.IGNORECASE)
+SEX_AGE = {"patient.gender": 1, "patient.age": 2}
+SEX_AGE_RE = re.compile(r"\b([FM])\s*/\s*(\d{1,3})\b")
+DAY_PATHS = {"recurrence.recurrence_day", "recurrence.metastasis_day"}
+DATE_RE = re.compile(r"\d{4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}(?:\s*일)?")
 SKIP_PS = {"stage.disease_extent"}   # 코드가 정한 값이라 병기 범주 칸의 근거로 보여준다
 
 
@@ -237,8 +246,8 @@ def _confirmed(items: dict, key: str):
     return it.get("confirmed") if it else None
 
 
-def rows(items: dict) -> list[dict]:
-    """지금 확정값으로 본 칸 목록. 맞지 않는 칸도 빼지 않고 applies=False와 이유를 단다."""
+def rows(items: dict, table=None) -> list[dict]:
+    """지금 확정값으로 본 칸 목록. 맞지 않는 칸도 빼지 않고 applies=False와 이유를 단다. table을 주면 그 목록으로 본다."""
     x = {"sub": _confirmed(items, "subtype"), "dis": _confirmed(items, "setting.disease"),
          "phase": _confirmed(items, "setting.phase"), "prior": bool(_confirmed(items, "prior_regimens")),
          "er": _confirmed(items, "markers.ER"),
@@ -248,7 +257,7 @@ def rows(items: dict) -> list[dict]:
     # 기준 병기 칸(stage.t 등)이 필수면 값을 주는 c 또는 p 칸을 필수로 보인다
     schema_req |= {c.stage_source(items, k) for k in schema_req | set(STAGE_REQUIRED) if k in c.STAGE_DERIVED}
     out = []
-    for key, group, when, why, req in ROWS:
+    for key, group, when, why, req in table or ROWS:
         if c.items_get(items, key) is None:
             continue
         applies = when is None or bool(when(x))
@@ -283,7 +292,7 @@ def attention(items: dict, patient_state: dict) -> dict[str, str]:
 def drop_not_applicable(draft: dict) -> dict:
     """해당 없는 선택 칸은 확정 파일에 남기지 않는다 (스키마 필수 칸은 그대로)."""
     items, schema_req = draft["items"], set(c.required_items(draft["items"]))
-    for r in rows(items):
+    for r in rows(items, ROWS + HIDDEN_ROWS):
         if not r["applies"] and r["key"] not in schema_req:
             c.items_get(items, r["key"])["confirmed"] = None
     return draft
@@ -345,6 +354,15 @@ def _raw_text(path: str, cell: dict) -> str:
     """원문 표기. 유전자 칸은 인용이 "검출되지 않음" 아래의 유전자 이름 나열뿐이라, 미검출이면 판정만 쓰고
     검출이면 판정 뒤에 변이 원문을 붙인다."""
     raw = cell.get("raw") or (cell.get("source") or {}).get("quote") or ""
+    if path in ("receptors.er_percent", "receptors.pr_percent"):   # "Allred score 0" → "Score 0" (2026-12-07 A 요청)
+        raw = ALLRED_RE.sub("Score", raw)
+    if path in SEX_AGE:   # "F/43" 한 구절에서 성별·나이를 따로 (2026-12-07 A 요청)
+        m = SEX_AGE_RE.search(raw)
+        if m:
+            return m.group(SEX_AGE[path])
+    if path in DAY_PATHS:   # 날짜만. 뒤의 부위 설명은 전이 부위 칸에 따로 있다 (2026-12-07 A 요청)
+        m = DATE_RE.search(raw)
+        return m.group(0) if m else "de novo" if "de novo" in raw.lower() else raw
     if path.startswith("molecular.") and cell.get("result"):
         result = GENE_RESULT.get(cell["result"], cell["result"])
         return result if cell["result"] == "not_detected" else f"{result} · {raw}"
@@ -357,7 +375,10 @@ def _label(path: str) -> str:
         return f"영상 {IMAGING.get(sub, sub)}"
     if kind == "treatment":
         return TREATMENT.get(sub, "투약")
-    return PS_LABELS.get(path, path.split(".")[-1])
+    gene = path.split(".")[-1]
+    if path.startswith("molecular.") and gene in ("BRCA1", "BRCA2"):
+        return "g" + gene   # 검사 종류와 관계없이 gBRCA로 본다 (A 결정 2026-10-21, BM1 _gene_marker)
+    return PS_LABELS.get(path, gene)
 
 
 def documents(chart: str, patient_state: dict) -> list[dict]:
@@ -380,8 +401,10 @@ def documents(chart: str, patient_state: dict) -> list[dict]:
             "status": cell.get("status"), "specimen": cell.get("specimen"), "observed_date": cell.get("observed_date"),
             "start": src["char_start"], "end": src["char_end"]})
     for d in docs:
-        d["values"].sort(key=lambda v: v["start"])
-    return docs
+        # 분자병리는 gBRCA1·gBRCA2를 다른 유전자보다 위에 (2026-12-07 A 요청)
+        d["values"].sort(key=lambda v: (not v["label"].startswith("gBRCA"), v["start"]))
+    # 날짜순 (같은 날은 차트 순서, 날짜 없는 문서는 끝에. 2026-12-07 A 요청)
+    return sorted(docs, key=lambda d: (d["doc_date"] is None, d["doc_date"] or ""))
 
 
 def _day_date(patient_state: dict, day):
@@ -450,10 +473,34 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
         why = setting.get("reason", "").split(" / ")
         out["setting.line_endocrine"] = next((w for w in why if "내분비" in w), "")
         out["setting.line_chemo"] = next((w for w in why if "항암" in w), "")
+        # 심평원 차수 간주는 확인 칸 대신 차수 칸의 근거로 보인다 (2026-12-07 A 결정). 값은 규칙 판정 그대로 저장된다
+        for cat, key in (("endocrine", "setting.line_endocrine"), ("chemo", "setting.line_chemo")):
+            deem = [f"{d['basis']} ({DEEM_STATUS[d['status']]})" for d in fields.get("deemed_lines") or []
+                    if d.get("category") == cat and d.get("status") in DEEM_STATUS and d.get("basis")]
+            if deem:   # 근거는 번호를 단 줄로 (2026-12-07 A 요청)
+                lines = "\n".join(f"{n}. {x}" for n, x in enumerate(deem, 1))
+                out[key] = "\n".join(x for x in (out[key], f"근거: {lines}") if x)
+    anthra = [_dose_line(d) for d in (fields.get("anthracycline_drug_dose") or {}).get("drugs") or []]
+    if any(anthra):   # 누적 용량 대신 1회 용량 · 주기 · 횟수 (2026-12-07 A 요청)
+        out["anthracycline_cumulative"] = "\n".join(a for a in anthra if a)
     # 빈 설명은 빼서 화면이 note로 채우게 둔다. gBRCA는 유전자별 값이 없으면 비운 채로 둔다 (note의 영어 코드 대신 값만)
     return {k: no_keys(v) for k, v in out.items() if v or k == "markers.gBRCA"}
 
 
+INTERVAL = {7: "q1w", 14: "q2w", 21: "q3w", 28: "q4w"}
+
+
+def _dose_line(d: dict) -> str | None:
+    """doxorubicin 60 mg/m2 * q3w × 4회. 1회 용량을 모르면 None."""
+    dose, cyc = d.get("dose_per_admin") or {}, d.get("cycles") or {}
+    if dose.get("value") is None:
+        return None
+    every = INTERVAL.get(cyc.get("interval_days"), f"{cyc['interval_days']}일마다" if cyc.get("interval_days") else None)
+    return (f"{d.get('drug')} {dose['value']:g} {dose.get('unit') or ''}".rstrip() + (f" * {every}" if every else "")
+            + (f" × {cyc['value']}회" if cyc.get("value") is not None else ""))
+
+
+DEEM_STATUS = {"met": "충족", "not_met": "불충족"}
 RULE_KEY = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"                  # 규칙 ID (BM2-ER-ALLRED-TOTAL, DEEM-SG-1Y)
 
 
@@ -464,15 +511,28 @@ def no_keys(text: str) -> str:
     return re.sub(r",?\s*전달 문서 [\w.]+절", "", text)
 
 
-def summary(key: str, v) -> str | None:
-    """선택창 없이 보여 주는 칸(이전 요법, 차수 간주, 누적 용량)의 한 줄 요약."""
+REGIMEN_SETTING = {"neoadjuvant": "선행요법", "adjuvant": "보조요법", "palliative": "고식요법"}
+
+
+def _regimen_line(r: dict, dx_date: str | None) -> str:
+    """날짜 약+약 (단계, 내분비 N차, 항암 N차, 반응). 날짜는 진단일 + start_day (모르면 '날짜 모름')."""
+    day = r.get("start_day")
+    when = ((date.fromisoformat(dx_date) + timedelta(days=day)).isoformat()
+            if dx_date and day is not None else "날짜 모름")
+    tags = [REGIMEN_SETTING.get(r.get("setting"), vlabel("", r.get("setting")))]
+    tags += [f"내분비 {r['line_endocrine']}차"] if r.get("line_endocrine") else []
+    tags += [f"항암 {r['line_chemo']}차"] if r.get("line_chemo") else []
+    tags += [str(r["response"])] if r.get("response") not in (None, "unknown") else []
+    return f"{when} {'+'.join(r['drugs'])} ({', '.join(tags)})"
+
+
+def summary(key: str, v, dx_date: str | None = None) -> str | None:
+    """선택창 없이 보여 주는 칸(이전 요법, 차수 간주, 누적 용량)의 요약. 이전 요법은 시작일 순서로 한 줄씩 (2026-12-07 A 요청)."""
     if v is None:
         return None
     if key == "prior_regimens":
-        return " / ".join(f"{'+'.join(r['drugs'])} ({vlabel('', r.get('setting'))}"
-                          f"{', 내분비 ' + str(r['line_endocrine']) + '차' if r.get('line_endocrine') else ''}"
-                          f"{', 항암 ' + str(r['line_chemo']) + '차' if r.get('line_chemo') else ''}"
-                          f"{', ' + str(r['response']) if r.get('response') not in (None, 'unknown') else ''})" for r in v) or "없음"
+        rs = sorted(v, key=lambda r: (r.get("start_day") is None, r.get("start_day") or 0))
+        return "\n".join(_regimen_line(r, dx_date) for r in rs) or "없음"
     if key == "deemed_lines":
         return ", ".join(f"{k} {vlabel('', s)}" for k, s in v.items()) or "없음"
     if key == "anthracycline_cumulative":
@@ -571,16 +631,18 @@ class App:
         chart = self.source.chart(case)
         draft = c.build_draft(ps, br)
         index_day = ps.get("index_day")
-        return {**self.state(draft),
+        dx_date = _day_date(ps, 0)
+        return {**self.state(draft, dx_date),
                 "saved": self.saved(ps["patient_ref"]),
-                "header": {"index_day": index_day, "index_date": _day_date(ps, index_day), "input": input,
+                "header": {"index_day": index_day, "index_date": _day_date(ps, index_day), "dx_date": dx_date, "input": input,
                            "source": self.source.kind, "store": self.store.kind},
                 "attention": attention(draft["items"], ps),
                 "documents": documents(chart, ps), "reasons": reasons(ps, br, draft), "warnings": warnings(ps, br)}
-    def state(self, draft: dict) -> dict:
-        """초안이 바뀔 때마다 화면이 다시 받는 것: 초안, 칸 목록, 자동 연결 제안, 빈 필수 칸, 요약 표시."""
+    def state(self, draft: dict, dx_date: str | None = None) -> dict:
+        """초안이 바뀔 때마다 화면이 다시 받는 것: 초안, 칸 목록, 자동 연결 제안, 빈 필수 칸, 요약 표시.
+        dx_date(진단일)는 이전 요법 날짜 계산에 쓴다 (화면이 header.dx_date를 다시 보낸다)."""
         items = draft["items"]
-        shown = {k: summary(k, _confirmed(items, k)) for k in ("prior_regimens", "deemed_lines", "anthracycline_cumulative")}
+        shown = {k: summary(k, _confirmed(items, k), dx_date) for k in ("prior_regimens", "deemed_lines", "anthracycline_cumulative")}
         return {"draft": draft, "rows": rows(items), "hints": hints(items, self.bm.subtype_of),
                 "missing": screen_missing(items), "summary": {k: v for k, v in shown.items() if v is not None}}
 
@@ -631,7 +693,8 @@ def make_handler(app: App):
                 if self.path == "/api/find":           # 이름이 주소·요청 기록에 남지 않게 POST로 받는다
                     self._send(200, {"hits": app.find(body.get("q", ""))})
                 elif self.path == "/api/set":
-                    self._send(200, app.state(c.set_item(body["draft"], body["key"], body.get("value"), body.get("reason"))))
+                    self._send(200, app.state(c.set_item(body["draft"], body["key"], body.get("value"), body.get("reason")),
+                                                  body.get("dx_date")))
                 elif self.path == "/api/finalize":
                     by = (body.get("confirmed_by") or "").strip()
                     draft = body["draft"]
