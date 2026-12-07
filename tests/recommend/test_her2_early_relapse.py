@@ -1,4 +1,4 @@
-"""HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발하면 ESMO MBC는
+"""HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 6개월 안에 재발하면 ESMO MBC는
 2차 선택지를 권한다. 질문지에 간격을 알려 주고, 1차 유도 청크만 인용한 후보는 지우고, 모두 지워지면 2차 청크를 집어 다시 묻는다.
 청크 글은 모두 지어낸 테스트 문장이다 (지침 원문을 옮기지 않는다).
 team_project 폴더에서 python -m pytest tests/recommend/test_her2_early_relapse.py
@@ -42,8 +42,9 @@ def opt(therapy, drugs, cid):
 
 def test_gap_days_and_boundaries():
     assert days(CS) == 120   # trastuzumab 보조 종료 490일, 재발 610일
-    assert days(change(CS, "recurrence_day", 490 + 365)) == 365
-    assert days(change(CS, "recurrence_day", 490 + 366)) is None   # 12개월 넘으면 1차 그대로
+    assert days(change(CS, "recurrence_day", 490 + 183)) == 183
+    assert days(change(CS, "recurrence_day", 490 + 184)) is None   # 6개월 넘으면 1차 그대로 (심평원 간주와 같음)
+    assert days(change(CS, "recurrence_day", 490 + 307)) is None   # VH-T0561 307일
     assert days(change(CS, "recurrence_day", 300)) == 0            # 보조 trastuzumab 투여 중 재발
     assert days(change(CS, "subtype", "TNBC")) is None
     assert days(change(CS, "setting.line_chemo", "2L")) is None     # 이미 고식 1차를 받은 환자는 해당 없음

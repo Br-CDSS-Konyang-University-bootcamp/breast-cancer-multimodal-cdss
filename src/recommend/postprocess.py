@@ -1546,9 +1546,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             else:
                 kept_main.append(o)
         main = kept_main
-    # HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발하면 ESMO MBC는
+    # HER2 양성 조기 재발 (2026-12-07, VC-0112): 보조·선행 항HER2 치료 중이거나 끝낸 뒤 6개월 안에 재발하면 ESMO MBC는
     # 2차 선택지를 권한다 (her2-1l b8e579, 그림 6 각주 b). 인용한 지침 청크가 모두 HER2 양성 1차 청크인 후보(THP, T-DXd-P,
-    # 유지요법)를 지운다. 기준 12개월은 A 결정 (심평원 6개월 간주는 급여 판정이 따로 본다)
+    # 유지요법)를 지운다. 기준은 심평원 간주와 같은 6개월 (A 결정 2026-12-07, prompt.HER2_EARLY_RELAPSE_DAYS)
     if disease == "metastatic" and her2_early_relapse_days is not None:
         kept_main = []
         for o in main:

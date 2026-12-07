@@ -29,7 +29,7 @@ INSTRUCTIONS = """너는 유방암 처방 후보를 정리하는 도우미다. �
 7. [환자]의 disease·line_endocrine·line_chemo·phase에 맞는 치료만 쓴다. 예: metastatic 환자에게 수술전·수술후보조요법을 쓰지 않고,
    phase가 neoadjuvant(수술 전 결정)이면 수술 후 보조요법 권고를 쓰지 않는다.
    deemed_lines_met·high_risk_early·positive_markers는 [지침 청크]의 권고 조건과 맞춰 보는 데 쓴다.
-   her2_early_relapse_days가 있으면 보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발한 HER2 양성 환자다(값은 끝난 뒤 며칠).
+   her2_early_relapse_days가 있으면 보조·선행 항HER2 치료 중이거나 끝낸 뒤 6개월 안에 재발한 HER2 양성 환자다(값은 끝난 뒤 며칠).
    [지침 청크]의 2차 치료(Second-line) 권고로 후보를 쓰고, 1차 유도 요법(taxane·trastuzumab·pertuzumab, 유지요법)은 쓰지 않는다.
 8. 골 보호제(denosumab, zoledronic acid, pamidronate, ibandronate, clodronate, bisphosphonate)는 options에 넣지 않고
    supportive_options(함께 처방할 보조 약물)에만 쓴다. 뼈 전이 환자의 골 보호제 권고나 수술 후 보조요법 단계의 bisphosphonate 권고가
@@ -67,12 +67,14 @@ def _deemed_met(patient_state, confirmed_state):
 
 
 HER2_POS = ("HR+/HER2+", "HR-/HER2+")
-HER2_EARLY_RELAPSE_DAYS = 365   # ESMO '6-12 months'의 상한 (A 결정 2026-12-07)
+# 심평원 DEEM-HER2ADC-6M과 같은 6개월(183일). ESMO '6-12 months' 상한 12개월로 하면 6~12개월 재발은 ESMO 2차·심평원 1차로
+# 갈려 C 검색(심평원 간주)과도 어긋나 추천이 비었다 (VH-T0561 307일). 두 기준이 같은 6개월로 둔다 (A 결정 2026-12-07)
+HER2_EARLY_RELAPSE_DAYS = 183
 
 
 def her2_early_relapse_days(patient_state, biomarker_record, confirmed_state=None):
     """HER2 양성 전이성 환자의 고식 항암 1차 결정에서, 보조·선행 항HER2 치료(HER2 표적치료 계열 약이 든 요법) 중이거나
-    끝낸 뒤 365일 안에 재발했으면 그 간격(일, 투여 중 재발은 0). 아니면 None.
+    끝낸 뒤 183일 안에 재발했으면 그 간격(일, 투여 중 재발은 0). 아니면 None.
     ESMO MBC 2026은 이 환자에게 2차 선택지를 권한다 (her2-1l b8e579 [II, B], 그림 6 각주 b 'recurrence during or within
     6-12 months of completing adjuvant treatment'). 원문은 pertuzumab-trastuzumab·T-DM1 보조인데 trastuzumab 단독 보조도
     같게 본다 (C 정답지 VC-0112). 심평원 6개월 간주(DEEM-HER2ADC-6M)는 급여 판정이 따로 본다."""
