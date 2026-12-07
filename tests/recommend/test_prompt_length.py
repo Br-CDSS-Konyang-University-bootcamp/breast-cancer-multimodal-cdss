@@ -29,8 +29,8 @@ def test_parent_text_once_and_no_reimbursement_parent():
 
 
 def test_estimate_tokens():
-    assert estimate_tokens("가나다") == 3
-    assert estimate_tokens("abcdef") == 2
+    assert estimate_tokens("가나다") == 6   # 한글 2토큰 (2026-12-07 실측 1.7)
+    assert estimate_tokens("abcdef") == 2 and estimate_tokens("a" * 33) == 10
 
 
 def test_fit_prompt_drops_reimbursement_first_then_guideline():

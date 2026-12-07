@@ -207,15 +207,17 @@ def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursemen
     return "\n\n".join(parts)
 
 
-# 토큰 수 어림: 한글·한자는 글자당 1토큰, 그 밖(영문·숫자·기호·공백)은 3글자당 1토큰.
-# 모델 토크나이저 없이 넉넉하게 잡는다. 실제로는 이보다 적게 나오는 편이다
+# 토큰 수 어림: 한글·한자는 글자당 2토큰, 그 밖(영문·숫자·기호·공백)은 3.3글자당 1토큰.
+# 모델 토크나이저 없이 넉넉하게 잡는다. 2026-12-07 qwen3:14b로 46건 질문지의 실제 토큰(prompt_eval_count)을 재니
+# 한글 1.7토큰·그 밖 3.6글자당 1토큰이었고, 옛 어림(한글 1토큰·3글자당 1)은 최대 22% 적게 잡아 27건이 한도를 넘었다
+# (VC-0119 실제 14,189 > 12,288, 답 JSON이 중간에 끊김). 이 어림은 46건 모두 실제보다 5% 이상 많다
 _WIDE_RE = re.compile(r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3\u4e00-\u9fff]")
-SAFETY_TOKENS = 256   # 어림 오차 여유 (어림 자체가 실제보다 10% 안팎 많게 나와 작게 둠)
+SAFETY_TOKENS = 256   # 어림 오차 여유
 
 
 def estimate_tokens(text):
     wide = len(_WIDE_RE.findall(text or ""))
-    return wide + (len(text or "") - wide + 2) // 3
+    return 2 * wide + ((len(text or "") - wide) * 10 + 32) // 33
 
 
 def fit_prompt(patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, budget=None, confirmed_state=None):
