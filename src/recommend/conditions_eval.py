@@ -629,11 +629,11 @@ def _fill_row_drugs(cond, drugs):
     return out
 
 
-def make_conditions_checker(confirmed_state, record=None, conditions_reviewed=True):
-    """화면 1 확정값만으로 판정하는 conditions_checker (patient_state를 받지 않음, 2026-12-03).
-    record(B assess 결과)는 확정값으로 덮어 쓴다 (confirmed_input.inputs). 판정 규칙은 state_conditions_checker와 같다."""
+def make_conditions_checker(confirmed_state, conditions_reviewed=True):
+    """화면 1 확정값만으로 판정하는 conditions_checker (patient_state·B assess 결과를 받지 않음, 2026-12-03·07).
+    판정 규칙은 state_conditions_checker와 같다."""
     from .confirmed_input import inputs
-    state, record = inputs(confirmed_state, record)
+    state, record = inputs(confirmed_state)
     return state_conditions_checker(state, record, conditions_reviewed, confirmed_state)
 
 

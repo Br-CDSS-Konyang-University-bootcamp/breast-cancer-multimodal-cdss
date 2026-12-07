@@ -41,8 +41,8 @@ Draft202012Validator(schema).validate(data)
 |---|---|
 | 실제 LLM | **연결됨.** `llm/config.toml`의 `[recommend]` qwen3:14b (B, 2026-11-02 `b2357e4`). GPU 서버에 SSH 터널(127.0.0.1:11435)로 붙는다 |
 | C 검색 | `retrieve_for_recommend(confirmed_state, as_of)`. `items.*.confirmed`만 읽는다 |
-| B `recommend()` | `recommend(confirmed_state, biomarker_record, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today=None, conditions_checker=None)` (2026-12-03). `patient_state`를 받지 않는다. `biomarker_record`(`assess()` 결과)는 검사 권고 `tests_needed`에만 쓰고, 아형·차수·마커·이전 치료 계열은 확정값으로 덮는다 |
-| 급여 판정기 | `make_conditions_checker(confirmed_state, biomarker_record=None)` (2026-12-03). D의 조건 정의(`src/reimbursement/conditions.py` FIELDS)는 `patient_state` 경로로 적혀 있어, B가 확정값만으로 그 모양의 상태를 만들어 읽는다 |
+| B `recommend()` | `recommend(confirmed_state, tests_needed, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today=None, conditions_checker=None)` (2026-12-07). `patient_state`와 `biomarker_record`를 받지 않는다. 아형·분자 아형·병기 범주·차수·마커·이전 치료 계열은 모두 확정값에서 만든다 (`confirmed_input.biomarker_view`, gBRCA·sBRCA 유전자별 값은 확정값 `detail`). `tests_needed`는 화면 2가 `assess(patient_state)`로 구한 검사 권고 목록이다 (환자 기록에 검사가 있는지 보는 규칙이라 patient_state가 맞음) |
+| 급여 판정기 | `make_conditions_checker(confirmed_state)` (2026-12-07). D의 조건 정의(`src/reimbursement/conditions.py` FIELDS)는 `patient_state` 경로로 적혀 있어, B가 확정값만으로 그 모양의 상태를 만들어 읽는다 |
 | 첫 시험 | VC-0103: 2026-11-04 시나리오 기대값과 일치. 46건 실행 결과는 `team_report_run_flow_2026-11-05.md` |
 
 **지금 구조 (2026-12-03, #201, 스키마 변경이라 4명 확인 필요):** `src/recommend/confirmed_input.py`의 `inputs(confirmed_state, biomarker_record)`가 확정값만으로 B 읽기 함수용 상태(`state_from_confirmed`)와 확정값으로 덮은 `biomarker_record` 사본(`biomarker_view`)을 만든다. 확정값에 없는 칸은 `patient_state`로 채우지 않고 알 수 없음이 된다. 단, 화면 1이 조기 결정에서 해당 없다고 저장하지 않는 칸은 해당 없음으로 읽는다: 이전 요법 → 이력 없음, 재발 유형 → 재발 없음, 차수 간주 → 모두 해당 없음. 이를 위해 `schemas/confirmed_state.json`에 칸을 더했다: 성별(`sex`), 진단 시 나이(`age_at_diagnosis`), 조직형(`histology`), ECOG(`ecog`), 동반질환(`comorbidities`), 병기 c·p·yp 칸(`stage.ct`·`cn`·`c_size_mm`, `stage.pt`·`pn`·`p_size_mm`, `stage.ypt`·`ypn`·`yp_size_mm`). `stage.t`·`n`·`size_mm`은 기준(`detail.basis`, 선행요법 결정이면 c, 아니면 p) 칸을 따라 자동으로 채운다(`derived`). C 검색은 지금처럼 `stage.t`·`n`·`group`을 읽는다. PD-L1 점수는 `markers.PD-L1.detail`에서 읽는다. 영상 소견은 옮기지 않고, 급여 '영상으로 골전이 입증'은 `bone_metastasis_imaging`으로 판정한다.
@@ -75,8 +75,8 @@ Draft202012Validator(schema).validate(data)
 | `biomarker_record.setting.line` (조기) | `items["setting.phase"]` | A 규칙 (2026-11-02): 원발 수술 기록(pTNM 또는 ypTNM)이 있으면 `adjuvant`, 없으면 `neoadjuvant`. B의 `setting.line`(마지막 투약의 단계)은 쓰지 않는다 |
 | `biomarker_record.setting.reason` | `items.*.reason`, `memo` | 의사가 바꾼 이유 |
 | `biomarker_record.setting.prior_drug_classes` | `items.prior_regimens.confirmed[].subclasses` | `drug_classes.csv`의 `drug_subclass` 수준 (AI_nonsteroidal, CDK4/6_inhibitor …) |
-| `biomarker_record.records[]` {marker, status} | `items.markers.<마커>.confirmed` (+ `detail`) | `gBRCA1`·`gBRCA2` → **`gBRCA` 하나** (하나라도 positive면 positive, vus면 vus, 둘 다 negative면 negative, 하나만 negative이고 나머지가 기록 없음이면 의사 확인). `sBRCA`도 같다. 판정 불가 값(`unknown`)은 들어오지 않는다 |
-| `biomarker_record.tests_needed` | 없음 | **열림** (§6 4번). 지금 `recommend()`는 `assess()`의 `tests_needed`를 그대로 쓴다 |
+| `biomarker_record.records[]` {marker, status} | `items.markers.<마커>.confirmed` (+ `detail`) | `gBRCA1`·`gBRCA2` → **`gBRCA` 하나** (하나라도 positive면 positive, vus면 vus, 둘 다 negative면 negative, 하나만 negative이고 나머지가 기록 없음이면 의사 확인). `sBRCA`도 같다. 유전자별 값은 `detail`에 남기고, B는 확정값이 그 합친 값과 같으면 유전자별 값을, 의사가 바꿨으면 두 유전자 모두 확정값을 쓴다 (2026-12-07). 판정 불가 값(`unknown`)은 들어오지 않는다 |
+| `biomarker_record.tests_needed` | 없음 | `recommend(confirmed_state, tests_needed, ...)`로 따로 받는다. 화면 2가 `assess(patient_state)`의 `tests_needed`를 넘긴다 (검사 기록이 있는지는 환자 본래 값으로 본다, A 결정 2026-12-07) |
 | `patient_state` `menopausal_status` | `items.menopausal_status.confirmed` | pre/post 두 값만 (peri → pre) |
 | `patient_state` `recurrence.metastatic_sites` (없으면 `stage.metastatic_sites`) | `items.metastatic_sites.confirmed` | 전이성이면 영상 판독(`imaging_findings`)에서 확정(`confirmed`)된 부위를 더한다 (2026-11-03, VC-0111 뇌 전이). 더한 부위는 `note`에 남긴다 |
 | `patient_state` `imaging_findings[]` (골전이 영상) | `items.bone_metastasis_imaging.confirmed` | 확정된 뼈 영상 소견이 있으면 `yes`. 뼈 전이 부위는 있는데 영상 확인 기록이 없으면 비워서 의사가 확인 |

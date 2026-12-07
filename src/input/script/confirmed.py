@@ -286,7 +286,10 @@ def _markers(br: dict, fields: dict, checks: dict) -> dict:
         system = _merge_genes([recs[p]["status"] if p in recs else None for p in parts])
         refs = [r for rec in found for r in _ref(rec.get("source_span"))]
         note = ", ".join(f"{p} {recs[p]['status']}" for p in parts if p in recs)
-        it = _item("current", system, "derived", refs=refs, note=note, check=checks.get(f"markers.{merged}"))
+        # 유전자별 값은 detail에 남긴다. B가 확정값 하나를 두 유전자로 펼 때 쓴다 (gBRCA1 음성·gBRCA2 양성이 둘 다 양성이 되지
+        # 않게, 2026-12-07). 의사가 확정값을 바꾸면 B는 두 유전자 모두 그 값으로 본다
+        genes = {p: recs[p]["status"] for p in parts if p in recs}
+        it = _item("current", system, "derived", refs=refs, note=note, check=checks.get(f"markers.{merged}"), detail=genes)
         if system is None:
             it["system"] = note   # 화면에 원래 두 값을 보여준다
         out[merged] = it

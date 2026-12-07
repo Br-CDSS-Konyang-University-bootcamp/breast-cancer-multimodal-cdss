@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 
 from llm import LLMConfig, LLMOutputError
 from src.recommend.llm_link import NonLocalLLMError, answer_schema, check_local, make_llm
-from src.recommend.pipeline import recommend
+from src.recommend.pipeline import recommend_state
 from tests.recommend.test_recommend import GUIDE, INDEX_STATUS, REIMB, TODAY, bm, opt
 
 LOCAL = LLMConfig(provider="ollama", model="fake-local", patient_data=True)
@@ -58,7 +58,7 @@ def test_make_llm_sends_prompt_with_schema_and_returns_dict():
 def test_recommend_accepts_dict_answer_from_llm_link():
     ask = make_llm(config=LOCAL, complete=lambda m, s, c: {"options": [opt()], "tests_needed": [],
                                                            "out_of_scope": False, "conflicts": []})
-    rec, log, errors = recommend({}, bm(PIK3CA="positive"), GUIDE, REIMB, ask, INDEX_STATUS, "fake-local", TODAY)
+    rec, log, errors = recommend_state({}, bm(PIK3CA="positive"), GUIDE, REIMB, ask, INDEX_STATUS, "fake-local", TODAY)
     assert errors == [], errors
     assert [o["therapy"] for o in rec["options"]] == ["fulvestrant + capivasertib"]
 
@@ -66,7 +66,7 @@ def test_recommend_accepts_dict_answer_from_llm_link():
 def test_recommend_out_of_scope_when_llm_never_fits_schema():
     def broken(m, s, c):
         raise LLMOutputError("스키마에 맞지 않음")
-    rec, log, errors = recommend({}, bm(), GUIDE, REIMB, make_llm(config=LOCAL, complete=broken), INDEX_STATUS,
+    rec, log, errors = recommend_state({}, bm(), GUIDE, REIMB, make_llm(config=LOCAL, complete=broken), INDEX_STATUS,
                                  "fake-local", TODAY)
     assert errors == [] and rec["out_of_scope"] is True and rec["options"] == []
     assert any("스키마" in line for line in log)

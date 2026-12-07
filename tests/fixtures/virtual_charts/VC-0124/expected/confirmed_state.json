@@ -445,6 +445,10 @@
         "system_source": "derived",
         "confirmed": "not_recorded",
         "status": "confirmed",
+        "detail": {
+          "gBRCA1": "not_recorded",
+          "gBRCA2": "not_recorded"
+        },
         "note": "gBRCA1 not_recorded, gBRCA2 not_recorded"
       }
     }

@@ -3,7 +3,7 @@
 # 청크 글은 모두 지어낸 테스트 문장이다 (지침·공고 원문을 옮기지 않는다).
 from datetime import date
 
-from src.recommend.pipeline import recommend
+from src.recommend.pipeline import recommend_state
 from src.recommend.postprocess import postprocess
 from src.recommend.safety import safety_violations
 
@@ -92,9 +92,9 @@ def test_pipeline_passes_schema_and_bone_from_confirmed_state():
     answer = {"options": [opt("letrozole + palbociclib", ["letrozole", "palbociclib"], LUM["chunk_id"])],
               "tests_needed": [], "out_of_scope": False, "conflicts": []}
     confirmed = {"items": {"metastatic_sites": {"confirmed": ["bone", "lung"]}}}
-    rec, log, errors = recommend(confirmed, RECORD, [LUM, BONE], ROWS, lambda p: answer,
-                                 {"booklet_date": "2026-11-01", "overlay_notices": [], "scheduled_count": 0,
-                                  "in_progress_count": 0}, "fake-local", TODAY)
+    rec, log, errors = recommend_state({}, RECORD, [LUM, BONE], ROWS, lambda p: answer,
+                                       {"booklet_date": "2026-11-01", "overlay_notices": [], "scheduled_count": 0,
+                                        "in_progress_count": 0}, "fake-local", TODAY, confirmed_state=confirmed)
     assert errors == [], errors
     assert [o["therapy"] for o in rec["supportive_options"]][:2] == ["denosumab", "zoledronic acid"]
     assert len(rec["supportive_options"]) == 3

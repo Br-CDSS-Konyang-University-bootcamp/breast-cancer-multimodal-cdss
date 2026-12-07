@@ -504,6 +504,10 @@
         "system_source": "derived",
         "confirmed": "not_done",
         "status": "confirmed",
+        "detail": {
+          "gBRCA1": "not_done",
+          "gBRCA2": "not_done"
+        },
         "note": "gBRCA1 not_done, gBRCA2 not_done",
         "evidence_refs": [
           {

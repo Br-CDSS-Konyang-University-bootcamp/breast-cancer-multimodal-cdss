@@ -498,6 +498,10 @@
         "system_source": "derived",
         "confirmed": "vus",
         "status": "confirmed",
+        "detail": {
+          "gBRCA1": "vus",
+          "gBRCA2": "vus"
+        },
         "note": "gBRCA1 vus, gBRCA2 vus",
         "evidence_refs": [
           {
