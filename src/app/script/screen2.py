@@ -141,6 +141,7 @@ class Recommender:
         try:
             from llm import LLMConfig, load_config
             from src.rag import retrieve_for_recommend
+            from src.rag.retrieve import out_of_scope_reason
             from src.recommend.conditions_eval import make_conditions_checker
             from src.recommend.llm_link import make_llm
             from src.recommend.pipeline import recommend
@@ -163,6 +164,12 @@ class Recommender:
             # B 추천·급여 판정은 확정값만 읽는다. patient_state는 검사 권고(assess의 tests_needed)에만 (2026-12-07)
             rec, log, errors = recommend(confirmed_state, tests, guideline, reimb, make_llm(config=config), index["index_status"],
                                          config.model, conditions_checker=make_conditions_checker(confirmed_state))
+            # C가 범위 밖이라 빈 목록을 준 경우 B의 "지침 검색 결과 없음" 대신 그 이유를 보인다 (2026-12-07: 병기 범주를
+            # 조기로·치료 단계를 고식으로 바꾸면 국소 재발 고식으로 보아 검색하지 않는데, 화면엔 이유가 안 보였다)
+            why = out_of_scope_reason(confirmed_state) if not guideline else None
+            if why:
+                rec["out_of_scope_reason"] = f"지침 검색 결과 없음 ({why})"
+                log.append(f"C 검색 범위 밖: {why}")
             out = {"recommendation": rec, "ranked": ranked(rec["options"]), "shown": SHOWN, "log": log,
                    "schema_errors": errors, "index_summary": index.get("summary"),
                    "chunks": {ch["chunk_id"]: chunk_card(ch) for ch in [*guideline, *reimb]},

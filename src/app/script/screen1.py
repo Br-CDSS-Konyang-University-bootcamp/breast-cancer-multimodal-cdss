@@ -88,16 +88,17 @@ ROWS = [
     ("setting.phase", "rule", lambda x: x["dis"] != MET, "전이성은 고식적 치료", True),
     ("high_risk_early", "rule", lambda x: x["sub"] == "HR+/HER2-" and x["dis"] != MET and x["phase"] == "adjuvant",
      "HR+/HER2- 보조요법에서만 판정 (보조 abemaciclib)", True),
+    ("dfi_days", "rule", lambda x: x["dis"] == MET and x["sub"] == "TNBC", "전이성 TNBC에서만", True),
+    ("prior_regimens", "rule", lambda x: x["dis"] == MET or x["prior"], "이전 요법 없음", False),
+    ("anthracycline_cumulative", "rule", lambda x: x["prior"], "이전 요법 없음", False),
+    ("contraindicated_classes", "judge", None, "", False),
+    # 차수·재발 칸은 이전 요법·누적 용량·금기 계열을 본 뒤에 고르도록 아래에 (2026-12-07 A 요청)
     ("setting.line_endocrine", "rule", lambda x: x["dis"] == MET or x["phase"] == "palliative", "전이성·국소 재발 고식에서만", True),
     ("setting.line_chemo", "rule", lambda x: x["dis"] == MET or x["phase"] == "palliative", "전이성·국소 재발 고식에서만", True),
     # 국소 재발도 재발 부위 수술(완치 목적 여부)을 확인한다 (공고 p.48 수술후보조)
     ("recurrence_type", "rule", lambda x: x["dis"] == MET or str(x["rec"]).startswith("locoregional"),
      "전이성·국소 재발에서만", False),
     ("endocrine_relapse_12m", "rule", lambda x: x["dis"] == MET and x["sub"] in HR_POS, "전이성 HR+에서만", True),
-    ("dfi_days", "rule", lambda x: x["dis"] == MET and x["sub"] == "TNBC", "전이성 TNBC에서만", True),
-    ("prior_regimens", "rule", lambda x: x["dis"] == MET or x["prior"], "이전 요법 없음", False),
-    ("anthracycline_cumulative", "rule", lambda x: x["prior"], "이전 요법 없음", False),
-    ("contraindicated_classes", "judge", None, "", False),
     # 모든 아형에 보인다: 보조 bisphosphonate(폐경 후)·질문지가 아형과 관계없이 읽는다. 필수는 HR+만 (스키마, 2026-12-03)
     ("menopausal_status", "report", None, "", False),
     # 병기는 임상(c)·병리(p)·선행 뒤(yp)를 따로 확정한다. 기준 T·N·크기(stage.t·n·size_mm)는 기준 칸에서 자동으로 채워
@@ -418,6 +419,29 @@ def _raw(cell) -> str | None:
     return cell.get("raw") if isinstance(cell, dict) and cell.get("status") == "present" else None
 
 
+def _recurrence_sites(fields: dict, rec_type: str) -> str:
+    """재발·전이된 부위 원문. 원격 전이는 부위가 적힌 영상 소견 중 가장 이른 날의 것(확정 먼저, 없으면 의심. 뒤의 진행
+    판독은 빼서 처음 전이를 보인다), 없으면 재발 기록의 전이 부위 원문. 국소 재발은 재발 기록 원문 (흉벽 국소 재발).
+    가운뎃점은 쉼표로 (폐·간 → 폐, 간)."""
+    rec = fields.get("recurrence") or {}
+    if rec_type != "distant":
+        return (_raw(rec.get("status")) or "").replace("·", ", ")
+    found = [f for f in fields.get("imaging_findings") or [] if f.get("sites") and (f.get("source") or {}).get("quote")]
+    sure = [f for f in found if f.get("certainty") == "confirmed"] or found
+    dated = [date.fromisoformat(f["date"]) for f in sure if len(f.get("date") or "") == 10]
+    first = min(dated) if dated else None
+
+    def at_first(f):   # 처음 전이를 찾은 검사들 (첫 검사 뒤 30일 안. CT 뒤 며칠 만의 뼈 스캔도 같은 진단)
+        d = f.get("date") or ""
+        return first is None or len(d) != 10 or (date.fromisoformat(d) - first).days <= 30
+
+    def tag(f):
+        q = f["source"]["quote"]
+        return "" if f.get("certainty") == "confirmed" or re.search(r"의심|의증|r/o", q) else f" ({CERTAINTY.get(f.get('certainty'), '')})"
+    text = " / ".join(f["source"]["quote"] + tag(f) for f in sure if at_first(f))
+    return (text or _raw(rec.get("metastatic_sites")) or "").replace("·", ", ")
+
+
 def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     """칸마다 AI 값의 근거 한 줄 (B 판정 이유·규칙 ID, A 계산식, 원문 표기). 칸 아래 "AI:" 옆에 붙인다."""
     recs = {r["marker"]: r for r in br.get("records") or []}
@@ -440,7 +464,14 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     st = {m: (recs.get(m) or {}).get("status") for m in ("ER", "PR", "HER2")}
     out["subtype"] = f"ER {vlabel('', st['ER'])} · PR {vlabel('', st['PR'])} · HER2 {vlabel('', st['HER2'])}"
     ext = stage.get("disease_extent") or {}
-    out["setting.disease"] = setting.get("reason", "") + (f" · 병기 원문 {ext['raw']}" if _raw(ext) else "")
+    # 병기 범주는 B 판정 이유의 첫 마디(진단 시 … 재발)만. 차수 이유는 차수 칸에 있다. 전이성은 전이 부위를, 그 밖은
+    # 병기 원문을 붙인다 (2026-12-07 A 요청)
+    first = setting.get("reason", "").split(" / ")[0]
+    sites_now = _confirmed(items, "metastatic_sites")
+    if setting.get("disease") == MET:
+        out["setting.disease"] = first + (f" / 전이 부위: {vlabel('metastatic_sites', sites_now)}" if sites_now else "")
+    else:
+        out["setting.disease"] = first + (f" · 병기 원문 {ext['raw']}" if _raw(ext) else "")
     phase = c.items_get(items, "setting.phase") or {}
     out["setting.phase"] = f"규칙: {phase.get('note') or ''}. 수술 시점은 시스템이 고를 근거가 없어 수술 기록 유무로 정함"
     basis_t = c.stage_source(items, "stage.t")
@@ -469,6 +500,11 @@ def reasons(patient_state: dict, br: dict, draft: dict) -> dict[str, str]:
     sites = c.items_get(items, "metastatic_sites")
     if sites and sites.get("system") is not None:
         out["metastatic_sites"] = "재발·병기 기록의 전이 부위"
+    rec_type = c.items_get(items, "recurrence_type") or {}
+    if rec_type.get("system") not in (None, "none", "unknown"):
+        where = _recurrence_sites(fields, rec_type["system"])
+        if where:   # 재발 유형 옆에 전이된 부위 원문 (2026-12-07 A 요청, VC-0112 "폐, 간 다발성 전이")
+            out["recurrence_type"] = where
     if setting.get("disease") == MET:
         why = setting.get("reason", "").split(" / ")
         out["setting.line_endocrine"] = next((w for w in why if "내분비" in w), "")

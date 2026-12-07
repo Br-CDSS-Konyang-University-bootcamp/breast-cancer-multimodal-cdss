@@ -72,3 +72,25 @@ def test_report_values_shortened():
     vals = {v["label"]: v["raw"] for d in docs("VC-0116") for v in d["values"]}
     assert (vals["성별"], vals["나이"]) == ("F", "36")
     assert vals["ER"] == "ER : 음성, Score 0 (PS 0 + IS 0)"
+
+
+def test_recurrence_type_shows_sites():
+    """재발 유형 AI 줄에 전이된 부위 원문 (2026-12-07 A 요청). 처음 전이를 찾은 검사(30일 안)만, 국소 재발은 재발 기록."""
+    def why(case):
+        ps = json.loads((FIX / case / "expected" / "patient_state.json").read_text(encoding="utf-8"))
+        br = s.load_bm().assess(ps)
+        return s.reasons(ps, br, s.c.build_draft(ps, br))["recurrence_type"]
+    assert why("VC-0112") == "폐, 간 다발성 전이"
+    assert why("VC-0110") == "간 다발성 전이 / 골전이 (L3, Rt. 6th rib)"     # CT 뒤 뼈 스캔도
+    assert why("VC-0113") == "간, 골 전이"                                  # 뒤의 진행 판독은 뺌
+    assert why("VC-0109") == "흉벽 국소 재발"
+
+
+def test_disease_reason_and_row_order():
+    """병기 범주 AI 줄은 첫 마디 + 전이 부위, 차수·재발 칸은 이전 요법·누적·금기 뒤 (2026-12-07 A 요청)."""
+    ps = json.loads((FIX / "VC-0112" / "expected" / "patient_state.json").read_text(encoding="utf-8"))
+    br = s.load_bm().assess(ps)
+    assert s.reasons(ps, br, s.c.build_draft(ps, br))["setting.disease"] == "진단 시 early, 이후 원격 전이 재발 / 전이 부위: 폐, 간"
+    keys = [r[0] for r in s.ROWS]
+    after = keys[keys.index("contraindicated_classes") + 1:keys.index("contraindicated_classes") + 5]
+    assert after == ["setting.line_endocrine", "setting.line_chemo", "recurrence_type", "endocrine_relapse_12m"]
