@@ -1467,6 +1467,7 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
                 o["_groups"] = [g2 for g2 in ([d for d in g if d not in again] for g in o["_groups"]) if g2]
             rec["conflicts"].append(f"{name}: 선행요법으로 이미 받은 항암 {'·'.join(again)}은 빼고 {' + '.join(rest)}만 남김")
             log.append(f"{name}: 선행요법으로 받은 항암 {'·'.join(again)}을 빼고 {' + '.join(rest)}만 남김")
+            o["therapy"] = " + ".join(rest)   # 이름에 뺀 항암이 남아 있으면 그 약까지 주는 것처럼 보인다 (VC-0105 TCHP → HP)
         wrong = _not_for_subtype(o, subtype, records, disease)
         if wrong:
             log.append(f"후보 삭제: {name} ({subtype}이라 {'·'.join(wrong)} 대상 아님, 검사 권고 없음)")

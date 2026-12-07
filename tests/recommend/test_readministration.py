@@ -36,9 +36,9 @@ def run(disease="early", phase="adjuvant", neo=NEO):
 
 def test_same_taxane_after_neoadjuvant_is_taken_out():
     rec, log = run()
-    # paclitaxel은 받은 docetaxel과 같은 taxane이라 빼고 HP만 남는다. 받지 않은 anthracycline 계열은 그대로
+    # paclitaxel은 받은 docetaxel과 같은 taxane이라 빼고 HP만 남는다 (이름도 남은 약으로). 받지 않은 anthracycline 계열은 그대로
     assert [(o["therapy"], o["drugs"]) for o in rec["options"]] == [
-        ("T-DM1", ["trastuzumab emtansine"]), ("paclitaxel + HP", ["trastuzumab", "pertuzumab"]),
+        ("T-DM1", ["trastuzumab emtansine"]), ("trastuzumab + pertuzumab", ["trastuzumab", "pertuzumab"]),
         ("FEC + HP", ["fluorouracil", "epirubicin", "cyclophosphamide", "trastuzumab", "pertuzumab"])]
     assert "paclitaxel + HP: 선행요법으로 이미 받은 항암 paclitaxel은 빼고 trastuzumab + pertuzumab만 남김" in rec["conflicts"]
 
