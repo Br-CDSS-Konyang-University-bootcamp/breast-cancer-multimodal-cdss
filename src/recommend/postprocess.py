@@ -6,7 +6,7 @@ LLM이 낸 추천을 받은 청크와 B의 판정에 비추어 고친다. 규칙
 3. 약 이름이 인용한 지침 청크에 실제로 있는지 확인한다 (청크의 drugs 목록 또는 본문 글자). 없으면 후보를 지운다.
 4. 약에 필요한 바이오마커(drug_biomarker.csv)가 미시행·기록 없음·불확정·재검 필요면 후보 대신 검사 권고로 바꾼다.
    양성이 아니면(음성·VUS 등) 후보를 지우고 conflicts에 적는다. 약 표의 subtypes 칸에 없는 아형이면(HER2 양성 환자의
-   olaparib 등) 바이오마커를 보지 않고 후보만 지운다 (검사 권고·conflicts 없음, 2026-12-07).
+   olaparib, TNBC 환자의 alpelisib 등) 바이오마커를 보지 않고 후보만 지운다 (검사 권고·conflicts 없음, 2026-12-07).
 5. 급여 분류는 시행 중인 급여 청크(baseline·overlay, 시행일이 오늘 이전) 중 후보 약이 모두 행의 drugs에 든 행으로만 한다
    (C search_reimbursement의 "후보 약이 모두 행에 있어야"와 같음, A 전달 handoff_recommend_options_to_B_2026-11-03.md §3).
    약이 다른 행 인용은 지우고, 넘겨받은 급여 청크 중 약이 맞는데 인용하지 않은 행은 붙인다. 맞는 행이 없으면 급여 기준 없음.
@@ -300,14 +300,24 @@ def _gate_drugs(option):
                                    if len(g) == 1]
 
 
-def _not_for_subtype(option, subtype):
-    """4번 앞. 약 표의 subtypes 칸(| 로 나눈 아형)에 환자 아형이 없는 약 목록. 아형을 모르면 보지 않는다.
-    HER2 양성 환자는 화면 1이 gBRCA를 해당 없음으로 잠가 확정값이 없어, 바이오마커 관문이 'gBRCA 검사 결과 확인'을 남겼다.
-    PARP 억제제는 ESMO·심평원 모두 HER2 음성에서만 쓰므로 검사를 권하지 않고 후보만 지운다 (BM-4 검사 권고와 같은 기준)."""
+def _not_for_subtype(option, subtype, records, disease):
+    """4번 앞. 약 표의 subtypes 칸에 맞지 않는 약 목록. 칸은 | 로 나눈 아형 또는 '마커:값'(ER:low = ER 저발현)이고,
+    하나라도 맞으면 그 약은 4번 관문으로 간다. 아형을 모르면 보지 않는다. disease 칸이 있으면 4번처럼 그 범주에서만.
+    화면 1은 그 아형에서 쓰지 않는 마커를 해당 없음으로 잠가(HER2 양성의 gBRCA, TNBC·ER 저발현이 아닌 환자의 PD-L1)
+    확정값이 없고, BM-4도 그 아형에는 검사를 권하지 않는다 (PI3K·AKT·ESR1은 HR+/HER2-, gBRCA는 HER2 음성). 그런 약에
+    바이오마커 관문이 'OO 검사 결과 확인'을 남기지 않게 후보만 지운다 (2026-12-07). HER2 약은 HER2가 늘 확정되어 칸을 비운다."""
     if not subtype:
         return []
-    return [d for d in _gate_drugs(option)
-            if (_drug_table().get(d.lower()) or {}).get("subtypes") and subtype not in _drug_table()[d.lower()]["subtypes"].split("|")]
+    out = []
+    for d in _gate_drugs(option):
+        row = _drug_table().get(d.lower()) or {}
+        if row.get("disease") and row["disease"] != disease:
+            continue
+        allowed = (row.get("subtypes") or "").split("|")
+        if allowed != [""] and not any(a == subtype or (":" in a and records.get(a.split(":")[0]) == a.split(":")[1])
+                                       for a in allowed):
+            out.append(d)
+    return out
 
 
 def _gate(option, records, disease):
@@ -1396,7 +1406,7 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
             return False
-        wrong = _not_for_subtype(o, subtype)
+        wrong = _not_for_subtype(o, subtype, records, disease)
         if wrong:
             log.append(f"후보 삭제: {name} ({subtype}이라 {'·'.join(wrong)} 대상 아님, 검사 권고 없음)")
             return False
