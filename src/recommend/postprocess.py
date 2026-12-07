@@ -5,7 +5,8 @@ LLM이 낸 추천을 받은 청크와 B의 판정에 비추어 고친다. 규칙
 2. 근거 문장(rationale)에서 [청크ID]가 없는 문장은 지운다. 남은 문장이 없거나 지침 인용이 없으면 후보를 지운다.
 3. 약 이름이 인용한 지침 청크에 실제로 있는지 확인한다 (청크의 drugs 목록 또는 본문 글자). 없으면 후보를 지운다.
 4. 약에 필요한 바이오마커(drug_biomarker.csv)가 미시행·기록 없음·불확정·재검 필요면 후보 대신 검사 권고로 바꾼다.
-   양성이 아니면(음성·VUS 등) 후보를 지우고 conflicts에 적는다.
+   양성이 아니면(음성·VUS 등) 후보를 지우고 conflicts에 적는다. 약 표의 subtypes 칸에 없는 아형이면(HER2 양성 환자의
+   olaparib 등) 바이오마커를 보지 않고 후보만 지운다 (검사 권고·conflicts 없음, 2026-12-07).
 5. 급여 분류는 시행 중인 급여 청크(baseline·overlay, 시행일이 오늘 이전) 중 후보 약이 모두 행의 drugs에 든 행으로만 한다
    (C search_reimbursement의 "후보 약이 모두 행에 있어야"와 같음, A 전달 handoff_recommend_options_to_B_2026-11-03.md §3).
    약이 다른 행 인용은 지우고, 넘겨받은 급여 청크 중 약이 맞는데 인용하지 않은 행은 붙인다. 맞는 행이 없으면 급여 기준 없음.
@@ -292,13 +293,27 @@ def _post_neo_adj_rows(rows):
             and "trastuzumab emtansine" not in {d.lower() for d in c.get("drugs") or []}]
 
 
+def _gate_drugs(option):
+    """4번이 보는 약. 약 칸이 빈 계열 이름 후보는 이름에 적힌 약으로 본다 (2026-12-01 VC-0118 "ChT 6-8 주기 + olaparib":
+    약 칸만 보아 gBRCA 확인이 빠졌다). 예를 든 괄호의 약("(e.g. trastuzumab)")은 보지 않는다."""
+    return option.get("drugs") or [g[0] for g in _fixed_groups(EXAMPLE_PAREN_RE.sub(" ", option.get("therapy") or ""))[0]
+                                   if len(g) == 1]
+
+
+def _not_for_subtype(option, subtype):
+    """4번 앞. 약 표의 subtypes 칸(| 로 나눈 아형)에 환자 아형이 없는 약 목록. 아형을 모르면 보지 않는다.
+    HER2 양성 환자는 화면 1이 gBRCA를 해당 없음으로 잠가 확정값이 없어, 바이오마커 관문이 'gBRCA 검사 결과 확인'을 남겼다.
+    PARP 억제제는 ESMO·심평원 모두 HER2 음성에서만 쓰므로 검사를 권하지 않고 후보만 지운다 (BM-4 검사 권고와 같은 기준)."""
+    if not subtype:
+        return []
+    return [d for d in _gate_drugs(option)
+            if (_drug_table().get(d.lower()) or {}).get("subtypes") and subtype not in _drug_table()[d.lower()]["subtypes"].split("|")]
+
+
 def _gate(option, records, disease):
-    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과. 약 칸이 빈 계열 이름 후보는 이름에 적힌 약으로 본다 (2026-12-01
-    VC-0118 "ChT 6-8 주기 + olaparib": 약 칸만 보아 gBRCA 확인이 빠졌다). 예를 든 괄호의 약("(e.g. trastuzumab)")은 보지 않는다."""
+    """4번. (검사 권고 목록, 충돌 문장). 둘 다 비면 통과."""
     tests, conflicts = [], []
-    drugs = option.get("drugs") or [g[0] for g in _fixed_groups(EXAMPLE_PAREN_RE.sub(" ", option.get("therapy") or ""))[0]
-                                    if len(g) == 1]
-    for drug in drugs:
+    for drug in _gate_drugs(option):
         row = _drug_table().get(drug.lower())
         if not row or (row["disease"] and row["disease"] != disease):
             continue
@@ -1251,6 +1266,7 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     reimb_by_id = {c["chunk_id"]: c for c in reimbursement_chunks or []}
     records = {r["marker"]: r["status"] for r in biomarker_record.get("records") or []}
     disease = (biomarker_record.get("setting") or {}).get("disease")
+    subtype = biomarker_record.get("subtype")
 
     # 1번 앞: 소단원(부모) ID를 인용하면 넘겨받은 그 자식 청크 ID로 바꾼다 (A 전달 §5.3, VC-0134가 부모 ID를 인용해 지워짐).
     # 자식이 여럿이면 후보 약이 든 자식, 없으면 첫 자식
@@ -1379,6 +1395,10 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             missing = [d for d in o.get("drugs") or [] if not _drug_in_chunks(d, cited)]
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
+            return False
+        wrong = _not_for_subtype(o, subtype)
+        if wrong:
+            log.append(f"후보 삭제: {name} ({subtype}이라 {'·'.join(wrong)} 대상 아님, 검사 권고 없음)")
             return False
         tests, conflicts = _gate(o, records, disease)
         if tests or conflicts:
