@@ -14,7 +14,7 @@ from llm import LLMOutputError
 from src.recommend.clinical_notes import _confirmed, clinical_notes
 from src.recommend.confirmed_input import inputs
 from src.recommend.postprocess import postprocess
-from src.recommend.prompt import fit_prompt
+from src.recommend.prompt import fit_prompt, her2_early_relapse_days
 from src.recommend.validate import validate
 
 SCHEMA_VERSION = "0.1-draft"
@@ -43,6 +43,10 @@ RETRY_NOTE = """[다시 쓰기] 앞의 답에서 남은 후보가 없다. 근거
 받지 않은 ID를 인용했거나, 인용한 지침 청크에 그 약이 없었다. 같은 형식으로 다시 답한다.
 rationale의 모든 문장 끝에 아래 지침 청크 ID 중 그 문장의 근거인 것을 [ ] 안에 그대로 붙이고, citations에도 같은 ID를 적는다.
 급여 청크 ID만으로는 근거가 되지 않는다. 쓸 수 있는 지침 청크 ID: {ids}"""
+
+# HER2 양성 조기 재발이면 다시 물을 때 2차 치료 청크를 콕 집어 준다 (2026-12-07 VC-0112, postprocess HER2 조기 재발 규칙)
+EARLY_NOTE = """보조·선행 항HER2 치료 중이거나 끝낸 뒤 12개월 안에 재발한 HER2 양성 환자라 1차 유도 요법 후보는 지웠다.
+[지침 청크]의 2차 치료(Second-line) 권고로 다시 쓴다. 2차 치료 지침 청크 ID: {ids}"""
 
 
 SCOPE_NOTE = """[다시 쓰기] 앞의 답은 사유 없이 out_of_scope를 true로 했다. 범위 밖은 이 시스템이 다루지 않는 환자(예: 남성,
@@ -128,6 +132,7 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
     phase, bone = _phase_and_bone(patient_state, biomarker_record, confirmed_state)
     guide_ids = [c["chunk_id"] for c in guideline_chunks]
     menopausal, ofs = _menopause_and_ofs(patient_state, confirmed_state)
+    early = her2_early_relapse_days(patient_state, biomarker_record, confirmed_state)
 
     def ask(text):
         """LLM에 한 번 묻고 후처리까지. (후처리 결과, LLM이 낸 주 후보 수)."""
@@ -155,7 +160,8 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
                                     high_risk_early=_confirmed(confirmed_state, "high_risk_early"),
                                     menopausal=menopausal, ofs=ofs, pcr=_confirmed(confirmed_state, "pcr"),
                                     neo_drugs=_neoadjuvant_drugs(patient_state),
-                                    endocrine_relapse_12m=_confirmed(confirmed_state, "endocrine_relapse_12m"))
+                                    endocrine_relapse_12m=_confirmed(confirmed_state, "endocrine_relapse_12m"),
+                                    her2_early_relapse_days=early)
         log.extend(post_log)
         return out, len(rec["options"])
 
@@ -165,7 +171,9 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
     # 콕 집어 알려 준다 (A 공유 2026-11-05 B-1: 근거 문장에 [청크ID]가 없어 6건이 빈 결과). 다시 온 답도 같은 후처리를 거친다
     if asked and not rec["options"]:
         log.append("주 후보가 모두 지워져 LLM에 한 번 다시 물음")
-        rec, _ = ask(prompt + "\n\n" + RETRY_NOTE.format(ids=", ".join(guide_ids)))
+        second = [c["chunk_id"] for c in guideline_chunks if "2L" in (c.get("line") or [])] if early is not None else []
+        rec, _ = ask(prompt + "\n\n" + RETRY_NOTE.format(ids=", ".join(guide_ids))
+                     + ("\n" + EARLY_NOTE.format(ids=", ".join(second)) if second else ""))
     elif noreason[0] and not rec["options"]:
         log.append("사유 없는 범위 밖 판정이라 LLM에 한 번 다시 물음")
         noreason[0] = False
