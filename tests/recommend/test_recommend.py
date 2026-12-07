@@ -68,6 +68,9 @@ def test_drug_biomarker_table_shape():
         assert set(r["markers"].split("|")) <= markers, r
         assert set(r["statuses"].split("|")) <= statuses, r
         assert r["source"].strip(), r
+        for a in filter(None, r["subtypes"].split("|")):   # 아형 또는 마커:값
+            assert a in {"HR+/HER2-", "HR+/HER2+", "HR-/HER2+", "TNBC"} or (
+                a.split(":")[0] in markers and a.split(":")[-1] in statuses), r
 
 
 def test_keeps_valid_option():
@@ -136,6 +139,44 @@ def test_gbrca_missing_in_virtual_chart_becomes_test():
     rec, _ = run([o], bm(sBRCA1="positive", PALB2="negative"))
     assert rec["options"] == [] and {t["test"] for t in rec["tests_needed"]} == {"gBRCA1 검사 결과 확인",
                                                                                  "gBRCA2 검사 결과 확인"}
+
+
+def test_parp_inhibitor_for_her2_positive_is_dropped_without_test():
+    """HER2 양성 환자는 화면 1이 gBRCA를 잠가 확정값이 없다. olaparib이 나오면 후보만 지우고 gBRCA 검사는 권하지 않는다
+    (PARP 억제제는 HER2 음성에서만, 2026-12-07). gBRCA 양성이어도 같다. HER2 음성 환자는 전처럼 검사 권고."""
+    o = opt(therapy="olaparib", drugs=["olaparib"], rationale="생식세포 BRCA 변이에 권고된다 [g-ola].",
+            citations=["g-ola"], reimbursement="no_criteria", reimbursement_citations=[])
+    for sub, records in (("HR+/HER2+", {}), ("HR-/HER2+", {"gBRCA1": "positive"})):
+        rec, log = run([dict(o)], {**bm(**records), "subtype": sub})
+        assert rec["options"] == [] and rec["tests_needed"] == [] and rec["conflicts"] == []
+        assert any("olaparib 대상 아님" in m for m in log)
+    rec, _ = run([dict(o)], {**bm(), "subtype": "TNBC"})
+    assert {t["test"] for t in rec["tests_needed"]} == {"gBRCA1 검사 결과 확인", "gBRCA2 검사 결과 확인", "PALB2 검사 결과 확인"}
+    rec, _ = run([dict(o)], {**bm(gBRCA1="positive"), "subtype": None})   # 아형을 모르면 마커만 본다
+    assert rec["options"]
+
+
+def test_other_target_drugs_by_subtype():
+    """PI3K·AKT 억제제는 HR+/HER2-에서만 (BM-4도 그 아형에만 PIK3CA 검사 권고). PD-L1 약은 TNBC·ER 저발현에서만이고
+    (화면 1 PD-L1 잠금과 같음), PD-L1 행처럼 전이성에서만 본다. HER2 약은 칸이 비어 HER2 음성이면 전처럼 conflicts."""
+    g = {**G1, "chunk_id": "g-io", "drugs": ["pembrolizumab", "paclitaxel", "trastuzumab"],
+         "text": "TEST CHUNK (made up): pembrolizumab plus paclitaxel; trastuzumab."}
+    capi = opt(reimbursement="no_criteria", reimbursement_citations=[])
+    rec, log = run([dict(capi)], {**bm(PIK3CA="not_done"), "subtype": "TNBC"})
+    assert rec["options"] == [] and rec["tests_needed"] == [] and any("capivasertib 대상 아님" in m for m in log)
+    rec, _ = run([dict(capi)], bm(PIK3CA="not_done"))   # HR+/HER2-는 전처럼 검사 권고
+    assert {t["test"] for t in rec["tests_needed"]} >= {"PIK3CA 검사 결과 확인"}
+    pem = opt(therapy="pembrolizumab + paclitaxel", drugs=["pembrolizumab", "paclitaxel"],
+              rationale="PD-L1 양성에 권고된다 [g-io].", citations=["g-io"], reimbursement="no_criteria",
+              reimbursement_citations=[])
+    rec, log = run([dict(pem)], bm(), guide=[G1, g])   # 전이성 HR+/HER2-, ER 저발현 아님: PD-L1 확정값 없음
+    assert rec["options"] == [] and rec["tests_needed"] == [] and any("pembrolizumab 대상 아님" in m for m in log)
+    rec, _ = run([dict(pem)], bm(ER="low"), guide=[G1, g])   # ER 저발현은 PD-L1 관문으로
+    assert {t["test"] for t in rec["tests_needed"]} == {"PD-L1 검사 결과 확인"}
+    tras = opt(therapy="trastuzumab", drugs=["trastuzumab"], rationale="HER2 양성에 권고된다 [g-io].", citations=["g-io"],
+               reimbursement="no_criteria", reimbursement_citations=[])
+    rec, _ = run([dict(tras)], bm(HER2="negative"), guide=[G1, g])
+    assert rec["options"] == [] and rec["conflicts"] and rec["tests_needed"] == []
 
 
 def test_covered_downgraded_without_checker():
