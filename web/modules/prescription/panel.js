@@ -7,7 +7,7 @@ export async function mount(root, ctx) {
 
   try {
     const result = await ctx.run();
-    frame.src = result.data.screen_url;
+    frame.src = `${result.data.screen_url}&embed=1`;   // embed=1: mini의 찾기 · 사례 칸을 숨김 (환자는 사이드바에서 고름)
   } catch (err) {
     error.hidden = false;
     ctx.ui.renderError(error, err);

@@ -15,7 +15,11 @@ async function init() {
   }
   const select = $("#patient-select");
   const search = $("#patient-search");
-  select.addEventListener("change", () => selectPatient(select.value));
+  select.addEventListener("change", () => {
+    // 고른 뒤에는 찾기 칸을 비워 전체 명단으로 되돌린다
+    search.value = "";
+    selectPatient(select.value).then(() => fillPatients(""));
+  });
   search.addEventListener("input", () => fillPatients(search.value));
   if (state.patients.length) state.patient = state.patients[0];
   fillPatients("");
@@ -32,7 +36,9 @@ function fillPatients(query) {
   const select = $("#patient-select");
   select.replaceChildren(...shown.map((p) => ui.el("option", { value: p.id }, patientLabel(p))));
   if (state.patient) select.value = state.patient.id;
-  $("#patient-search").title = `${shown.length}명 / 전체 ${state.patients.length}명`;
+  const search = $("#patient-search");
+  search.placeholder = `환자 찾기 (전체 ${state.patients.length}명)`;
+  search.title = `${shown.length}명 / 전체 ${state.patients.length}명 · ID · 출처 · 아형으로 찾기`;
 }
 
 async function selectPatient(patientId) {
