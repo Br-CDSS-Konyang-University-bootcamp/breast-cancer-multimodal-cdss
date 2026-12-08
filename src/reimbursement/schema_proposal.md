@@ -194,6 +194,36 @@ op는 설계의 8개에 `contains`(이전 치료에 있어야 함)를 더했다.
   §4의 예외('처음 병기'를 보는 조건은 조건마다 적음)에 해당하는 원문은 지금 D 행에 없다 (2026-11-02 원문 확인). `stage_group`은
   임상·병리 구분이 없어 그대로 둔다 (A 과제).
 
+## 조건 칸과 화면 1 확정값(`confirmed_state`) 대응 (2026-12-08)
+
+#201·#206부터 B 추천과 급여 조건 판정은 화면 1 확정값만 읽는다 (patient_state는 B 검사 권고에만 씀). `conditions.FIELDS`의 경로는
+그대로 둔다: B가 확정값으로 그 모양(patient_state·biomarker_record 모양)을 만들어 판정기에 넘기기 때문이다 (`src/recommend/confirmed_input.py`,
+마커·아형·병기 범주는 `biomarker_view`). FIELDS 설명은 LLM 초안 프롬프트에 들어가므로 확정값 칸 이름은 이 표에만 적는다.
+확정값에 없는 칸은 patient_state로 채우지 않고 알 수 없음이다.
+
+| 조건 칸 (쓰는 곳 수, 12월판) | 확정값 칸 | 비고 |
+|---|---|---|
+| `her2`(54) `hr`(40) `er`(1) `subtype`(6) | `markers.HER2`·`ER`·`PR`, `subtype` | HER2 값(low·ultralow 포함)이 같음 |
+| `pik3ca`(3) `akt1` `pten` `gbrca`(각 1) `sbrca`(0) | `markers.*` | gBRCA·sBRCA는 하나로 확정, 유전자별 값은 `markers.gBRCA.detail` (판정은 하나라도 양성이면 양성) |
+| `pdl1_22c3_cps`(4) | `markers.PD-L1` (positive = 22C3 CPS ≥ 10, 점수는 detail) | 화면 1에서 점수는 고칠 수 없음. 의사가 상태를 바꾸면 상태로 판정하자고 D가 제안 (#201) |
+| `menopause`(37) | `menopausal_status` | peri → premenopausal로 확정. D의 '폐경 전'은 premenopausal·perimenopausal을 모두 받아 같음 |
+| `sex`(3) `age`(6) `age_at_index`(4) | `sex`, `age_at_diagnosis`, `age_at_index` | 판정 때 sex는 FEMALE/MALE로 바꿈 |
+| `disease`(118) | `setting.disease` | |
+| `recurrence`(57) `recurrence_operable`(5) `operable`(2) | `recurrence_type`, `operable` | locoregional_curative → 재발 병소 절제 가능 yes. locoregional_other(수술 안 함·예정·고식)는 알 수 없음 (no 아님). 재발이 있으면 `operable`은 알 수 없음 (#194). 조기 결정에서 칸이 없으면 재발 없음 |
+| `ct_stage`(6) `cn_status`(6) `clinical_size_mm`(6) | `stage.ct`·`cn`·`c_size_mm` | N은 양성·음성만 (조건도 양성·음성만 봄) |
+| `pt_stage`(0) `pn_status`(16) `pathologic_size_mm`(4) | 수술을 먼저 하면 `stage.pt`·`pn`·`p_size_mm`, 선행 뒤 수술이면 `stage.ypt`·`ypn`·`yp_size_mm` | 선행 뒤에는 p 칸이 잠김 (D는 원래 ypTNM을 읽음). ypT0도 T 순서에 있음 |
+| `stage_group`(22) `grade`(6) `pcr`(2) | `stage.group`, `grade`, `pcr` | ypT0·ypN 음성인데 pcr이 no로 남으면 서로 어긋남 (화면 1 확인 제안) |
+| `positive_ln_count`(0) | `stage.positive_ln_count` | |
+| `bone_metastasis`(2) | `bone_metastasis_imaging` | 의사가 확정한 예·아니오 (영상으로 입증) |
+| `prior_drugs`(54) `prior_failed`(22) `palliative_chemo_lines`(6) `palliative_endocrine_lines`(0) | `prior_regimens` (drugs·subclasses·response·stop_reason·line_*) | 판정 기준일 뒤에 시작한 투약은 빠짐. 조기 결정에서 칸이 없으면 이력 없음([]) |
+| `days_end_to_recurrence`(11) `days_end_to_metastasis`(16) `days_end_to_progression`(7) | `recurrence_day`, `metastasis_day`, regimen `end_day`·`progression_day` | |
+| `treatment_years`(12) `cycles_total`(13) `per_admin_dose_mg_m2`(1) | regimen `start_day`·`end_day`·`cycles`·`doses` | |
+| `cumulative_dose_mg_m2`(5) | anthracycline은 `anthracycline_cumulative`(약별 mg/m²), 다른 약은 regimen `doses` | 같은 약을 여러 요법에서 받았으면 더함 |
+| `recent_therapy_28d`(1) | `recent_therapy_28d` | |
+| `cardiac_history`(2) `mediastinal_radiation`(2) | `cardiac_risk`, `mediastinal_radiation` | |
+| 차수 간주 (`counts_as_prior_line`의 rule_id) | `deemed_lines` | 조기 결정에서 칸이 없으면 모두 해당 없음 |
+| `physician_opinion`(4) | 없음 | 늘 알 수 없음 |
+
 ## 검토 의견
 
 - C (2026-10-20): 찬성. C의 색인·검색은 지침 청크만 공용 스키마로 검사하므로 `reimbursement` 아래 새 칸이 있어도 깨지지 않는다.
