@@ -113,7 +113,7 @@ B 판정은 `human_review`에 문구가 하나라도 있으면 그 행을 늘 '�
 | bc-pal-endo-1l-r05·r06 | ※ 단, 폐경 전 여성으로 아래 중 하나를 만족하는 경우도 급여 인정함 + 항목 2개 | notes (any_of_exceptions는 이미 있음) | 급여를 넓히는 예외 |
 | bc-pal-endo-1l-r01 | 주1. 폐경 전 시행한 수술후보조요법 … 종료 1년 이내 재발한 경우 … 인정함 | notes | 급여를 넓히는 예외 (B 제안은 any_of_exceptions) |
 | bc-pal-chemo-1l-r06·r07 | ▪급여인정기관: … | notes | 기관 요건 |
-| bc-pal-chemo-1l-r06·r07 | ※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함 | human_review 유지 | 6개월 이내 재발을 빼라는 뜻인지 공고 글로 정할 수 없음 (B 제안은 조건화) |
+| bc-pal-chemo-1l-r06·r07 | ※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함 | 조건 (2026-12-08) | 팀 결정(A 2026-12-08, KEYNOTE-355): 6개월 안 재발은 제외. `prior_drugs not_contains [Chemotherapy, Hormone Therapy, HER2-targeted Therapy, Other Targeted Therapy, Immunotherapy] (of adjuvant)` + `unless days_end_to_recurrence gt 183 (of adjuvant)`. 보조요법을 받지 않았으면 충족(이전 요법 없음이 확정돼야 함), 종료 후 183일 이하 재발(투여 중 재발 포함)은 불충족, 재발일·종료일을 모르면 알 수 없음 |
 | combo-r31 | ※ 폐경은 … / 호르몬 수용체 양성인 폐경 전 유방암으로 아래의 하나에 해당하는 경우 | human_review 유지 | 기존 요법(AI 단독, LHRH 병용 등)마다 조건이 달라 한 행의 조건으로 묶을 수 없음 (B 제안은 any_of 머리) |
 | supp-zoledronic-b | (항암제 치료 cycle 중 휴약기간 등은 사례별 적용) | notes | 사례별 적용 안내 |
 
@@ -122,7 +122,7 @@ B 판정은 `human_review`에 문구가 하나라도 있으면 그 행을 늘 '�
   해당 환자를 1차에서 놓칠 수는 있어도(조건 불충족 쪽), 급여가 아닌데 급여로 판정하는 일은 없다.
 - combo-r31: 40장 머리말 나)에 따라 기존 요법은 그 요법의 9장 급여 범위 안이어야 한다. B가 기존 요법을 9장 수술후보조 행
   (bc-adj-r01~r09)의 조건으로 판정하면 이 문구를 notes로 옮길 수 있다.
-- 남은 human_review: chemo-1l-r06·r07(6개월), combo-r24(공고 범위 제외), combo-r31, supp-gcsf-b2, supp-dexrazoxane-1~3
+- 남은 human_review: combo-r24(공고 범위 제외), combo-r31, supp-gcsf-b2, supp-dexrazoxane-1~3
   (나이·병용 제외 등 실제 조건).
 
 ### ribociclib 보조요법 '재발 위험이 높은' 확인 기준 (팀 확인 기준, 2026-12-01)

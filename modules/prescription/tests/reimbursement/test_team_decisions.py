@@ -73,7 +73,7 @@ def test_human_review_reclassified(rows):
     """human_review는 환자를 뺄 수 있는데 데이터로 판정할 수 없는 조건만 (B 제안, D 검토 2026-12-02).
     안내·기관 요건·급여를 넓히는 예외는 notes, 판정할 수 있는 것은 조건으로 옮겼다."""
     left = {k for k, c in rows.items() if (c.get("reimbursement") or {}).get("conditions", {}).get("human_review")}
-    assert left == {"bc-pal-chemo-1l-r06", "bc-pal-chemo-1l-r07", "combo-r24", "combo-r31", "supp-gcsf-b2",
+    assert left == {"combo-r24", "combo-r31", "supp-gcsf-b2",
                     "supp-dexrazoxane-1", "supp-dexrazoxane-2", "supp-dexrazoxane-3"}
     # 확인 시점 안내는 menopause 조건이 이미 있는 행에서만 notes
     for k in ("bc-adj-r01", "bc-adj-r02", "combo-r26", "combo-r27"):
@@ -87,8 +87,22 @@ def test_human_review_reclassified(rows):
         assert any(x["field"] == "treatment_years" and x["value"] == 5
                    and set(x.get("of", {}).get("drugs", [])) == {"tamoxifen", "anastrozole"}
                    for x in _cond(rows, k)["all_of"]), k
-    # 기관 요건은 notes, '6개월 이후 재발한 경우 포함'은 판정 기준이 불확실해 human_review에 남김
+    # 기관 요건은 notes. '6개월 이후 재발한 경우 포함'은 팀 결정(2026-12-08)으로 조건이 됐다 (아래 테스트)
     for k in ("bc-pal-chemo-1l-r06", "bc-pal-chemo-1l-r07"):
         cond = _cond(rows, k)
         assert any(n.startswith("▪급여인정기관") for n in cond["notes"])
-        assert cond["human_review"] == ["※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함"]
+        assert cond["human_review"] == []
+
+
+def test_pembrolizumab_relapse_six_months_after_adjuvant(rows):
+    """고식 1차 r06·r07 '※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함'은 6개월 안 재발을 뺀다
+    (팀 결정 A 2026-12-08, KEYNOTE-355). 보조요법을 받았으면 종료 후 183일 초과 뒤 재발만 충족."""
+    phrase = "※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함"
+    for n in (6, 7):
+        cond = _cond(rows, f"bc-pal-chemo-1l-r0{n}")
+        assert phrase not in cond["human_review"]
+        item = [it for it in cond["all_of"] if it["text"] == phrase]
+        assert len(item) == 1, n
+        it = item[0]
+        assert (it["field"], it["op"], it["of"]) == ("prior_drugs", "not_contains", {"setting": ["adjuvant"]})
+        assert (it["unless"]["field"], it["unless"]["op"], it["unless"]["value"], it["unless"]["of"]) ==             ("days_end_to_recurrence", "gt", 183, {"setting": ["adjuvant"]})
