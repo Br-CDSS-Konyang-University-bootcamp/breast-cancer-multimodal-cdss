@@ -225,7 +225,7 @@ async function init() {
   if (D.input) Q.input = D.input;                       // 확정할 때 남긴 입력값이 주소보다 앞선다
   const cs = D.confirmed;
   $("#headinfo").textContent = `${cs.patient_ref} · 확정 v${cs.version} (${cs.confirmed_at}, ${cs.confirmed_by})`;
-  $("#back").href = `/?case=${encodeURIComponent(Q.case)}&input=${encodeURIComponent(Q.input || "answer")}`;
+  $("#back").href = `/?case=${encodeURIComponent(Q.case)}&input=${encodeURIComponent(Q.input || "answer")}${Q.embed === "1" ? "&embed=1" : ""}`;
   try { $("#by").value = localStorage.getItem("screen1.by") || ""; } catch (e) {}
   $("#save").onclick = save;
   renderState(); renderChoices();

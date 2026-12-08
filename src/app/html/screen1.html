@@ -159,6 +159,8 @@ header h1 { font-size: 15px; margin: 0; }
 const $ = (s) => document.querySelector(s);
 let META = null, S = null, CHECKED = new Set(), OPEN = new Set(), DOCS = [];
 const EXTRACT_REASON = "추출 오류 (원문과 다름)";
+// embed=1: 통합 화면(breast-cancer-multimodal-cdss) 안에 열 때. 환자는 바깥 사이드바에서 고르므로 찾기 · 사례 칸을 숨긴다
+const EMBED = new URLSearchParams(location.search).get("embed") === "1" ? "&embed=1" : "";
 const SPECIMEN = { metastasis: "전이 검체", primary: "원발", cfDNA: "cfDNA (혈액)", unknown: "검체 모름" };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -190,6 +192,7 @@ async function init() {
   const params = new URLSearchParams(location.search);
   if (params.get("input") === "llm") $("#input").value = "llm";
   $("#input").onchange = () => sel.value && load(sel.value);
+  if (EMBED) { $("#findform").style.display = "none"; sel.closest("label").style.display = "none"; }
   const want = params.get("case");
   if (want && META.cases.includes(want)) { sel.value = want; load(want); }
   try { $("#by").value = localStorage.getItem("screen1.by") || ""; } catch (e) {}
@@ -256,7 +259,7 @@ async function load(caseId, force) {
   $("#band").innerHTML = data.warnings.length
     ? `<div class="band">${data.warnings.map((w) => `<div><b>${esc(w.kind)}</b>${esc(w.text)}</div>`).join("")}</div>` : "";
   $("#msg").innerHTML = data.saved.length ? `<p class="saved">저장된 버전: ${data.saved.map((v) =>
-    `<a href="/screen2?case=${encodeURIComponent(caseId)}&version=${v.slice(1, -5)}&input=${input}">${esc(v)} 처방 추천 보기</a>`).join(", ")} (새로 저장하면 다음 버전)</p>` : "";
+    `<a href="/screen2?case=${encodeURIComponent(caseId)}&version=${v.slice(1, -5)}&input=${input}${EMBED}">${esc(v)} 처방 추천 보기</a>`).join(", ")} (새로 저장하면 다음 버전)</p>` : "";
   renderDocs(); render();
 }
 
@@ -467,7 +470,7 @@ async function save() {
     : `<p class="saved">저장함: ${esc(data.path)} (version ${data.doc.version}). 처방 추천 화면으로 넘어갑니다…</p>`;
   $("#msg").scrollIntoView({ block: "nearest" });
   if (!(data.errors && data.errors.length)) {
-    setTimeout(() => { location.href = `/screen2?case=${encodeURIComponent($("#case").value)}&version=${data.doc.version}&input=${$("#input").value}`; }, 800);
+    setTimeout(() => { location.href = `/screen2?case=${encodeURIComponent($("#case").value)}&version=${data.doc.version}&input=${$("#input").value}${EMBED}`; }, 800);
   }
 }
 
