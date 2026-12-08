@@ -122,6 +122,8 @@ ROWS = [
     ("histology", "report", None, "", False),
     ("sex", "report", None, "", False),
     ("age_at_diagnosis", "report", None, "", False),
+    # 급여 행마다 진단 시 나이와 기준일 나이를 따로 본다. 진단 시 나이를 고치면 기준일 나이도 확인하게 옆에 둔다 (D #211)
+    ("age_at_index", "report", None, "", False),
     ("ecog", "report", None, "", False),
     ("comorbidities", "report", None, "", False),
 ]
@@ -302,6 +304,9 @@ def drop_not_applicable(draft: dict) -> dict:
     return draft
 
 
+PCR_T = ("T0", "Tis")   # pCR의 ypT (ypT0/is ypN0)
+
+
 def hints(items: dict, subtype_of) -> dict:
     """자동 연결 (설계 §4.4 표): 고른 값과 다르면 화면이 경고만 한다."""
     out = {}
@@ -316,6 +321,19 @@ def hints(items: dict, subtype_of) -> dict:
             "early" if group.startswith("I") else None
         if dis and dis != _confirmed(items, "setting.disease"):
             out["setting.disease"] = {"value": dis, "text": f"병기군 {group}로 보면 {vlabel('setting.disease', dis)}"}
+    # 진단 시 나이를 고치면 기준일 나이도 같은 만큼 (급여 행마다 둘 중 하나를 본다, D #211 검토 2026-12-08)
+    dx, at = c.items_get(items, "age_at_diagnosis") or {}, c.items_get(items, "age_at_index") or {}
+    if all(isinstance(x.get(k), int) for x in (dx, at) for k in ("system", "confirmed")) and dx["confirmed"] != dx["system"]:
+        want = at["system"] + dx["confirmed"] - dx["system"]
+        if at["confirmed"] != want:
+            out["age_at_index"] = {"value": want, "text": f"진단 시 나이를 {dx['system']} → {dx['confirmed']}로 고쳤으면 기준일 나이는 {want}"}
+    # pCR = ypT0/is·ypN0. 선행 뒤 병기와 pCR이 어긋나면 알린다 (급여 T-DM1·capecitabine 보조 행이 pCR을 봄, D #211)
+    ypt, ypn, pcr = (_confirmed(items, k) for k in ("stage.ypt", "stage.ypn", "pcr"))
+    if ypt in PCR_T and ypn == "negative" and pcr == "no":
+        out["pcr"] = {"value": "yes", "text": f"yp{ypt}·ypN0이면 pCR"}
+    elif pcr == "yes" and ((ypt and ypt not in PCR_T + ("not_assessed", "not_applicable")) or ypn == "positive"):
+        bad = " · ".join(x for x in (f"yp{ypt}" if ypt and ypt not in PCR_T + ("not_assessed", "not_applicable") else "", "ypN 양성" if ypn == "positive" else "") if x)
+        out["pcr"] = {"value": "no", "text": f"{bad}이면 pCR 아님"}
     return out
 
 
