@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 리포트 · BC-CDSS</title>
+<link rel="stylesheet" href="console.css">
+<style>
+.rp{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sum{grid-column:1/3}
+.full{grid-column:1/4}
+.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}
+.hist li[data-go]{cursor:pointer;padding-left:6px;padding-right:6px;border-radius:3px}
+.hist li[data-go]:hover{background:var(--head)}
+.hist li.on{background:var(--blue-soft)}.hist li.on b{color:var(--top)}
+.kpi .big{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.kpi .big small{font-size:15px;color:var(--muted);margin-left:2px;font-weight:600}
+.kpi p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.kpi .src a{margin-left:auto}
+.lead{margin:0;font-size:15px;line-height:1.7}
+.lead sup{display:inline-grid;place-items:center;width:18px;height:18px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;border-radius:2px;vertical-align:2px}
+#rx-dl{grid-template-columns:150px minmax(0,1fr)}
+.cid{border:1px solid var(--blue-pale);background:var(--blue-soft);color:var(--blue);font:12px ui-monospace,Consolas,monospace;padding:1px 6px;border-radius:3px;cursor:pointer}
+@media print{.kpi .src a,#c-rx .btn{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="18" rx="2" fill="#fff"/><rect x="3" y="11" width="11" height="18" rx="2" fill="#2f5bd6"/><circle cx="25" cy="20" r="5" fill="#f2a6c3"/><circle cx="24" cy="19" r="1.6" fill="#0e1d44"/></svg>BC-CDSS</a>
+    <a href="index.html">환자 요약</a><a href="lymph-node.html">판독</a><a href="rx-confirm.html">처방</a><a href="report.html" aria-current="page">리포트</a>
+    <span class="sp"></span>
+    <span class="ic" role="img" aria-label="알림 2건"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><i></i></span>
+    <span class="ic" role="img" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+    <span class="me">DR-01 · 이 컴퓨터</span>
+  </header>
+
+  <nav class="side" aria-label="치료 순서 메뉴">
+    <label class="pick"><span>환자</span><select id="pt" aria-label="환자 고르기"><option value="BC-0427">BC-0427 · 54세 · HR+/HER2−</option><option value="BC-0512">BC-0512 · 61세 · HER2+</option><option value="BC-0603">BC-0603 · 47세 · 삼중음성</option><option value="VC-0101">VC-0101 · 가상 차트</option></select></label>
+    <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>환자 요약</a>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>판독</span>
+    <div class="subs"><a href="lymph-node.html">1 림프절 전이<b class="b-hi">42%</b></a><a href="recurrence.html">2 재발 위험<b class="b-w">확인</b></a><a href="similar-patients.html">3 유사 환자<b class="b-ok">5명</b></a></div>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>처방</span>
+    <div class="subs"><a href="rx-confirm.html">4 처방 추천<b class="b-w">빈 값 1</b></a></div>
+    <a href="report.html" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>R 통합 리포트<b class="b-off">대기</b></a>
+    <span class="gap"></span>
+    <small>연구용 · 진단 대체 아님<br>차트 원문은 이 컴퓨터 밖으로 보내지 않음</small>
+  </nav>
+
+  <main class="main">
+    <div class="crumbrow"><div class="crumb"><span class="path">리포트</span><span class="who">BC-0427 · 여 · 54 · 침윤성 유관암 · pT1c N0 · HR+ / HER2−</span></div><span class="sp"></span><button class="btn" onclick="print()">인쇄</button><button class="btn" onclick="print()">PDF로 저장</button><button class="btn p" id="save-report">리포트 저장</button></div>
+    <div class="title">
+      <h1>통합 리포트</h1><span class="mod">S6 보조요법 · 생성 2026-11-09 14:02 · 결과 3건</span>
+      <span class="sp"></span>
+      <div class="tabs" id="rtab"><button type="button" aria-pressed="true">S6 보조요법</button><button type="button" aria-pressed="false">S3 치료 계획</button></div>
+    </div>
+    <div class="grid rp">
+      <section class="card kpi o1" data-view="S6">
+        <div class="ch"><span class="ico n">1</span><h2>원격 재발 위험</h2><span class="sp"></span><span class="st s-up" data-f="st">고위험</span></div>
+        <div class="big num">18<small>%</small></div><p data-f="p">10년 원격 재발 확률 · Oncotype 검사 고려</p>
+        <div class="src"><span data-f="src">재발 위험 결과 · 날짜</span><a href="recurrence.html">결과 화면</a></div>
+      </section>
+      <section class="card kpi o1" data-view="S6">
+        <div class="ch"><span class="ico n">2</span><h2>유사 환자</h2><span class="sp"></span><span class="st s-in" data-f="st">권고 아님</span></div>
+        <div class="big num">1<small>/5명</small></div><p data-f="p">원격 재발 · 항암+내분비 0/2 · 내분비 단독 1/3</p>
+        <div class="src"><span data-f="src">유사 환자 결과 · 날짜</span><a href="similar-patients.html">결과 화면</a></div>
+      </section>
+      <section class="card kpi o1" data-view="S6" id="k-rx">
+        <div class="ch"><span class="ico n">3</span><h2>보조요법 후보</h2><span class="sp"></span><span class="st s-w" data-f="st">의사 선택 전</span></div>
+        <div class="big num">3<small>개</small></div><p data-f="p">후보마다 급여 분류</p>
+        <div class="src"><span data-f="src">처방 결정 · 날짜</span><a href="rx-select.html">결과 화면</a></div>
+      </section>
+      <section class="card kpi o1" data-view="S3">
+        <div class="ch"><span class="ico n">1</span><h2>림프절 전이</h2><span class="sp"></span><span class="st s-hi" data-f="st">N+ 쪽</span></div>
+        <div class="big num">42<small>%</small></div><p data-f="p">N+ 확률 · 기준선 25% 초과 · 영상 cN0과 어긋남</p>
+        <div class="src"><span data-f="src">림프절 전이 결과 · 날짜</span><a href="lymph-node.html">결과 화면</a></div>
+      </section>
+      <section class="card kpi o1" data-view="S3">
+        <div class="ch"><span class="ico n">2</span><h2>처방 조건</h2><span class="sp"></span><span class="st s-wa" data-f="st">확인 필요</span></div>
+        <div class="big num">1<small>건</small></div><p data-f="p">빈 값 · 폐경 상태</p>
+        <div class="src"><span data-f="src">처방 조건 확정 · 날짜</span><a href="rx-confirm.html">결과 화면</a></div>
+      </section>
+      <section class="card kpi o1" data-view="S3">
+        <div class="ch"><span class="ico n">3</span><h2>처방 후보</h2><span class="sp"></span><span class="st s-w" data-f="st">의사 선택 전</span></div>
+        <div class="big num">3<small>개</small></div><p data-f="p">후보마다 급여 분류</p>
+        <div class="src"><span data-f="src">처방 결정 · 날짜</span><a href="rx-select.html">결과 화면</a></div>
+      </section>
+      <section class="card sum o2" data-view="S6">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></span><h2>요약</h2><span class="s">LLM이 위 결과 안에서만 문장을 만듭니다</span></div>
+        <p class="lead">요약 문장이 들어갑니다. 문장마다 어느 결과에서 왔는지 표시합니다. <sup>1</sup> <sup>2</sup> <sup>3</sup></p>
+        <div class="src"><span>재발 위험 · 유사 환자 · 처방 선택 결과 파일</span><span>요약 모델 · 버전</span></div>
+      </section>
+      <section class="card sum o2" data-view="S3">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></span><h2>요약</h2><span class="s">LLM이 위 결과 안에서만 문장을 만듭니다</span></div>
+        <p class="lead">요약 문장이 들어갑니다. 문장마다 어느 결과에서 왔는지 표시합니다. <sup>1</sup> <sup>2</sup> <sup>3</sup></p>
+        <div class="src"><span>림프절 전이 · 처방 조건 · 처방 후보 결과 파일</span><span>요약 모델 · 버전</span></div>
+      </section>
+      <section class="card o3" data-view="S6">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span><h2>환자 정보</h2><span class="s">S6 시점 · 예시 데이터</span></div>
+        <dl class="info"><dt>가명 ID</dt><dd>BC-0427</dd><dt>성별 · 나이</dt><dd>여 · 54세</dd><dt>조직형</dt><dd>침윤성 유관암</dd><dt>병기</dt><dd>pT1c N0</dd><dt>아형</dt><dd>HR+/HER2−</dd><dt>현재 단계</dt><dd>S6 보조 항암 결정</dd></dl>
+      </section>
+      <section class="card o3" data-view="S3">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span><h2>환자 정보</h2><span class="s">S3 시점 · 예시 데이터</span></div>
+        <dl class="info"><dt>가명 ID</dt><dd>BC-0427</dd><dt>성별 · 나이</dt><dd>여 · 54세</dd><dt>조직형</dt><dd>침윤성 유관암</dd><dt>병기</dt><dd>cT1c N0</dd><dt>아형</dt><dd>HR+/HER2−</dd><dt>현재 단계</dt><dd>S3 치료 계획</dd></dl>
+      </section>
+      <section class="card sum o4" id="c-rx" data-view="S6">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><h2>처방 선택</h2><span class="s">처방 선택 화면에서 저장한 의사 결정</span><span class="sp"></span><a class="btn g" href="rx-select.html">고치기</a></div>
+        <div id="rx-none" class="note"><b>아직 저장 전</b>처방 선택 화면에서 <a href="rx-select.html">선택 저장</a>을 누르면 여기에 들어오고, 리포트를 저장할 때 같이 저장됩니다.</div>
+        <dl class="info" id="rx-dl" hidden>
+          <dt>선택</dt><dd data-f="choice"></dd>
+          <dt>급여 분류</dt><dd data-f="reimb"></dd>
+          <dt>보조 약물 · 골 보호제</dt><dd data-f="adj"></dd>
+          <dt>메모</dt><dd data-f="memo"></dd>
+          <dt>근거</dt><dd data-f="cites"></dd>
+          <dt>근거 조건</dt><dd data-f="cond"></dd>
+          <dt>저장</dt><dd data-f="when" class="num"></dd>
+        </dl>
+      </section>
+      <section class="card sum o4" data-view="S3">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17v.5"/></svg></span><h2>이 시점에 확인할 일</h2></div>
+        <ul class="checks">
+          <li class="w"><span><b>림프절</b> · 영상 cN0과 모델 N+ 쪽이 어긋남 · 겨드랑이 초음파 재확인과 수술 범위 계획에 참고</span><a class="r" href="lymph-node.html">열기</a></li>
+          <li class="w"><span><b>처방 조건</b> · 폐경 상태가 차트에 없음</span><a class="r" href="rx-confirm.html">고르기</a></li>
+          <li class="x"><span><b>수술 후 pN</b> · 병리 보고서 대기, 들어오면 자동 비교</span><span class="r">대기</span></li>
+        </ul>
+      </section>
+      <section class="card o5">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h2>리포트 이력</h2><span class="s">누르면 그 리포트로</span></div>
+        <ul class="checks hist" id="hist">
+          <li class="x" data-go="S6" tabindex="0" role="button"><span><b class="num">2026-11-09</b> · S6 보조요법</span><span class="r">생성</span></li>
+          <li class="x" data-go="S3" tabindex="0" role="button"><span><b class="num">2026-10-12</b> · S3 치료 계획</span><span class="r">생성</span></li>
+        </ul>
+      </section>
+      <section class="card full o6" data-view="S6">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><h2>결과 목록</h2></div>
+        <div class="tw"><table>
+          <thead><tr><th>항목</th><th class="l">핵심 결과</th><th>판정</th><th class="l">출처</th></tr></thead>
+          <tbody>
+            <tr><td>1 원격 재발 위험</td><td class="l">10년 18% · Oncotype 검사 고려</td><td><span class="st s-up">고위험</span></td><td class="l">재발 위험 결과 · 날짜</td></tr>
+            <tr><td>2 유사 환자</td><td class="l wrap">같은 조건 5명 · 항암+내분비 2명 무재발 · 내분비 단독 1명 재발</td><td><span class="st s-in">권고 아님</span></td><td class="l">유사 환자 결과 · 날짜</td></tr>
+            <tr id="t-rx"><td>3 보조요법</td><td class="l" data-f="p">후보 3개 · 후보마다 급여 분류</td><td><span class="st s-w" data-f="st">선택 전</span></td><td class="l" data-f="src">처방 결정 · 날짜</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+      <section class="card full o6" data-view="S3">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><h2>결과 목록</h2></div>
+        <div class="tw"><table>
+          <thead><tr><th>항목</th><th class="l">핵심 결과</th><th>판정</th><th class="l">출처</th></tr></thead>
+          <tbody>
+            <tr><td>1 림프절 전이</td><td class="l">N+ 확률 42% · 기준선 25%보다 17%p 높음</td><td><span class="st s-hi">N+ 쪽</span></td><td class="l">림프절 전이 결과 · 날짜</td></tr>
+            <tr><td>2 처방 조건</td><td class="l">빈 값 1건 · 폐경 상태</td><td><span class="st s-wa">확인 필요</span></td><td class="l">처방 조건 확정 · 날짜</td></tr>
+            <tr><td>3 처방 후보</td><td class="l">후보 3개 · 후보마다 급여 분류</td><td><span class="st s-w">선택 전</span></td><td class="l">처방 결정 · 날짜</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+    <footer><b>연구용 참고 정보</b><span>진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</span><span class="sp"></span><span>숫자 · 약 이름 · 그림은 예시 · 조직 그림은 실제 슬라이드 아님</span></footer>
+  </main>
+</div>
+<dialog id="chunk" aria-label="근거 원문">
+  <div class="dh"><span data-f="kind">진료 지침</span><b data-f="id"></b><span class="sp"></span><button type="button" data-close>닫기 Esc</button></div>
+  <div class="db">
+    <dl class="info"><dt>문서</dt><dd data-f="doc"></dd><dt>소단원</dt><dd data-f="section"></dd><dt>쪽</dt><dd data-f="page"></dd></dl>
+    <pre class="raw" data-f="text"></pre>
+    <p class="cut" data-f="cut"></p>
+  </div>
+</dialog>
+<script src="console.js"></script>
+<script>
+/* 처방 선택 화면에서 저장한 결정을 리포트에 넣음 */
+const d=CDSS.loadDecision(),fmt=t=>t.replace('T',' ').slice(0,16);
+if(d){
+  const saved=d.status==='saved',st=saved?['s-ok','선택 저장됨']:['s-wa','임시 저장'];
+  document.getElementById('rx-none').hidden=true;const dl=document.getElementById('rx-dl');dl.hidden=false;
+  const f=(k,v)=>dl.querySelector('[data-f='+k+']').textContent=v;
+  f('choice',d.choice);f('reimb',d.reimbursement||'해당 없음');f('adj',d.adjunct_review?'함께 검토':'검토 안 함');f('memo',d.memo||'—');f('cond',d.conditions);
+  dl.querySelector('[data-f=cites]').innerHTML=[...(d.citations||[]),...(d.reimbursement_citations||[])].map(id=>'<button type="button" class="cid" data-chunk="'+id+'">'+id+'</button>').join(' ')||'—';f('when',fmt(d.saved_at)+' · '+d.by+(saved?'':' · 임시 저장'));
+  ['k-rx','t-rx'].forEach(id=>{const c=document.getElementById(id);const s=c.querySelector('[data-f=st]');s.className='st '+st[0];s.textContent=st[1];
+    c.querySelector('[data-f=p]').textContent=d.choice+(d.reimbursement?' · '+d.reimbursement:'');c.querySelector('[data-f=src]').textContent='처방 결정 · '+fmt(d.saved_at)});
+}
+/* 시점별 리포트: 탭이나 이력을 누르면 바뀜 */
+const VIEWS={S6:{tab:'S6 보조요법',mod:'S6 보조요법 · 생성 2026-11-09 14:02 · 결과 3건'},S3:{tab:'S3 치료 계획',mod:'S3 치료 계획 · 생성 2026-10-12 · 결과 3건'}};
+let CUR='S6';
+const tabs=document.getElementById('rtab'),hist=document.getElementById('hist');
+function view(k){CUR=k;
+  document.querySelectorAll('[data-view]').forEach(c=>c.hidden=c.dataset.view!==k);
+  document.querySelector('.title .mod').textContent=VIEWS[k].mod;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===VIEWS[k].tab));
+  hist.querySelectorAll('li').forEach(li=>li.classList.toggle('on',li.dataset.go===k))}
+tabs.addEventListener('pick',e=>view(Object.keys(VIEWS).find(k=>VIEWS[k].tab===e.detail.textContent)));
+hist.addEventListener('click',e=>{const li=e.target.closest('[data-go]');if(li)view(li.dataset.go)});
+hist.addEventListener('keydown',e=>{const li=e.target.closest('[data-go]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();view(li.dataset.go)}});
+view(new URLSearchParams(location.search).get('v')==='S3'?'S3':'S6');
+
+/* 리포트 저장: S6은 처방 선택을 같이 담아 이력에 남김 */
+function row(r){const li=document.createElement('li');li.className='x';li.dataset.go=r.view||'S6';li.tabIndex=0;li.setAttribute('role','button');
+  li.innerHTML='<span><b class="num">'+fmt(r.saved_at)+'</b> · '+esc(r.kind)+' · '+(r.decision?'처방 선택 포함':'처방 선택 전')+'</span><span class="r">저장</span>';hist.prepend(li)}
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+CDSS.reports().forEach(row);
+document.getElementById('save-report').addEventListener('click',()=>{
+  const dec=CUR==='S6'?d:null;
+  if(CUR==='S6'&&!d&&!confirm('처방 선택이 아직 저장되지 않았어요. 선택 없이 리포트를 저장할까요?'))return;
+  row(CDSS.saveReport({view:CUR,kind:VIEWS[CUR].tab,results:[...document.querySelectorAll('[data-view='+CUR+'] tbody tr')].map(tr=>tr.cells[0].textContent+' · '+tr.cells[1].textContent),decision:dec}));view(CUR)});
+</script>
+</body>
+</html>

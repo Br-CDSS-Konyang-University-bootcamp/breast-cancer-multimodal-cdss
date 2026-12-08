@@ -11,11 +11,15 @@ web/
 │  ├─ ui.js                공용 도구: el() · badge() · keyValue() · renderResult() · renderError()
 │  ├─ api.js               서버 호출
 │  └─ shell.js             환자 고르기 · 사이드바 · 모듈 화면 열기
-└─ modules/<id>/           ← 모듈 담당자가 자유롭게 편집
-   ├─ panel.html           배치 (조각 HTML)
-   ├─ panel.css            이 화면만의 스타일
-   └─ panel.js             이 화면만의 기능
+├─ modules/<id>/           ← 모듈 담당자가 자유롭게 편집
+│  ├─ panel.html           배치 (조각 HTML)
+│  ├─ panel.css            이 화면만의 스타일
+│  └─ panel.js             이 화면만의 기능
+└─ design/                 ← 화면 디자인 틀 (시안 7개 · 모양 입히는 도구). 설명서 design/README.md
 ```
+
+화면 모양의 기준은 `design/` 시안이에요 (`http://127.0.0.1:8000/design/index.html`). 각 모듈 `panel.css` 맨 앞의
+"시안 껍데기" 블록은 `design/tools/build_panels.py`가 넣으니 직접 고치지 말고, 구성(카드 배치 · 강조할 값)만 담당자가 맞춥니다.
 
 | 폴더 | 담당 |
 |---|---|

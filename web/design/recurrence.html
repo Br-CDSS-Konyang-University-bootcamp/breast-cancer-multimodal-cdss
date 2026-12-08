@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원격 재발 위험 · BC-CDSS</title>
+<link rel="stylesheet" href="console.css">
+<style>
+.rc{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto}
+.wide{grid-column:1/3;grid-row:2/4}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.vs div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.vs span{font-size:13px;color:var(--ink2)}.vs small{color:var(--muted);margin-left:4px}
+.vs b{font-size:24px;font-weight:800}.vs .ok{color:var(--good)}.vs .up{color:var(--up)}
+.genes{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.gb{display:grid;grid-template-columns:62px minmax(0,1fr) 38px;align-items:center;gap:10px;font-size:13px}
+.gb span{font-family:ui-monospace,Consolas,monospace;color:var(--ink2)}
+.gb i{height:10px;background:var(--blue-pale);border-radius:2px;overflow:hidden}
+.gb em{display:block;height:100%;background:var(--blue)}
+.gb b{text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="18" rx="2" fill="#fff"/><rect x="3" y="11" width="11" height="18" rx="2" fill="#2f5bd6"/><circle cx="25" cy="20" r="5" fill="#f2a6c3"/><circle cx="24" cy="19" r="1.6" fill="#0e1d44"/></svg>BC-CDSS</a>
+    <a href="index.html">환자 요약</a><a href="lymph-node.html" aria-current="page">판독</a><a href="rx-confirm.html">처방</a><a href="report.html">리포트</a>
+    <span class="sp"></span>
+    <span class="ic" role="img" aria-label="알림 2건"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><i></i></span>
+    <span class="ic" role="img" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+    <span class="me">DR-01 · 이 컴퓨터</span>
+  </header>
+
+  <nav class="side" aria-label="치료 순서 메뉴">
+    <label class="pick"><span>환자</span><select id="pt" aria-label="환자 고르기"><option value="BC-0427">BC-0427 · 54세 · HR+/HER2−</option><option value="BC-0512">BC-0512 · 61세 · HER2+</option><option value="BC-0603">BC-0603 · 47세 · 삼중음성</option><option value="VC-0101">VC-0101 · 가상 차트</option></select></label>
+    <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>환자 요약</a>
+    <span class="grp on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>판독</span>
+    <div class="subs"><a href="lymph-node.html">1 림프절 전이<b class="b-hi">42%</b></a><a href="recurrence.html" aria-current="page">2 재발 위험<b class="b-w">확인</b></a><a href="similar-patients.html">3 유사 환자<b class="b-ok">5명</b></a></div>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>처방</span>
+    <div class="subs"><a href="rx-confirm.html">4 처방 추천<b class="b-w">빈 값 1</b></a></div>
+    <a href="report.html"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>R 통합 리포트<b class="b-off">대기</b></a>
+    <span class="gap"></span>
+    <small>연구용 · 진단 대체 아님<br>차트 원문은 이 컴퓨터 밖으로 보내지 않음</small>
+  </nav>
+
+  <main class="main">
+    <div class="crumbrow"><div class="crumb"><span class="path">판독 &gt; 원격 재발 위험</span><span class="who">BC-0427 · 여 · 54 · 침윤성 유관암 · pT1c N0 · HR+ / HER2−</span></div><span class="sp"></span><button class="btn">리포트에 담기</button><a class="btn p" href="similar-patients.html">유사 환자 보기</a></div>
+    <div class="title">
+      <h1>임상은 저위험, 모델은 고위험입니다</h1><span class="mod">모듈 2 · 원격 재발 위험 예측 · 수술 후</span>
+      <span class="sp"></span>
+      <div class="tabs"><button type="button" aria-pressed="true" data-target="c-prob">개요</button><button type="button" aria-pressed="false" data-target="c-cmp">임상 vs 모델</button><button type="button" aria-pressed="false" data-target="c-gene">기여 유전자</button></div>
+    </div>
+    <div class="grid rc">
+      <section class="card" id="c-prob">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg></span><h2>10년 원격 재발 확률</h2><span class="sp"></span><span class="st s-up">고위험 구간</span></div>
+        <dl class="kv num">
+          <dt>원격 재발 확률 (10년)</dt><dd><b>18</b><small>%</small></dd>
+          <dt>위험군</dt><dd class="up">고위험</dd>
+          <dt>실행</dt><dd class="num" style="font-size:13px;color:var(--ink2)">2026-12-08 10:40</dd>
+        </dl>
+        <div class="src"><span>모듈 2 · 모델 버전 (예시)</span><span>학습 METABRIC</span><span>검증 SCAN-B</span><span>입력 절제 H&amp;E 1장</span></div>
+      </section>
+      <section class="card" id="c-cmp">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><h2>임상 위험 vs 모델 위험</h2><span class="s">같은 환자를 두 방법으로</span></div>
+        <div class="vs">
+          <div><span>임상 <small>pT1c N0 · 등급 2</small></span><b class="ok">저위험</b></div>
+          <div><span>모델 <small>절제 H&amp;E</small></span><b class="up">고위험</b></div>
+        </div>
+        <p class="note"><b>Oncotype DX 검사 고려</b>임상 저위험이지만 H&amp;E 기반 재발 위험이 높습니다. 연구용 추정치이며 Oncotype 결과가 아닙니다.</p>
+      </section>
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><h2>실행 조건</h2><span class="sp"></span><span class="st s-ok">모두 충족</span></div>
+        <ul class="checks">
+          <li>HR+/HER2−<span class="r">화면 1 확정값</span></li>
+          <li>림프절 음성 · 종양 0.5 cm 초과<span class="r">병리 보고서</span></li>
+          <li>선행항암 없음<span class="r">치료 기록</span></li>
+        </ul>
+        <p class="note i"><b>다음 단계</b>처방 모듈로 위험군 태그를 전달합니다. 검사 여부는 의료진이 정합니다.</p>
+      </section>
+      <section class="card wide">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg></span><h2>학습 집단 분포 위 이 환자 위치</h2><span class="s">막대 영역 = 학습 집단 · 빨간 선 = 이 환자</span></div>
+        <svg class="c" viewBox="0 0 760 262" role="img" aria-label="학습 집단의 재발 확률 분포와 이 환자 18%">
+            <rect x="50" y="26" width="170" height="182" fill="#eef6f1"/>
+            <rect x="220" y="26" width="85" height="182" fill="#fbf4e6"/>
+            <rect x="305" y="26" width="425" height="182" fill="#fbecec"/>
+            <text x="135.0" y="44" text-anchor="middle">저</text>
+            <text x="262.5" y="44" text-anchor="middle">중</text>
+            <text x="517.5" y="44" text-anchor="middle">고</text>
+            <path d="M50 208 C96 195, 127 60, 169 60 C220 60, 266 133, 344 169 C436 195, 575 205, 730 208 Z" fill="#dde6fb" stroke="#2f5bd6" stroke-width="1.5"/>
+            <line x1="50" y1="208" x2="730" y2="208" stroke="#c5cbd6"/>
+            <text x="50" y="226" text-anchor="middle">0%</text><text x="220" y="226" text-anchor="middle">10%</text><text x="390" y="226" text-anchor="middle">20%</text><text x="560" y="226" text-anchor="middle">30%</text><text x="730" y="226" text-anchor="middle">40%</text>
+            <line x1="356" y1="39" x2="356" y2="208" stroke="#c94545" stroke-width="2"/>
+            <rect x="351" y="178" width="10" height="10" fill="#c94545"/>
+            <text class="k" x="364" y="53" style="fill:#c94545">이 환자 18%</text>
+            <text x="730" y="246" text-anchor="end">예시 그림 · 분포와 구간 경계는 자리 표시</text>
+          </svg>
+      </section>
+      <section class="card" id="c-gene">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12"/><path d="M8 7h8M8 17h8"/></svg></span><h2>점수에 크게 기여한 유전자</h2><span class="s">예시 · 상위 5개</span></div>
+        <div class="genes"><div class="gb"><span>MKI67</span><i><em style="width:90%"></em></i><b class="num">0.90</b></div>
+<div class="gb"><span>CCNB1</span><i><em style="width:72%"></em></i><b class="num">0.72</b></div>
+<div class="gb"><span>AURKA</span><i><em style="width:64%"></em></i><b class="num">0.64</b></div>
+<div class="gb"><span>BIRC5</span><i><em style="width:51%"></em></i><b class="num">0.51</b></div>
+<div class="gb"><span>MYBL2</span><i><em style="width:44%"></em></i><b class="num">0.44</b></div></div>
+        <div class="src"><span>기여도 계산 방법 (자리)</span><span>모델 버전 (예시)</span></div>
+      </section>
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span><h2>환자 정보</h2><span class="s">예시 데이터</span></div>
+        <dl class="info"><dt>가명 ID</dt><dd>BC-0427</dd><dt>성별 · 나이</dt><dd>여 · 54세</dd><dt>조직형</dt><dd>침윤성 유관암</dd><dt>병기</dt><dd>pT1c N0 · 등급 2</dd><dt>아형</dt><dd>HR+/HER2−</dd><dt>현재 단계</dt><dd>S5 수술 후 병리</dd></dl>
+      </section>
+    </div>
+    <footer><b>연구용 참고 정보</b><span>진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</span><span class="sp"></span><span>숫자 · 약 이름 · 그림은 예시 · 조직 그림은 실제 슬라이드 아님</span></footer>
+  </main>
+</div>
+
+<script src="console.js"></script>
+<script>
+
+</script>
+</body>
+</html>

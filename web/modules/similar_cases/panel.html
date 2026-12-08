@@ -1,14 +1,8 @@
 <!-- 병리적 유사 환자 조회 화면 (담당 D). 이 폴더(web/modules/similar_cases/)는 담당자가 자유롭게 고칩니다. 규칙: web/README.md -->
+<!-- 모양: 시안(web/design) 제목줄 · 카드 · 주의 상자. panel.js가 찾는 data-action · data-slot 이름은 그대로 -->
+<div class="cx-title"><h1>병리적 유사 환자 조회</h1><span class="cx-mod">모듈 3 · 절제 H&amp;E + 임상 · TCGA-BRCA 673명</span><span class="cx-sp"></span><button class="ui-btn ui-btn-primary" type="button" data-action="run">유사 환자 찾기</button></div>
+<p class="cx-lead">절제 H&amp;E와 임상 정보가 비슷한 과거 환자 10명을 찾아 그들이 받은 치료와 경과를 보여 줍니다. 과거 사례이며 치료 권고가 아닙니다.</p>
 <div class="ui-stack">
-  <section class="ui-card">
-    <header class="ui-card-head">
-      <h2 class="ui-card-title">병리적 유사 환자 조회</h2>
-      <span class="ui-badge">TCGA-BRCA 673명</span>
-    </header>
-    <p class="ui-muted">절제 H&amp;E와 임상 정보가 비슷한 과거 환자 10명을 찾아 그들이 받은 치료와 경과를 보여 줍니다. 과거 사례이며 치료 권고가 아닙니다.</p>
-    <div class="ui-row">
-      <button class="ui-btn ui-btn-primary" type="button" data-action="run">유사 환자 찾기</button>
-    </div>
-  </section>
   <section class="ui-card result" data-slot="result" hidden></section>
 </div>
+<footer class="cx-foot"><b>연구용 참고 정보</b><span>진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</span></footer>
