@@ -161,6 +161,21 @@ def _dedupe_merged(chunks):
     return out
 
 
+REIMB_BRIEF_CHARS = 300
+
+
+def _reimb_brief(text):
+    """질문지에 넣을 급여 청크 글: 위치(장·투여단계)와 항암요법 줄까지만. 투여대상·조건 글은 뺀다.
+    급여 분류·인용은 후처리가 받은 급여 청크 전부로 규칙(약 맞춤, conditions_checker)으로 다시 정해 LLM이 조건 글을 읽을
+    필요가 없다. 조건 글이 질문지의 약 70%를 차지해 46건 중 다수가 길이 제한에 걸려 청크가 빠졌다 (2026-12-07, VC-0141
+    급여 청크 20,075토큰·청크 40개 뺌). 행이 아닌 청크(장 머리말·주석)는 앞 세 줄만"""
+    lines = (text or "").split("\n")
+    k = next((i for i, x in enumerate(lines) if x.startswith("투여대상")), None)
+    keep = lines[:k] if k is not None and k <= 4 else lines[:3]
+    out = "\n".join(keep)
+    return out if len(out) <= REIMB_BRIEF_CHARS else out[:REIMB_BRIEF_CHARS] + "…"
+
+
 def _chunk_block(c, text=None):
     head = (f"[{c['chunk_id']}] {c.get('source')} {c.get('version')} · {c.get('section')} · "
             f"p.{c.get('page_start')}")
@@ -202,7 +217,7 @@ def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursemen
     if parents:
         parts.append("[지침 소단원] (지침 청크의 앞뒤 문맥. 인용은 지침 청크 ID로 한다)\n" + "\n\n".join(parents))
     parts += [
-        "[급여 청크]\n" + ("\n\n".join(_chunk_block(c, short[c["chunk_id"]]) for c in reimbursement_chunks or [])
+        "[급여 청크] (행마다 위치와 요법만 적었다. 급여 조건은 후처리 규칙이 판정한다)\n" + ("\n\n".join(_chunk_block(c, _reimb_brief(short[c["chunk_id"]])) for c in reimbursement_chunks or [])
                          or "(없음)"),
         "[출력 형식]\n" + OUTPUT_FORMAT,
     ]

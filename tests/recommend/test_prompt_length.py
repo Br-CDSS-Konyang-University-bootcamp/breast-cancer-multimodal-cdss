@@ -104,3 +104,13 @@ def test_merged_cell_copies_shortened_in_prompt():
     short = _dedupe_merged([r27, r29])                              # 원래 행(26)이 없으면 처음 한 번은 그대로
     assert lic in short[r27["chunk_id"]] and lic not in short[r29["chunk_id"]]
     assert r27["text"].count(lic) == 1                              # 청크 글은 그대로
+
+
+def test_reimbursement_chunks_keep_regimen_line_only():
+    """급여 청크는 위치와 항암요법 줄까지만 질문지에 넣는다. 조건은 후처리가 판정 (2026-12-07, 질문지의 약 70%였음)."""
+    from src.recommend.prompt import _reimb_brief
+    row = "[9. 유방암 > 3. 고식적 내분비요법 > 가. 투여단계: 1차]\n연번 6\n항암요법: ribociclib + anastrozole\n투여대상: 긴 조건\n① HER2 음성"
+    assert _reimb_brief(row) == "[9. 유방암 > 3. 고식적 내분비요법 > 가. 투여단계: 1차]\n연번 6\n항암요법: ribociclib + anastrozole"
+    note = "[일반원칙]\n첫 줄\n둘째 줄\n셋째 줄\n넷째 줄"
+    assert _reimb_brief(note) == "[일반원칙]\n첫 줄\n둘째 줄"
+    assert _reimb_brief("가" * 400).endswith("…") and len(_reimb_brief("가" * 400)) == 301
