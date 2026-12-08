@@ -1,0 +1,12 @@
+numpy
+pandas
+openpyxl
+pillow
+opencv-python
+scikit-learn
+h5py
+timm
+huggingface_hub
+matplotlib
+scipy
+# torch, torchvision은 GPU의 CUDA 버전에 맞춰 따로 설치 (RTX 5090: --index-url https://download.pytorch.org/whl/cu128)

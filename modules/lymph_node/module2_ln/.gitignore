@@ -1,0 +1,27 @@
+# ── 데이터와 결과물: 절대 올리지 않음 (BCNB 약관상 재배포 금지) ──
+outputs/
+data/
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.svs
+*.h5
+*.xlsx
+*.zip
+
+# 학습 결과 (가중치는 나중에 따로 정리해서 공개 여부 결정)
+*.pt
+*.pth
+runs/
+wandb/
+
+# 파이썬 · 편집기 자동 생성 파일
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.env
+*.log
