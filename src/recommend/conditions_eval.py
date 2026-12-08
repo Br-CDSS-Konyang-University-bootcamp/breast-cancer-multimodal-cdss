@@ -43,6 +43,42 @@ def _has_recurrence(patient_state):
     return _present(rec.get("status")) in RECURRED
 
 
+ADJ_RELAPSE_DAYS = 183   # 6개월 (HER2 조기 재발·심평원 간주와 같은 183일)
+
+
+def _relapse_after_adjuvant_6m(patient_state, record):
+    """'※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함' (고식 1차 pembrolizumab r06·r07).
+    팀 결정 (A 2026-12-08, D #211): 보조요법을 받은 환자는 종료 후 6개월(183일)이 지나 재발해야 급여, 6개월 안 재발은 제외
+    (KEYNOTE-355 대상: 완치 목적 치료 종료 후 6개월 이상 지나 재발). 보조요법을 받지 않았거나 재발이 아닌 전이(진단 시 IV기)는
+    이 구절로 빠지지 않는다. 투여 중 재발은 종료일이 재발일보다 늦어 제외된다."""
+    fields = (patient_state or {}).get("fields") or {}
+    if fields.get("treatment_history") is None:
+        return None
+    adj = {"setting": ["adjuvant"]}
+    if not _entries(fields, adj):
+        return True
+    rec = fields.get("recurrence") or {}
+    status = _present(rec.get("status"))
+    if status == "none":
+        return True
+    if status not in RECURRED:
+        return None
+    days = _days_since(fields, adj, _present(rec.get("recurrence_day")))
+    return None if days is None else days > ADJ_RELAPSE_DAYS
+
+
+# D가 human_review로 둔 공고 구절 중 팀이 해석을 정한 것 → (판정 함수, 이유 문장). 구절은 공백을 빼고 맞춘다
+HUMAN_REVIEW_RULES = {
+    "수술후보조요법치료종료후6개월이후재발한경우포함":
+        (_relapse_after_adjuvant_6m, "수술후보조요법 종료 후 6개월 이후 재발 (6개월 이내 재발 제외, 팀 결정 2026-12-08)"),
+}
+
+
+def _human_review_rule(text):
+    t = "".join((text or "").split())
+    return next((v for k, v in HUMAN_REVIEW_RULES.items() if k in t), None)
+
+
 def _exception_item(it, patient_state, record):
     """any_of_exceptions 항목 판정. 예외의 '국소진행성'(disease = locally_advanced)은 원발 병변(stage III) 뜻이라 재발 환자에게는
     거짓이다. 진단 시 범주가 locally_advanced로 남은 국소 재발 환자에게 '절제 불가능한 국소진행성' 예외를 쓰지 않는다
@@ -589,12 +625,16 @@ def evaluate_conditions(cond, patient_state, record):
     if line is not True:
         (failed if line is False else unknown).append(f"투여단계 {(cond.get('line_rule') or {}).get('line')}")
     total = _and([all_of, stage, any_of, line])
+    # 팀이 해석을 정한 human_review 구절은 판정한다 (HUMAN_REVIEW_RULES). 나머지 구절은 아래처럼 알 수 없음
+    judged = [r for h in cond.get("human_review") or [] if (r := _human_review_rule(h))]
+    if judged:
+        total = _and([total] + [note({"text": why}, fn(patient_state, record)) for fn, why in judged])
     # human_review·unmapped에 글이 남으면 다른 항목을 다 만족해도 충족이 아니라 알 수 없음 (설계 §9.4, D 요청 2026-11-02).
     # 공고 원문 구절이라 개수만 적는다
     # 공고·허가에 정의가 없어 D가 unmapped로 둔 문구 중 확인 기준이 사전(unmapped_checks.csv)에 있는 것은 그 기준을 적는다
     # (2026-12-02, #184 팀 결정 3번·D #188: ribociclib 보조요법 '재발 위험이 높은' → NATALEE 확인 기준)
     named = [c for u in cond.get("unmapped") or [] if (c := _unmapped_check(u))]
-    left = len(cond.get("human_review") or []) + len(cond.get("unmapped") or []) - len(named)
+    left = len(cond.get("human_review") or []) + len(cond.get("unmapped") or []) - len(named) - len(judged)
     was_met = total is True
     if (left or named) and was_met:
         total = None
