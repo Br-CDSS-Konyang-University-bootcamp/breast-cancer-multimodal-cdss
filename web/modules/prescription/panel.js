@@ -7,7 +7,9 @@ export async function mount(root, ctx) {
 
   try {
     const result = await ctx.run();
-    frame.src = `${result.data.screen_url}&embed=1`;   // embed=1: mini의 찾기 · 사례 칸을 숨김 (환자는 사이드바에서 고름)
+    // embed=1: mini의 찾기 · 사례 칸을 숨김 (환자는 사이드바에서 고름)
+    // input=llm: 입력값 기본을 [입력 모듈 LLM]으로 (차트를 LLM이 읽음, CDSS_LLM_HOST 필요). [정답]은 화면에서 바꿀 수 있음
+    frame.src = `${result.data.screen_url}&embed=1&input=llm`;
   } catch (err) {
     error.hidden = false;
     ctx.ui.renderError(error, err);
