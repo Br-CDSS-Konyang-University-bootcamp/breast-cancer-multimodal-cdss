@@ -9,3 +9,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# 통합 화면(breast-cancer-multimodal-cdss)용 미리 만든 결과 · 그림 (modules/recurrence/local/outputs)
+/local/

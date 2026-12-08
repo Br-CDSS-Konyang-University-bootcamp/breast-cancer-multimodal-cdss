@@ -685,6 +685,19 @@ SCAN-B 검사 권고 코호트 (점수가 모두 있는 3,053명, 10년 원격 �
 - 민감도 분석 (의심 사례를 원격 재발로 넣음, 10년 안 사건): 사건 20 → 28, H&E 점수 C-index **0.607 → 0.646**, 측정 RNA 점수 0.626 → 0.623.
 - 해석: 기록 누락이 TCGA C-index를 낮추는 원인 중 하나. 의심 사례는 확정할 수 없어 본 결과는 기록된 원격 전이(20건)로 두고 위 값은 민감도 분석으로만 보고. 같은 TCGA에서 측정 RNA 점수도 0.63 수준이라, H&E 모델 개선만으로는 TCGA 수치를 크게 올리기 어려움 → 후보: 임상 정보 결합(METABRIC에서 가중치 고정), 장기 추적 H&E 코호트.
 
+**환자 리포트 한 번에 만들기 (2026-12-08, `models/scripts/c2_report*.py`)**
+- 화면: 환자 줄 · ① 실행 조건(HR+/HER2−, H&E 수술 슬라이드, Oncotype 검사 권고) · ② 10년 원격 재발 확률(저 < 5% / 중 5–10% / 고 ≥ 10%) ·
+  ③ 확률 근거(재발 점수의 저위험 평균 대비 SD · 위험비, 점수를 올리고 내린 유전자 type) + 유전자 그림(히트맵 272개, type마다 기여가 큰 4개의 발현 차이 · 가중치 · 기여, 기여 Top 10, type별 기여 합).
+- 기준 0 = TCGA HR+/HER2− 교차검증 H&E 확률 < 5% 환자 217명 평균. 확률은 HR+만 학습한 H&E 점수(`hr_only_20261117`)의 conditional 재보정. 임상 정보는 화면 표시 · 실행 조건에만 쓰고 확률에는 쓰지 않음.
+- 파일: `c2_report_params.py` (로컬, SCAN-B 재보정 · 저위험 기준 · 유전자 type → `models/c2_report_params.json`, 요약 통계만) /
+  `c2_report_fit.py` (서버, TCGA 전체로 점수 모델 · 유전자 모델 학습 → `data/sj/c2_report/models.joblib`) / `c2_report.py` (서버, 슬라이드 → 그림) / `c2_report_figure.py` (그리기).
+- 확인: HistologyHSI-BC 229를 기존 특징으로 돌리면 기존 점수 · 확률과 같음 (점수 0.6685, 13.0%, +2.47 SD, 위험비 3.8).
+- 서버 GPU: 드라이버 · NVML 버전이 맞지 않아(재부팅 전까지) fp16 자동 변환이 실패 → `--fp32`로 특징 추출. 한글 글꼴은 conda `font-ttf-noto-cjk`에서 보통 · 굵게 고정 글꼴을 `~/.cache/c2_report_fonts`에 만들어 씀.
+- 실행 (서버): `python -m module1_recurrence.models.scripts.c2_report --slide {슬라이드} --fp32 --models data/sj/c2_report/models.joblib --out {그림}.png --id 229 --age 83 --menopause post --size_mm 35 --grade 3 --nodes 8/12 --er pos --pr pos --her2 neg`
+- 통합 화면(breast-cancer-multimodal-cdss, 이 저장소가 `modules/recurrence/`에 subtree): 가상 병원 TCGA 환자 결과를 미리 만들어 둔다 (`c2_report_export.py`, 로컬 · GPU 없음).
+  TCGA 환자는 H&E 모델 학습 환자라서 **기관 단위 교차검증 값**(점수 파일 · `c2_gene_pred.csv`의 TCGA 행)으로 만든다. 임상은 가상 병원 차트, 가상 환자 → TCGA 연결은 mini 로컬 `source_map.csv`.
+  결과 `outputs/module1/report/{VH-T…}.json · .png` → 통합 화면 `modules/recurrence/local/outputs/`에 복사 (git 제외). 통합 화면의 `module.py`는 이 결과를 읽기만 한다.
+
 - **남은 것:** ① 1,045명 P 목록 → P ∩ R → C2 → 위 평가 다시 ② 절대 확률 재보정 방법 결정 ③ H&E 점수 + NPI 결합 (HistologyHSI-BC).
 
 ---
