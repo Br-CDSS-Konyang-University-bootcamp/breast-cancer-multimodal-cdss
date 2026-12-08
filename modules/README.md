@@ -55,6 +55,9 @@ git subtree pull --prefix=modules/recurrence https://github.com/seonjinj0616-cyb
 ```
 
 - 같은 파일을 양쪽에서 고치면 충돌이 나므로, 한 모듈은 **한 곳에서만** 고칩니다.
+- **처방 추천은 mini 리포지토리에서 계속 작업합니다 (2026-12-08 결정).** 이 리포지토리의 `modules/prescription/` 안
+  (`module.py` 제외)은 직접 고치지 않고, mini에서 머지한 뒤 위 `subtree pull`로만 가져옵니다.
+  `module.py`는 mini에 없는 파일이라 여기서 고쳐도 충돌하지 않습니다.
 - git에 없는 로컬 파일(가상 병원 DB, BCNB 원자료, `qdrant_db`, `.h5` 등)은 따라오지 않습니다. 원래 폴더에서 복사하거나 다시 만듭니다.
 - 모듈 자체 시험은 그 폴더에서 돌립니다: `cd modules/prescription; python -m pytest`
 
