@@ -36,7 +36,7 @@ python -m pytest
 server/            파이썬 서버: web/ 화면을 보여 주고, 모듈 실행 · 결과를 JSON으로 줌
   app.py           서버 (python -m server.app)
   registry.py      사이드바 순서(ORDER) · 모듈 불러오기 · 실행 · 결과 저장
-  patients.py      환자 명단 (지금은 sample_patients.json, 나중에 가상 병원 DB)
+  patients.py      환자 명단 (가상 병원 차트 전부)
 modules/<id>/      모듈별 파이썬 코드. module.py가 서버와의 약속 → modules/README.md
 web/               화면 작업공간 (HTML · CSS · JS). 공용 디자인 shared/ + 모듈별 화면 modules/<id>/ → web/README.md
 tests/             공통 시험: 모든 모듈이 약속을 지키는지, 서버 API, 화면 파일 규칙
@@ -49,14 +49,16 @@ runs/              실행 결과 runs/<환자>/<모듈>.json (git 제외)
 
 | 칸 | 뜻 | 예 |
 |---|---|---|
-| `id` | 가명 환자 ID | `BC-0427` |
+| `id` | 가상 환자 ID (mini patient_ref) | `VH-T0001`, 재발 장면 `VH-T0043-R` |
+| `chart_ref` | 차트 폴더 이름 | `VH-T0043` |
+| `source` | 출처 | `TCGA` · `TCGA 재발` · `BCNB` |
 | `age` | 나이 | `54` |
 | `histology` | 조직형 | `침윤성 유관암` |
 | `subtype` | 아형 | `HR+/HER2−` |
 | `stage` · `stage_label` | 현재 치료 단계 | `S3` · `치료 계획` |
 | `neoadjuvant` | 선행항암 여부 | `false` |
 
-지금 환자는 화면 확인용 샘플 4명입니다: 가명 3명, 그리고 mini 가상 차트 VC-0101 (처방 추천이 연결된 환자). 가상 병원 DB(처방 모듈 안 `virtual_hospital`)를 붙이면 `server/patients.py`만 바꿉니다.
+환자는 가상 병원(`modules/prescription/data/virtual_hospital/`) 차트 전부입니다: TCGA 수술 후 692명(`S5 수술 후 병리`), TCGA 재발 장면 23명(`전이`), BCNB 971명(`S2 진단 · 생검`, 선행항암). BCNB는 재배포 금지라 git에 없고, 각자 `local/bcnb/`에 있을 때만 나옵니다. 사이드바의 [환자 찾기] 칸으로 ID · 출처 · 아형을 찾습니다. 차트는 서버를 켤 때 한 번 읽습니다.
 
 ## 데이터 원칙
 

@@ -14,9 +14,25 @@ async function init() {
     return;
   }
   const select = $("#patient-select");
-  select.replaceChildren(...state.patients.map((p) => ui.el("option", { value: p.id }, p.id)));
+  const search = $("#patient-search");
   select.addEventListener("change", () => selectPatient(select.value));
-  if (state.patients.length) await selectPatient(state.patients[0].id);
+  search.addEventListener("input", () => fillPatients(search.value));
+  if (state.patients.length) state.patient = state.patients[0];
+  fillPatients("");
+  if (state.patient) await selectPatient(state.patient.id);
+}
+
+const patientLabel = (p) => `${p.id} · ${p.source} · ${p.subtype}`;
+
+// 찾기 칸에 맞는 환자만 목록에 둔다 (지금 환자는 안 맞아도 맨 위에 남김)
+function fillPatients(query) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = state.patients.filter((p) => words.every((w) => patientLabel(p).toLowerCase().includes(w)));
+  if (state.patient && !shown.includes(state.patient)) shown.unshift(state.patient);
+  const select = $("#patient-select");
+  select.replaceChildren(...shown.map((p) => ui.el("option", { value: p.id }, patientLabel(p))));
+  if (state.patient) select.value = state.patient.id;
+  $("#patient-search").title = `${shown.length}명 / 전체 ${state.patients.length}명`;
 }
 
 async function selectPatient(patientId) {
@@ -37,7 +53,7 @@ async function selectPatient(patientId) {
 
 function renderPatientBar() {
   const p = state.patient;
-  $("#patient-name").textContent = `${p.id} (가명) · ${p.age}세 · ${p.histology} · ${p.subtype}`;
+  $("#patient-name").textContent = `${p.id} (가상 환자 · ${p.source}) · ${p.age}세 · ${p.histology} · ${p.subtype}`;
   $("#patient-stage").textContent = `현재 단계 ${p.stage} ${p.stage_label}`;
 }
 

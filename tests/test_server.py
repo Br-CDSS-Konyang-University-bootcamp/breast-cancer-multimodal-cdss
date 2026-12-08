@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from server import app, registry
+from server import app, patients, registry
 
 
 @pytest.fixture
@@ -51,8 +51,10 @@ def test_api_flow(base):
     assert list(results) == ["lymph_node"]
 
 
-def test_api_errors(base):
+def test_api_errors(base, monkeypatch):
     assert call(f"{base}/api/modules?patient=NOPE")[0] == 404
-    assert call(f"{base}/api/modules/nope/run", {"patient_id": "BC-0427"})[0] == 404
-    status, _, body = call(f"{base}/api/modules/recurrence/run", {"patient_id": "BC-0512"})
+    assert call(f"{base}/api/modules/nope/run", {"patient_id": "VH-T0001"})[0] == 404
+    neo = dict(patients.get("VH-T0001"), neoadjuvant=True)          # 선행항암 환자 (BCNB는 git 밖이라 만들어 씀)
+    monkeypatch.setattr(patients, "get", lambda pid: neo if pid == neo["id"] else None)
+    status, _, body = call(f"{base}/api/modules/recurrence/run", {"patient_id": neo["id"]})
     assert status == 409 and "선행항암" in json.loads(body)["error"]

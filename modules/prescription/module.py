@@ -44,14 +44,11 @@ MODULE = {"id": "prescription", "title": "처방 추천 (mini)", "kind": "recomm
 _server: subprocess.Popen | None = None
 
 
-def case_ref(patient: dict) -> str:
-    return patient.get("chart_ref") or patient["id"]
-
-
 def has_chart(patient: dict) -> bool:
-    """mini 화면 1이 여는 사례 폴더: <사례>/chart.txt + expected/patient_state.json."""
-    ref = case_ref(patient)
-    return any((d / ref / "chart.txt").is_file() and (d / ref / "expected" / "patient_state.json").is_file()
+    """mini 화면 1이 여는 사례 폴더: <폴더>/chart.txt + expected/patient_state.json.
+    폴더 이름은 chart_ref (재발 장면은 환자 ID VH-T0043-R, 폴더 VH-T0043). mini 사례 이름 · 저장 위치는 환자 ID."""
+    folder = patient.get("chart_ref") or patient["id"]
+    return any((d / folder / "chart.txt").is_file() and (d / folder / "expected" / "patient_state.json").is_file()
                for d in CASE_DIRS)
 
 
@@ -62,9 +59,9 @@ def check(patient: dict) -> str | None:
 
 
 def run(patient: dict, results: dict) -> dict:
-    ref = case_ref(patient)
+    ref = patient["id"]
     url = ensure_screen()
-    data = {"chart_ref": ref, "screen_url": f"{url}/?case={ref}", **saved_state(ref)}
+    data = {"case": ref, "screen_url": f"{url}/?case={ref}", **saved_state(ref)}
     return {"summary": summary_text(data), "data": data}
 
 

@@ -21,8 +21,7 @@ breast-cancer-multimodal-cdss/
 ├─ server/                  ① 통합 화면 서버 (파이썬)
 │  ├─ app.py                서버: web/ 화면을 보여 주고 /api/로 환자 · 모듈 · 결과를 줌
 │  ├─ registry.py           사이드바 순서(ORDER), 모듈 불러오기 · 실행 조건 · 실행 · 결과 저장
-│  ├─ patients.py           환자 명단 (지금은 sample_patients.json)
-│  └─ sample_patients.json  화면 확인용 샘플 환자 (가명 3명 + mini 가상 차트 VC-0101)
+│  └─ patients.py           환자 명단 (가상 병원 차트 전부: TCGA · TCGA 재발 · 로컬 BCNB)
 │
 ├─ modules/                 ② 모듈별 파이썬 코드 (모듈마다 폴더 하나)
 │  ├─ README.md             모듈과 서버의 약속 (module.py), subtree pull 명령
@@ -52,8 +51,7 @@ breast-cancer-multimodal-cdss/
 |---|---|---|
 | `app.py` | `python -m server.app`로 켜는 서버. `web/` 파일과 `/api/` 주소를 연다 | API 주소를 새로 만들 때 |
 | `registry.py` | 사이드바 순서 `ORDER`, 모듈의 `check()` · `run()` 호출, 결과를 `runs/`에 저장 | 모듈을 추가 · 삭제하거나 순서를 바꿀 때 |
-| `patients.py` | 환자 명단과 환자 한 명 찾기 | 가상 병원 DB를 환자 명단으로 붙일 때 |
-| `sample_patients.json` | 화면 확인용 샘플 환자 | 시험용 환자를 더할 때 |
+| `patients.py` | 가상 병원 차트(`modules/prescription/data/virtual_hospital/`)를 읽어 환자 명단 · 환자 한 명 찾기 | 환자 칸이나 출처를 바꿀 때 |
 
 ### ② `modules/<id>/` — 모듈별 파이썬 코드
 

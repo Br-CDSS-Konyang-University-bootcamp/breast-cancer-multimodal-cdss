@@ -5,6 +5,8 @@ from server import patients, registry
 
 MODULES = registry.load_all()
 PATIENTS = patients.list_patients()
+# 출처(TCGA · TCGA 재발 · BCNB)마다 첫 환자만 모든 모듈에 돌려 본다 (BCNB는 각자 컴퓨터에 있을 때만)
+SAMPLES = list({p["source"]: p for p in reversed(PATIENTS)}.values())
 
 
 import json
@@ -30,7 +32,7 @@ def test_module_info(module_id):
 
 
 @pytest.mark.parametrize("module_id", registry.ORDER)
-@pytest.mark.parametrize("patient", PATIENTS, ids=[p["id"] for p in PATIENTS])
+@pytest.mark.parametrize("patient", SAMPLES, ids=[p["id"] for p in SAMPLES])
 def test_check_and_run(module_id, patient):
     reason = MODULES[module_id].check(patient)
     assert reason is None or (isinstance(reason, str) and reason)
@@ -44,15 +46,23 @@ def test_check_and_run(module_id, patient):
     assert registry.results(patient["id"])[module_id] == record
 
 
+def test_virtual_hospital_patients():
+    assert len(PATIENTS) >= 692 + 23                      # TCGA 수술 후 + 재발 장면 (리포지토리에 있음)
+    assert len({p["id"] for p in PATIENTS}) == len(PATIENTS)
+    recur = patients.get("VH-T0043-R")                    # 재발 장면: ID와 차트 폴더 이름이 다름
+    assert recur["chart_ref"] == "VH-T0043" and recur["stage"] == "전이"
+    assert all(MODULES["prescription"].check(p) is None for p in SAMPLES)
+
+
 def test_report_reads_earlier_results():
-    patient = patients.get("BC-0427")
+    patient = PATIENTS[0]
     registry.run(MODULES, "lymph_node", patient)
     report = registry.run(MODULES, "report", patient)
     assert list(report["data"]["module_summaries"]) == ["lymph_node"]
 
 
 def test_neoadjuvant_disables_recurrence():
-    patient = next(p for p in PATIENTS if p["neoadjuvant"])
+    patient = dict(PATIENTS[0], neoadjuvant=True)
     listed = {m["id"]: m for m in registry.listing(MODULES, patient)}
     assert listed["recurrence"]["disabled_reason"] == "선행항암 · 비활성"
 
@@ -64,23 +74,23 @@ def write(path, obj):
 
 def test_prescription_follows_mini_screens():
     rx = MODULES["prescription"]
-    patient = patients.get("VC-0101")
-    assert rx.check(patients.get("BC-0427")) == "mini 차트 없음 · 비활성"   # 차트 없는 샘플 환자
+    patient = patients.get("VH-T0043-R")
+    assert rx.check({"id": "NO-CHART"}) == "mini 차트 없음 · 비활성"
     assert rx.check(patient) is None
 
     record = registry.run(MODULES, "prescription", patient)   # 화면 1 확정 전
     assert record["summary"] == "화면 1 확정 전"
-    assert record["data"]["screen_url"] == "http://127.0.0.1:8511/?case=VC-0101"
+    assert record["data"]["screen_url"] == "http://127.0.0.1:8511/?case=VH-T0043-R"
 
-    write(rx.CONFIRMED_DIR / "VC-0101" / "v1.json", {})            # 화면 1 확정
+    write(rx.CONFIRMED_DIR / "VH-T0043-R" / "v1.json", {})            # 화면 1 확정
     assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 추천 전 (화면 2에서 만듦)"
 
-    write(rx.REC_DIR / "VC-0101" / "c1.json", {                     # 화면 2 추천
+    write(rx.REC_DIR / "VH-T0043-R" / "c1.json", {                     # 화면 2 추천
         "recommendation": {"model": "fake", "out_of_scope_reason": None}, "shown": 5,
         "ranked": [{"therapy": "Elacestrant", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria"}]})
     assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 처방 후보 1안 · 1안 Elacestrant"
 
-    write(rx.DECISION_DIR / "VC-0101" / "v1.json", {                # 화면 2 의사 선택
+    write(rx.DECISION_DIR / "VH-T0043-R" / "v1.json", {                # 화면 2 의사 선택
         "confirmed_state_ref": {"version": 1, "confirmed_at": "x"}, "action": "prescribe",
         "therapy": "Elacestrant", "selected_rank": 1, "decided_at": "x"})
     assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 의사 선택: Elacestrant"
