@@ -189,10 +189,16 @@ const withCopay = (o, d) => { const v = (o.copay_by_drug || {})[String(d).toLowe
 const drugsText = (o) => (o.drugs || []).map((d) => withCopay(o, d)).join(" + ");
 const allCovered = (o) => o.reimbursement === "covered" && (o.drugs || []).length > 0
   && o.drugs.every((d) => (o.copay_by_drug || {})[String(d).toLowerCase()] === "급여");
-// 조건을 충족해도 약값 전액 본인부담(100/100) 약이 있으면 '급여 (조건 충족)'이 그 약까지 급여처럼 보여 '본인 부담'으로 쓴다
-// (2026-12-07 A 요청, 예: tamoxifen (급여) + abemaciclib (100/100), 공고 주2)
-const selfPay = (o) => o.reimbursement === "covered" && Object.values(o.copay_by_drug || {}).includes("100/100");
-const reimbText = (o) => [allCovered(o) ? "" : selfPay(o) ? "본인 부담" : reimbLabel(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
+// 급여 분류는 그대로 두고, 급여가 아닌 본인부담률의 약을 약마다 풀어 쓴다 (D #211 검토 2026-12-08). 공고의 100/100은
+// 비급여가 아니라 급여 안의 '약값 전액 본인부담(U항)'이라 '본인 부담'만 쓰면 비급여로 읽히거나 조건 충족이 사라진다
+// (40장 머리말, 보조 주2). 40장 '(비급여)' 약은 100/100과 구분해 비급여로 쓴다.
+// 예: 급여 (조건 충족) · abemaciclib 약값 전액 본인부담(100/100)
+const COPAY_NOTE = { "100/100": "약값 전액 본인부담(100/100)", "50/100": "본인부담 50/100", "30/100": "본인부담 30/100", "비급여": "비급여" };
+const copayNotes = (o) => (o.drugs || []).map((d) => {
+  const v = (o.copay_by_drug || {})[String(d).toLowerCase()];
+  return COPAY_NOTE[v] ? `${d} ${COPAY_NOTE[v]}` : "";
+});
+const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), ...copayNotes(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
 const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
 
