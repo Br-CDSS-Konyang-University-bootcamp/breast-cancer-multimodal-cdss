@@ -1,6 +1,58 @@
 /* 처방 추천 (mini) 화면 전용 스타일. 파일 전체를 [data-module="prescription"] { } 하나로 감쌉니다 (다른 화면에 새지 않게).
    색 · 간격은 shared/tokens.css의 var(--...)를 씁니다. */
 [data-module="prescription"] {
+/* ── 시안 껍데기 시작 (ui_template/tools/build_panels.py가 씀 · 여기는 고치지 말고 시안에서 고침) ── */
+  --primary: #0e1d44; --primary-hover: #1f3266; --primary-text: #fff;
+  --accent-predict: #2f5bd6; --accent-recommend: #2f5bd6; --accent-report: #0e1d44;
+  --ok: #2f8f57; --ok-bg: #e5f4ec; --warn: #a86d14; --warn-bg: #fbf1df;
+  --danger: #c94545; --danger-bg: #fbeaea; --info: #2f5bd6; --info-bg: #e8eefc;
+  --neutral: #465065; --neutral-bg: #eef0f4;
+  --text: #1a2233; --text-muted: #465065; --text-faint: #7d8699;
+  --border: #e3e7ee; --border-strong: #0e1d44; --surface-muted: #f5f7fb;
+  --radius-sm: 4px; --radius: 6px; --shadow: none;
+  --cx-blue: #2f5bd6; --cx-blue-soft: #e8eefc;
+  display: flex; flex-direction: column; gap: 14px;
+  color: var(--text); font-size: 14px; line-height: 1.5;
+
+  /* 제목줄: 큰 제목 · 모듈 설명 · 실행 버튼 */
+  & .cx-title { display: flex; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
+  & .cx-title h1 { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -.02em; word-break: keep-all; }
+  & .cx-title .cx-mod { font-size: 13px; color: var(--text-muted); padding-bottom: 4px; }
+  & .cx-title .cx-sp { flex: 1; }
+  & .cx-lead { margin: -6px 0 0; font-size: 13px; color: var(--text-muted); word-break: keep-all; }
+
+  /* 카드 */
+  & .ui-stack { gap: 14px; }
+  & .ui-grid { gap: 14px; }
+  & .ui-card { gap: 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 6px; box-shadow: none; }
+  & .ui-card-title { font-size: 15px; font-weight: 800; }
+  & .ui-section-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 800; }
+  & .ui-section-title::before { content: ""; flex: none; width: 26px; height: 26px; border-radius: 4px;
+    background: var(--cx-blue-soft) linear-gradient(var(--cx-blue), var(--cx-blue)) center / 10px 10px no-repeat; }
+  & .ui-muted { color: var(--text-faint); font-size: 13px; }
+
+  /* 버튼 · 배지 · 알림 · 표 */
+  & .ui-btn { border: 1px solid var(--primary); color: var(--primary); background: #fff; border-radius: 4px; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+  & .ui-btn:hover:not(:disabled) { background: #e9ecf3; }
+  & .ui-btn-primary { background: var(--primary); color: #fff; }
+  & .ui-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  & .ui-badge { border-radius: 3px; padding: 1px 8px; font-size: 13px; }
+  & .ui-alert { border-left: 3px solid currentColor; border-radius: 0 4px 4px 0; padding: 8px 12px; color: var(--text-muted); }
+  & .ui-alert-warn { border-left-color: var(--warn); }
+  & .ui-alert-danger { border-left-color: var(--danger); }
+  & .ui-table th { background: var(--surface-muted); color: var(--text-muted); border-top: 1px solid var(--border); }
+  & .ui-table td { color: var(--text); }
+
+  /* 아래 주의 상자 (모든 화면 공통 문구) */
+  & .cx-foot { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; padding: 8px 14px; font-size: 13px;
+    color: var(--text-muted); background: var(--warn-bg); border: 1px solid #efd9ae; border-left: 4px solid var(--warn); border-radius: 4px; }
+  & .cx-foot b { display: inline-flex; align-items: center; gap: 6px; color: var(--warn); }
+  & .cx-foot b::before { content: "!"; width: 16px; height: 16px; display: grid; place-items: center; background: var(--warn); color: #fff; border-radius: 2px; font-size: 12px; }
+  & .cx-foot span { color: var(--text); font-weight: 600; }
+
+  @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
+  @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
+/* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
   & .mini-frame-card {
     padding: 0;
     overflow: hidden;
