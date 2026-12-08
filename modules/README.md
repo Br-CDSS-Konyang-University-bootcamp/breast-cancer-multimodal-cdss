@@ -41,6 +41,23 @@ def run(patient: dict, results: dict) -> dict:
   다만 `module.py`가 자기 폴더를 `sys.path`에 넣는 방식이면, 같은 이름(`src`)을 쓰는 모듈은 하나만 둡니다.
 - 큰 데이터 · 가중치 · BCNB에서 나온 파일은 git에 올리지 않습니다 (루트 README "데이터 원칙").
 
+## 원래 리포지토리와 맞추기 (git subtree)
+
+`prescription/`과 `recurrence/`는 원래 리포지토리를 커밋 이력째 넣은 것입니다 (2026-12-08). **자동으로 맞춰지지 않습니다.**
+원래 리포지토리에서 머지한 변경을 가져오려면, 이 리포지토리 최상위에서 아래를 실행하고 PR로 올립니다.
+
+```powershell
+git subtree pull --prefix=modules/prescription https://github.com/Br-CDSS-Konyang-University-bootcamp/prescription_model_breast_cancer.git main -m "처방 추천: mini main 반영"
+```
+
+```powershell
+git subtree pull --prefix=modules/recurrence https://github.com/seonjinj0616-cyber/Recur_prediction_model-breast-cancer-.git main -m "원격 재발 위험: 모듈 1 main 반영"
+```
+
+- 같은 파일을 양쪽에서 고치면 충돌이 나므로, 한 모듈은 **한 곳에서만** 고칩니다.
+- git에 없는 로컬 파일(가상 병원 DB, BCNB 원자료, `qdrant_db`, `.h5` 등)은 따라오지 않습니다. 원래 폴더에서 복사하거나 다시 만듭니다.
+- 모듈 자체 시험은 그 폴더에서 돌립니다: `cd modules/prescription; python -m pytest`
+
 ## 기존 코드를 옮길 때
 
 1. 자기 코드를 `modules/<id>/` 아래로 옮깁니다 (예: `modules/recurrence/module1_recurrence/`).
