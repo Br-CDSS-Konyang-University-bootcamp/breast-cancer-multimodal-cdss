@@ -9,7 +9,7 @@ recommend()·make_conditions_checker()는 patient_state를 받지 않는다. 확
 - 진단: grade, histology
 - 병기: stage.ct·cn → ctnm, stage.pt·pn → ptnm, stage.ypt·ypn·yp_size_mm → yptnm, c·p 크기, 병기군, 림프절 수, 수술 가능
   (N은 양성·음성만 확정하므로 N1·N0·NX로 적는다. 급여 조건은 양성·음성만 본다)
-- pCR, PD-L1 점수 (markers.PD-L1.detail), 재발 (recurrence_type → 재발 종류·재발 부위 근치 수술), 재발·전이일, 전이 부위
+- pCR, PD-L1 점수 (markers.PD-L1.detail. 의사가 상태를 바꿨으면 확정 상태로, D #211), 재발 (recurrence_type → 재발 종류·재발 부위 근치 수술), 재발·전이일, 전이 부위
 - 기준일 나이·4주 이내 투여, 간주 차수, 이전 요법 (prior_regimens → treatment_history), anthracycline 누적 용량
 - biomarker_record 모양: 아형, 분자 아형, 병기 범주, 차수, 마커, 이전 치료 계열 모두 확정값에서 (biomarker_view).
   B assess() 결과에서는 검사 권고(tests_needed)만 받는다 (patient_state로 검사 기록이 있는지 보는 규칙, 2026-12-07).
@@ -31,6 +31,24 @@ RECURRENCE = {"none": "none", "distant": "distant", "locoregional_curative": "lo
 
 def _items(confirmed_state):
     return (confirmed_state or {}).get("items") or {}
+
+
+PDL1_CUTOFF = 10   # 확정값 PD-L1 positive = 22C3 CPS 10 이상 (schemas/confirmed_state.json, 급여 4가-6·7)
+
+
+def _pdl1(item):
+    """급여 조건(pdl1_22c3_cps)이 읽는 PD-L1 점수 {assay, score_type, score}. 보통은 확정 칸 detail의 검사 점수.
+    화면 1은 점수를 고칠 수 없어, 의사가 상태를 바꿨으면(changed·corrected) 확정 상태로 판정한다 (D #211 검토 2026-12-08):
+    positive → 22C3 CPS 10(기준값), negative → 22C3 CPS 0, 그 밖(검사 안 함·기록 없음) → 점수 없음(알 수 없음).
+    이때 점수는 잰 값이 아니라 확정 상태를 나타내는 값이다"""
+    detail = item.get("detail") or {}
+    pdl1 = {k: detail[k] for k in ("assay", "score_type", "score") if k in detail}
+    if item.get("status") not in ("changed", "corrected"):
+        return pdl1
+    status = item.get("confirmed")
+    if status in ("positive", "negative"):
+        return {"assay": "22C3", "score_type": "CPS", "score": PDL1_CUTOFF if status == "positive" else 0}
+    return {}
 
 
 def confirmed_values(confirmed_state):
@@ -133,8 +151,7 @@ def state_from_confirmed(confirmed_state):
                   "recurrence_day": _cell(g("recurrence_day")), "metastasis_day": _cell(g("metastasis_day"))}
     if rtype == "locoregional_curative":   # 재발 부위 근치 수술 (급여 '절제 가능한 국소 재발')
         recurrence.update(surgery=_cell("yes"), surgery_intent=_cell("curative"))
-    pdl1 = (((_items(confirmed_state).get("markers") or {}).get("PD-L1") or {}).get("detail") or {})
-    pdl1 = {k: pdl1[k] for k in ("assay", "score_type", "score") if k in pdl1}
+    pdl1 = _pdl1(((_items(confirmed_state).get("markers") or {}).get("PD-L1") or {}))
     anthra = g("anthracycline_cumulative")
     fields = {
         "patient": patient,

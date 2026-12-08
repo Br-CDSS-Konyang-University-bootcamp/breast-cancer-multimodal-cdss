@@ -248,3 +248,14 @@ def test_conditions_checker_and_recommend_read_confirmed():
          "page_end": 1, "section_path": ["s"], "text": "t", "drugs": []}   # 청크가 없으면 LLM을 부르지 않으므로 하나
     recommend(change(cs, "subtype", "TNBC"), tests, [g], [], lambda text: prompts.append(text) or '{"options": []}', {}, "test")
     assert '"subtype": "TNBC"' in prompts[0]
+
+
+def test_pdl1_changed_status_is_judged_by_status():
+    """화면 1은 PD-L1 점수를 고칠 수 없어, 의사가 상태를 바꾸면 확정 상태로 판정한다 (D #211 검토 2026-12-08)."""
+    tests, cs = load("VC-0104")   # 22C3 CPS 12, positive
+    assert judge("pdl1_22c3_cps", "gte", 10, tests, cs) is True
+    assert judge("pdl1_22c3_cps", "gte", 10, tests, change(cs, "PD-L1", "negative", marker=True)) is False
+    assert judge("pdl1_22c3_cps", "gte", 10, tests, change(cs, "PD-L1", "not_done", marker=True)) is None
+    tests, cs = load("VC-0115")   # 22C3 CPS 2, negative
+    assert judge("pdl1_22c3_cps", "gte", 10, tests, cs) is False
+    assert judge("pdl1_22c3_cps", "gte", 10, tests, change(cs, "PD-L1", "positive", marker=True)) is True
