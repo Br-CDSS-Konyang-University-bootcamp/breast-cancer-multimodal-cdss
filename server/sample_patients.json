@@ -25,5 +25,14 @@
     "stage": "S2",
     "stage_label": "진단 · 생검",
     "neoadjuvant": false
+  },
+  {
+    "id": "VC-0101",
+    "age": 72,
+    "histology": "침윤성 유관암",
+    "subtype": "HR+/HER2−",
+    "stage": "전이",
+    "stage_label": "내분비 2차 결정",
+    "neoadjuvant": false
   }
 ]
