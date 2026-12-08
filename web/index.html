@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BC-CDSS · 유방암 치료 경로 보조 시스템 (연구용)</title>
+  <link rel="stylesheet" href="shared/tokens.css">
+  <link rel="stylesheet" href="shared/base.css">
+  <!-- 모듈 화면의 panel.css는 shell.js가 모듈을 열 때 붙인다 -->
+</head>
+<body>
+  <div class="shell">
+    <aside class="shell-sidebar">
+      <label class="shell-patient-picker">환자 <select id="patient-select" aria-label="환자 고르기"></select></label>
+      <div class="shell-caption">치료 순서 모듈</div>
+      <nav class="shell-nav" id="module-nav" aria-label="모듈"></nav>
+      <div class="shell-sidebar-foot">연구용 · 진단 대체 아님</div>
+    </aside>
+    <main class="shell-main">
+      <header class="shell-patient-bar">
+        <span class="shell-patient-name" id="patient-name"></span>
+        <span class="shell-stage" id="patient-stage"></span>
+      </header>
+      <section class="shell-workspace" id="workspace">
+        <div class="shell-empty">불러오는 중…</div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="shared/shell.js"></script>
+</body>
+</html>

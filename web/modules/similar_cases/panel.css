@@ -1,0 +1,7 @@
+/* 병리적 유사 환자 조회 화면 전용 스타일. 파일 전체를 [data-module="similar_cases"] { } 하나로 감쌉니다 (다른 화면에 새지 않게).
+   색 · 간격은 shared/tokens.css의 var(--...)를 씁니다. */
+[data-module="similar_cases"] {
+  & .result {
+    border-left: 4px solid var(--accent-predict);
+  }
+}

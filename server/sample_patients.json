@@ -1,0 +1,29 @@
+[
+  {
+    "id": "BC-0427",
+    "age": 54,
+    "histology": "침윤성 유관암",
+    "subtype": "HR+/HER2−",
+    "stage": "S3",
+    "stage_label": "치료 계획",
+    "neoadjuvant": false
+  },
+  {
+    "id": "BC-0512",
+    "age": 47,
+    "histology": "침윤성 유관암",
+    "subtype": "HR−/HER2+",
+    "stage": "S5",
+    "stage_label": "수술 후 병리",
+    "neoadjuvant": true
+  },
+  {
+    "id": "BC-0603",
+    "age": 62,
+    "histology": "침윤성 소엽암",
+    "subtype": "HR+/HER2−",
+    "stage": "S2",
+    "stage_label": "진단 · 생검",
+    "neoadjuvant": false
+  }
+]

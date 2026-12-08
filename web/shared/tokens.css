@@ -1,0 +1,65 @@
+/* 공용 디자인 값: 색 · 글꼴 · 글자 크기 · 간격 · 모서리.
+   모든 화면이 이 값을 var(--이름)으로 가져다 씁니다. 바꾸려면 팀과 합의한 뒤 여기서만 바꿉니다. */
+:root {
+  --font-sans: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* 바탕 · 글자 */
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f7;
+  --border: #dcdfe7;
+  --border-strong: #b9bdca;
+  --text: #1d1f2b;
+  --text-muted: #5d6273;
+  --text-faint: #8a8fa0;
+
+  /* 사이드바 */
+  --sidebar-bg: #2a2a3b;
+  --sidebar-item: #34344a;
+  --sidebar-item-hover: #3e3e57;
+  --sidebar-item-active: #47476a;
+  --sidebar-text: #f3f3f8;
+  --sidebar-muted: #a3a3b8;
+
+  /* 모듈 종류별 색 (사이드바 번호 · 결과 테두리) */
+  --accent-predict: #3b3f99;
+  --accent-recommend: #8a5a1c;
+  --accent-report: #55556b;
+  --primary: #3b3f99;
+  --primary-hover: #30347f;
+  --primary-text: #ffffff;
+
+  /* 상태 색 (배지 · 알림) */
+  --ok: #1f7a4d;
+  --ok-bg: #e3f4ea;
+  --warn: #9a6400;
+  --warn-bg: #fdf1dc;
+  --danger: #b42318;
+  --danger-bg: #fde8e6;
+  --info: #2f5aa8;
+  --info-bg: #e5edfa;
+  --neutral: #4b4f60;
+  --neutral-bg: #ececf2;
+
+  /* 글자 크기 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+
+  /* 간격 · 모서리 · 그림자 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow: 0 1px 2px rgba(20, 20, 40, 0.06), 0 2px 8px rgba(20, 20, 40, 0.05);
+
+  --sidebar-width: 260px;
+}

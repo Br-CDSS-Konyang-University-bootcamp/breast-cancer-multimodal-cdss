@@ -1,0 +1,213 @@
+/* 공용 틀: 기본 글꼴, 화면 껍데기(shell-), 공용 부품(ui-).
+   모듈 화면은 ui- 부품을 가져다 쓰고, 자기 배치는 web/modules/<id>/panel.css에서 따로 정합니다. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* hidden 속성이 ui-card 등의 display보다 이기게 */
+[hidden] { display: none !important; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1, h2, h3, h4 { margin: 0; line-height: 1.3; }
+p { margin: 0; }
+button, select, input, textarea { font: inherit; color: inherit; }
+
+/* ───────── 화면 껍데기 (shell-) : 사이드바 · 환자 바 · 작업 영역 ───────── */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.shell-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+}
+
+.shell-patient-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--sidebar-item);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+.shell-patient-picker select {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1);
+  background: transparent;
+  border: 0;
+  color: var(--sidebar-text);
+  font-weight: 700;
+}
+
+.shell-patient-picker select option { color: var(--text); }
+
+.shell-caption { font-size: var(--text-xs); color: var(--sidebar-muted); padding: 0 var(--space-1); }
+
+.shell-nav { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.shell-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--sidebar-item);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--sidebar-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shell-nav-item:hover:not(:disabled) { background: var(--sidebar-item-hover); }
+.shell-nav-item[aria-current="page"] { background: var(--sidebar-item-active); box-shadow: inset 3px 0 0 var(--sidebar-text); }
+.shell-nav-item:focus-visible { outline: 2px solid var(--sidebar-text); outline-offset: 2px; }
+.shell-nav-item:disabled { cursor: not-allowed; color: var(--sidebar-muted); background: transparent; border: 1px solid var(--sidebar-item); }
+
+.shell-nav-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: var(--accent-predict);
+}
+
+.shell-nav-item.kind-recommend .shell-nav-num { background: var(--accent-recommend); }
+.shell-nav-item.kind-report .shell-nav-num { background: var(--accent-report); }
+.shell-nav-item:disabled .shell-nav-num { background: var(--sidebar-item); }
+
+.shell-nav-text { display: flex; flex-direction: column; min-width: 0; }
+.shell-nav-title { font-weight: 700; font-size: var(--text-sm); }
+.shell-nav-sub { font-size: var(--text-xs); color: var(--sidebar-muted); }
+
+.shell-sidebar-foot { margin-top: auto; font-size: var(--text-xs); color: var(--sidebar-muted); padding: 0 var(--space-1); }
+
+.shell-main { display: flex; flex-direction: column; min-width: 0; }
+
+.shell-patient-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.shell-patient-name { font-weight: 700; }
+
+.shell-stage {
+  padding: var(--space-1) var(--space-3);
+  background: var(--neutral-bg);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.shell-workspace { flex: 1; padding: var(--space-5); min-width: 0; }
+
+.shell-empty {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+/* ───────── 공용 부품 (ui-) : 모듈 화면에서 가져다 씀 ───────── */
+
+.ui-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.ui-muted { color: var(--text-muted); font-size: var(--text-sm); }
+
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.ui-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ui-card-title { font-size: var(--text-lg); font-weight: 700; }
+.ui-section-title { font-size: var(--text-md); font-weight: 700; }
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ui-btn:hover:not(:disabled) { background: var(--surface-muted); }
+.ui-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.ui-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+.ui-badge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--neutral);
+  background: var(--neutral-bg);
+}
+
+.ui-badge-ok { color: var(--ok); background: var(--ok-bg); }
+.ui-badge-warn { color: var(--warn); background: var(--warn-bg); }
+.ui-badge-danger { color: var(--danger); background: var(--danger-bg); }
+.ui-badge-info { color: var(--info); background: var(--info-bg); }
+
+.ui-alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--info); background: var(--info-bg); }
+.ui-alert-warn { color: var(--warn); background: var(--warn-bg); }
+.ui-alert-danger { color: var(--danger); background: var(--danger-bg); }
+
+.ui-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.ui-table th, .ui-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.ui-table th { color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+.ui-table td { overflow-wrap: anywhere; }
+
+.ui-code { font-family: var(--font-mono); font-size: var(--text-xs); }
+
+/* 좁은 화면: 사이드바를 위로 */
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .shell-workspace { padding: var(--space-4); }
+  .shell-patient-bar { padding: var(--space-3) var(--space-4); }
+}

@@ -1,0 +1,7 @@
+/* 원격 재발 위험 예측 화면 전용 스타일. 파일 전체를 [data-module="recurrence"] { } 하나로 감쌉니다 (다른 화면에 새지 않게).
+   색 · 간격은 shared/tokens.css의 var(--...)를 씁니다. */
+[data-module="recurrence"] {
+  & .result {
+    border-left: 4px solid var(--accent-predict);
+  }
+}

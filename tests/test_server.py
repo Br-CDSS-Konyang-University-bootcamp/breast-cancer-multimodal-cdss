@@ -1,0 +1,58 @@
+"""서버 API와 화면 파일 주소."""
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from server import app, registry
+
+
+@pytest.fixture
+def base(tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, "RUNS_DIR", tmp_path / "runs")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(registry.load_all()))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+def call(url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+    try:
+        with urllib.request.urlopen(req) as res:
+            return res.status, res.headers.get("Content-Type"), res.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Content-Type"), e.read()
+
+
+def test_static_files(base):
+    status, ctype, body = call(base + "/")
+    assert status == 200 and ctype.startswith("text/html") and b"shell.js" in body
+    status, ctype, _ = call(base + "/shared/shell.js")
+    assert status == 200 and ctype.startswith("text/javascript")
+    assert call(base + "/../server/app.py")[0] == 404
+    assert call(base + "/%2e%2e/server/app.py")[0] == 404
+
+
+def test_api_flow(base):
+    patients = json.loads(call(base + "/api/patients")[2])
+    pid = patients[0]["id"]
+    modules = json.loads(call(f"{base}/api/modules?patient={pid}")[2])
+    assert [m["id"] for m in modules] == list(registry.ORDER)
+
+    status, _, body = call(f"{base}/api/modules/lymph_node/run", {"patient_id": pid})
+    assert status == 200 and json.loads(body)["module"] == "lymph_node"
+    results = json.loads(call(f"{base}/api/results?patient={pid}")[2])
+    assert list(results) == ["lymph_node"]
+
+
+def test_api_errors(base):
+    assert call(f"{base}/api/modules?patient=NOPE")[0] == 404
+    assert call(f"{base}/api/modules/nope/run", {"patient_id": "BC-0427"})[0] == 404
+    status, _, body = call(f"{base}/api/modules/recurrence/run", {"patient_id": "BC-0512"})
+    assert status == 409 and "선행항암" in json.loads(body)["error"]

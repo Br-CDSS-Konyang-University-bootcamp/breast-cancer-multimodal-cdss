@@ -1,0 +1,10 @@
+[project]
+name = "breast-cancer-multimodal-cdss"
+version = "0.1.0"
+description = "Multimodal clinical decision support system for breast cancer treatment (research and education use only)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+# 공통 시험만 돈다. 모듈별 시험은 python -m pytest modules/<id>/tests
+testpaths = ["tests"]
+pythonpath = ["."]

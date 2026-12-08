@@ -1,0 +1,25 @@
+# 실행 결과
+/runs/
+
+# 데이터 · 가중치 · 대용량. /data/는 최상위만 (mini의 data/는 그 폴더 규칙을 따름)
+/data/
+*.svs
+*.h5
+*.db
+*.npy
+*.npz
+*.parquet
+*.pt
+*.pth
+*.part
+
+# 파이썬 · 시험 캐시, 가상환경
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# 비밀번호 · API 키, 개인 설정
+.env
+CLAUDE.local.md
+.vscode/
