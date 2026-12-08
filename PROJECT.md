@@ -153,6 +153,15 @@ git에는 없지만 실행에 필요한 파일입니다. 원래 폴더에서 복
 |---|---|---|
 | 처방 추천 | 지침 · 급여 검색 색인, 급여 청크 · `index_status.json` | `modules/prescription/data/qdrant_db/`, `modules/prescription/data/reimbursement/` |
 | 처방 추천 | LLM (qwen3:14b) | GPU 서버 SSH 터널 주소를 환경 변수 `CDSS_LLM_HOST`에 넣음 (예: `http://127.0.0.1:11435`). 없으면 이 PC의 Ollama |
+| 처방 추천 | 파이썬 패키지 (`qdrant-client`, `sentence-transformers`, `jsonschema` 등) | 서버를 mini와 같은 conda 환경 `team_project`에서 켬 (아래) |
+
+처방 추천까지 쓰려면 GPU 서버 터널을 연 창을 둔 채로 서버를 이렇게 켭니다.
+
+```powershell
+conda activate team_project; $env:CDSS_LLM_HOST = "http://127.0.0.1:11435"; python -m server.app
+```
+
+(2026-12-08 확인: VC-0101을 GPU 서버 qwen3:14b로 새로 추천해 48초, mini 저장 결과와 후보 · 근거 · 급여 · 인용이 같음)
 | 처방 추천 | 저장된 추천 결과 (있으면 LLM 없이 바로 보임) | `modules/prescription/data/app/runs/cdss/<사례>/c1.json` |
 | 가상 병원 BCNB | BCNB 원자료 · 차트 | `modules/prescription/data/virtual_hospital/local/` |
 | 원격 재발 위험 | 발현 행렬 · 슬라이드 feature | `modules/recurrence/data/` (받는 법은 `module1_recurrence/data/scripts/`) |
