@@ -1,0 +1,99 @@
+# 3 병리적 유사 환자 조회 (모듈 4-B, 담당 D)
+
+새 환자와 **아형·종양 크기(pT)·림프절(pN)이 같은** TCGA-BRCA 과거 환자 중에서, 종양 사진(H&E)과 나이가 가장 비슷한 10명을 찾아 그들의 치료와 경과를 보여 줍니다.
+새 확률이나 진단은 만들지 않습니다. 과거 사례이며 치료 권고가 아닙니다.
+
+## 0. 통합 화면에서 쓰기
+
+1. **검색 DB 준비 (처음 한 번, git에 없음).** 팀 규칙상 `.npz`는 올리지 않아서 DB는 각자 복사합니다.
+   담당자(D)에게 `hoptimus_v7` 폴더(8MB: `patients.csv`, `embeddings.npz`, `debias_proj.npz`)를 받아
+   `modules/similar_cases/db/hoptimus_v7/`에 넣습니다. 전체 DB가 있으면 `python scripts/slim_db.py <전체 DB> db/hoptimus_v7`로 만들어도 됩니다.
+2. 서버를 numpy · pandas가 있는 환경에서 켭니다 (예: `team_project`): 리포지토리 최상위에서 `python -m server.app`.
+3. 사이드바 "병리적 유사 환자 조회" → "유사 환자 찾기".
+
+- DB나 패키지가 없으면 버튼이 꺼지고 이유가 보입니다 ("검색 DB 없음 · README 참고"). 선행항암 환자도 꺼집니다.
+- 입력: 처방 모듈에 그 환자의 확정 파일(`<차트>/expected/confirmed_state.json`)이 있으면 그 값(아형, pT, pN, 나이, 폐경, 전이 여부)을 쓰고,
+  없으면 환자 정보 칸(`subtype`, `age`, 있으면 `pt` · `pn`)만 씁니다. pT · pN이 없으면 아형으로만 거릅니다.
+- 사진: 환자 칸 `slide_h5`(팀 모듈 1 형식 `.h5` 경로)가 있으면 사진까지 비교합니다. 없으면 임상 조건 + 나이로 순위를 매깁니다.
+- 결과 `data`는 `schemas/similar_patients.schema.json` 형식이고, 서버가 `runs/<환자>/similar_cases.json`에 저장합니다.
+- 서버 연결 코드는 `module.py`, 화면은 `web/modules/similar_cases/`.
+
+아래 1~6은 이 폴더만 따로 쓸 때입니다 (명령은 이 폴더에서).
+
+## 1. 설치 (처음 한 번)
+
+Python 3.10 이상. 팀 `team_project` 환경이면 아래 패키지가 대부분 이미 있습니다.
+
+```powershell
+conda install -n team_project numpy pandas jsonschema pytest h5py
+```
+
+conda를 안 쓰면 `pip install -r requirements.txt`.
+`h5py`는 내 슬라이드 특징 파일(`.h5`)로 검색할 때만 필요합니다.
+
+## 2. 따로 써 보기 (DB 준비 뒤)
+
+| 하고 싶은 것 | 명령 |
+|---|---|
+| 테스트 | `python -m pytest` (31개, 몇 초) |
+| 화면 띄우기 | `python app/screen4b.py` → http://127.0.0.1:8502 |
+| 확정 파일로 검색 | `python scripts/query.py --confirmed examples/confirmed_state_example.json` |
+| DB 환자를 새 환자처럼 검색 | `python scripts/query.py --pid TCGA-3C-AALI` |
+| 슬라이드 특징까지 넣어 검색 | `python scripts/query.py --confirmed <파일> --h5 <환자>.h5` |
+| 결과를 JSON으로 저장 | 위 명령 뒤에 `--json out/<이름>.json` |
+
+- 화면은 `examples/`의 예시 파일과, 팀 레포의 화면 1 저장 파일(`data/input/confirmed/`)·가상 차트 정답(`tests/fixtures/virtual_charts/`)을 목록에 띄웁니다. 확정 파일은 `modules/prescription/`에서 찾습니다. 다른 곳이면 `--team <폴더>`.
+- 화면 검색 결과는 `out/<환자>/<시각>.json`에 저장됩니다(git에 안 올라감).
+- 팀 코드는 import하지 않고, 팀의 `confirmed_state` JSON 형식(`items.*.confirmed`)만 읽습니다.
+
+## 3. 파이썬에서 직접 부르기
+
+```python
+import sys; sys.path.append("modules/similar_cases")
+from retrieval.api import load, query_from_confirmed, find_similar, render_card
+
+db = load("modules/similar_cases/db/hoptimus_v7")
+res = find_similar(db, query_from_confirmed(confirmed_state), None)  # 사진 없이: 임상 조건 + 나이
+print(render_card(res))  # 사람이 읽는 카드 (마크다운)
+```
+
+- 결과 형식: `schemas/similar_patients.schema.json` (버전 0.4).
+- 사진도 쓰려면 `vec = query_vector(db, embed_h5("환자.h5"))`를 만들어 `None` 자리에 넣습니다. `.h5`는 팀 모듈 1 파이프라인(CellViT + H-optimus-0) 출력 형식입니다.
+
+## 4. 폴더
+
+| 경로 | 내용 |
+|---|---|
+| `retrieval/` | 검색 코드. `api.py`(입구), `search.py`(필터 + 순위), `db.py`(타일 고르기, DB 읽기), `treatment.py`(치료 요약) |
+| `app/` | 4-B 화면 (표준 라이브러리 서버 + HTML 한 장) |
+| `module.py` | 통합 서버 연결 (`MODULE` · `check()` · `run()`) |
+| `db/hoptimus_v7/` | 검색 DB (git 제외, 0번 참고): TCGA-BRCA 673명. `patients.csv`(임상·치료·경과), `embeddings.npz`(사진 벡터), `debias_proj.npz`(새 슬라이드 보정값) |
+| `schemas/` | 결과 JSON 형식 |
+| `examples/` | 시험용 확정 파일 (지어낸 환자) |
+| `scripts/query.py` | 명령줄 검색 |
+| `scripts/` 나머지 | DB를 처음부터 다시 만드는 스크립트 (아래 5) |
+| `tests/` | `python -m pytest` |
+
+## 5. DB를 다시 만들 때만 (보통은 필요 없음)
+
+GPU 서버와 슬라이드 약 400GB가 필요합니다.
+
+1. `scripts/build_pool.py <팀 레포>`: 후보 환자 목록 (팀 A 수용체 변환 + B 아형 규칙)
+2. `scripts/sample_cohort.py`: 400명 샘플링, 병원 단위 분할
+3. `scripts/download_slides.py --out <OneDrive 밖 폴더>`: GDC에서 슬라이드 받기
+4. 팀 모듈 1 파이프라인으로 `.h5` 만들기 (서버)
+5. `scripts/build_db.py` → `build_learned.py` → `build_debias.py`: DB v7
+6. `scripts/slim_db.py <v7 폴더> <출력 폴더>`: 레포용으로 검색에 필요한 값만 남기기 (85MB → 8MB)
+
+평가는 `scripts/eval_outcomes.py` (병원 단위 5-fold).
+
+## 6. 데이터 출처와 쓰지 않은 것
+
+- **TCGA-BRCA**: GDC 공개(open-access) 데이터. 경과(PFI)는 TCGA-CDR(Liu et al., *Cell* 2018).
+- **사진 특징**: H-optimus-0(Bioptimus, Apache-2.0), 종양 타일은 팀 모듈 1의 CellViT 결과로 골랐습니다.
+- 레포에 **넣지 않은 것**과 이유:
+  - 검색 DB `.npz`: 팀 규칙(.npz 제외)에 따라 각자 복사.
+  - 슬라이드(`.svs`)와 타일 특징(`.h5`): 너무 큼(수백 GB).
+  - METABRIC, BCNB 값과 벡터: 재배포가 금지된 데이터라 검증 숫자만 발표 자료에 씁니다.
+  - 실험 스크립트(`exp_*` 등), 처음 계획의 ResNet50 파이프라인: 결과물에 안 쓰여서 개인 폴더에만 둡니다.
+- 진행 경과와 결정 이유는 담당자의 작업 정리 문서에 있습니다.
