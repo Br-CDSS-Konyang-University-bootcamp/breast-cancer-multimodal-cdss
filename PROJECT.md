@@ -64,11 +64,11 @@ breast-cancer-multimodal-cdss/
 | `lymph_node/` | 1 림프절 전이 예측 | A | 생검 H&E (+임상) → 림프절 전이 확률, 3구간 (N0 / 1–2개 / 3개 이상). BCNB 학습, TCGA 외부 검증 | 자리 표시 결과. A가 코드를 옮겨 `run()` 연결 |
 | `recurrence/` | 2 원격 재발 위험 예측 | C | H&E로 읽히는 재발 유전자 → 10년 원격 재발 위험 (Oncotype 검사 권고 근거). TCGA · METABRIC · SCAN-B. 코드는 `module1_recurrence/`, 문서는 `docs/` | 코드는 옮김(subtree). `module.py`는 자리 표시, C가 `run()` 연결 |
 | `similar_cases/` | 3 병리적 유사 환자 조회 | D | 절제 H&E + 임상 → 비슷한 과거 환자 k명의 치료 · 경과 (4-B 파트 2, TCGA) | 자리 표시 결과. D가 코드를 옮겨 `run()` 연결 |
-| `prescription/` | 4 처방 추천 (mini) | 공동 | mini 전체: 입력 → 바이오마커 → 확정 → 지침 검색(RAG) · LLM 추천 · 급여 판정, 가상 병원 | **연결됨.** 차트가 있는 환자(예: VC-0101)는 mini 추천 결과가 보임 |
+| `prescription/` | 4 처방 추천 (mini) | 공동 | mini 전체: 입력 → 바이오마커 → 확정 → 지침 검색(RAG) · LLM 추천 · 급여 판정, 가상 병원 | **연결됨.** 패널 안에 mini 화면 1(처방 조건 확정) → 화면 2(처방 추천 · 선택)를 그대로 엶. [결과 가져오기]로 최신 확정 · 추천 · 선택을 통합 리포트로 |
 | `report/` | R 통합 리포트 | D | 앞 모듈 결과를 모아 환자 한 명의 리포트로 만듦 | 각 모듈 요약만 모음. LLM 리포트 문장은 D가 연결 |
 
 - 선행항암 환자는 원격 재발 · 유사 환자 버튼이 꺼집니다 (두 모듈 모두 치료 전 조직 기준).
-- 처방 추천은 그 환자의 mini 차트(`expected/confirmed_state.json`)가 없으면 꺼집니다.
+- 처방 추천은 그 환자의 mini 차트(`<사례>/chart.txt` + `expected/patient_state.json`)가 없으면 꺼집니다.
 - 가상 병원 데이터는 처방 모듈 안(`modules/prescription/src/virtual_hospital/`, `data/virtual_hospital/`)에 그대로 있습니다.
 
 ### ③ `web/` — 화면 작업공간
@@ -154,6 +154,9 @@ git에는 없지만 실행에 필요한 파일입니다. 원래 폴더에서 복
 | 처방 추천 | 지침 · 급여 검색 색인, 급여 청크 · `index_status.json` | `modules/prescription/data/qdrant_db/`, `modules/prescription/data/reimbursement/` |
 | 처방 추천 | LLM (qwen3:14b) | GPU 서버 SSH 터널 주소를 환경 변수 `CDSS_LLM_HOST`에 넣음 (예: `http://127.0.0.1:11435`). 없으면 이 PC의 Ollama |
 | 처방 추천 | 파이썬 패키지 (`qdrant-client`, `sentence-transformers`, `jsonschema` 등) | 서버를 mini와 같은 conda 환경 `team_project`에서 켬 (아래) |
+| 처방 추천 | mini가 저장하는 확정 · 추천 · 의사 선택 (자동으로 생김) | `modules/prescription/data/input/confirmed/`, `data/app/recommendations/`, `data/app/decisions/` |
+| 가상 병원 BCNB | BCNB 원자료 · 차트 | `modules/prescription/data/virtual_hospital/local/` |
+| 원격 재발 위험 | 발현 행렬 · 슬라이드 feature | `modules/recurrence/data/` (받는 법은 `module1_recurrence/data/scripts/`) |
 
 처방 추천까지 쓰려면 GPU 서버 터널을 연 창을 둔 채로 서버를 이렇게 켭니다.
 
@@ -161,10 +164,10 @@ git에는 없지만 실행에 필요한 파일입니다. 원래 폴더에서 복
 conda activate team_project; $env:CDSS_LLM_HOST = "http://127.0.0.1:11435"; python -m server.app
 ```
 
-(2026-12-08 확인: VC-0101을 GPU 서버 qwen3:14b로 새로 추천해 48초, mini 저장 결과와 후보 · 근거 · 급여 · 인용이 같음)
-| 처방 추천 | 저장된 추천 결과 (있으면 LLM 없이 바로 보임) | `modules/prescription/data/app/runs/cdss/<사례>/c1.json` |
-| 가상 병원 BCNB | BCNB 원자료 · 차트 | `modules/prescription/data/virtual_hospital/local/` |
-| 원격 재발 위험 | 발현 행렬 · 슬라이드 feature | `modules/recurrence/data/` (받는 법은 `module1_recurrence/data/scripts/`) |
+처방 추천을 처음 열면 통합 서버가 mini 화면 서버(`http://127.0.0.1:8511`, 포트는 `CDSS_MINI_PORT`)를 같은 환경으로 띄웁니다.
+mini 개발용 화면 서버(8501)와는 따로 돕니다.
+
+(2026-12-08 확인: VC-0101을 패널 안 mini 화면 1에서 확정 → 화면 2에서 GPU 서버 qwen3:14b로 추천 약 1분, 후보 2안이 mini 결과와 같음)
 
 ---
 

@@ -1,7 +1,18 @@
 /* 처방 추천 (mini) 화면 전용 스타일. 파일 전체를 [data-module="prescription"] { } 하나로 감쌉니다 (다른 화면에 새지 않게).
    색 · 간격은 shared/tokens.css의 var(--...)를 씁니다. */
 [data-module="prescription"] {
-  & .result {
-    border-left: 4px solid var(--accent-recommend);
+  & .mini-frame-card {
+    padding: 0;
+    overflow: hidden;
+    border-top: 4px solid var(--accent-recommend);
+  }
+
+  & .mini-frame {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 220px);
+    min-height: 640px;
+    border: 0;
+    background: var(--surface);
   }
 }

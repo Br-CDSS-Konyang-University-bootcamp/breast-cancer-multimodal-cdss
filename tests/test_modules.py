@@ -7,19 +7,17 @@ MODULES = registry.load_all()
 PATIENTS = patients.list_patients()
 
 
-FAKE_REC = {  # mini 화면 2 결과와 같은 모양 (LLM · Qdrant 없이 시험)
-    "recommendation": {"model": "fake", "options": [], "supportive_options": [{"therapy": "Denosumab"}],
-                       "tests_needed": [], "out_of_scope_reason": None},
-    "ranked": [{"therapy": "Elacestrant", "drugs": ["elacestrant"], "evidence": "LoE I, GoR A",
-                "reimbursement": "no_criteria", "reimbursement_reason": "", "citations": ["c1"]}],
-    "shown": 5, "schema_errors": [], "seconds": 1,
-}
+import json
 
 
 @pytest.fixture(autouse=True)
 def tmp_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(MODULES["prescription"], "recommend", lambda ref, confirmed, ps: FAKE_REC)
+    # 처방: 진짜 mini 화면 서버를 띄우지 않고, mini 저장 파일은 빈 임시 폴더에서 읽는다
+    rx = MODULES["prescription"]
+    monkeypatch.setattr(rx, "ensure_screen", lambda: "http://127.0.0.1:8511")
+    for name in ("CONFIRMED_DIR", "REC_DIR", "DECISION_DIR"):
+        monkeypatch.setattr(rx, name, tmp_path / name)
 
 
 @pytest.mark.parametrize("module_id", registry.ORDER)
@@ -59,14 +57,33 @@ def test_neoadjuvant_disables_recurrence():
     assert listed["recurrence"]["disabled_reason"] == "선행항암 · 비활성"
 
 
-def test_prescription_reads_mini_chart():
+def write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+
+
+def test_prescription_follows_mini_screens():
     rx = MODULES["prescription"]
-    assert rx.check(patients.get("BC-0427")) == "확정 상태 없음 · 비활성"   # 차트 없는 샘플 환자
-    assert rx.case_dir(patients.get("VC-0101")).parent.name == "VC-0101"
-    record = registry.run(MODULES, "prescription", patients.get("VC-0101"))
-    assert record["summary"] == "처방 후보 1안 · 1안 Elacestrant"
-    assert record["data"]["options"][0]["rank"] == 1
-    assert record["data"]["supportive_options"] == ["Denosumab"]
+    patient = patients.get("VC-0101")
+    assert rx.check(patients.get("BC-0427")) == "mini 차트 없음 · 비활성"   # 차트 없는 샘플 환자
+    assert rx.check(patient) is None
+
+    record = registry.run(MODULES, "prescription", patient)   # 화면 1 확정 전
+    assert record["summary"] == "화면 1 확정 전"
+    assert record["data"]["screen_url"] == "http://127.0.0.1:8511/?case=VC-0101"
+
+    write(rx.CONFIRMED_DIR / "VC-0101" / "v1.json", {})            # 화면 1 확정
+    assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 추천 전 (화면 2에서 만듦)"
+
+    write(rx.REC_DIR / "VC-0101" / "c1.json", {                     # 화면 2 추천
+        "recommendation": {"model": "fake", "out_of_scope_reason": None}, "shown": 5,
+        "ranked": [{"therapy": "Elacestrant", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria"}]})
+    assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 처방 후보 1안 · 1안 Elacestrant"
+
+    write(rx.DECISION_DIR / "VC-0101" / "v1.json", {                # 화면 2 의사 선택
+        "confirmed_state_ref": {"version": 1, "confirmed_at": "x"}, "action": "prescribe",
+        "therapy": "Elacestrant", "selected_rank": 1, "decided_at": "x"})
+    assert registry.run(MODULES, "prescription", patient)["summary"] == "v1 확정 · 의사 선택: Elacestrant"
 
 
 def test_bad_patient_id_rejected():

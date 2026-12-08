@@ -1,107 +1,142 @@
-"""처방 추천 (mini) 연결. 입력 → 바이오마커 → 확정 → 지침 검색 · 추천 · 급여.
+"""처방 추천 (mini) 연결. 화면 1 처방 조건 확정 → 화면 2 처방 추천 · 선택을 mini 화면 그대로 쓴다.
 
 이 폴더(modules/prescription/)가 team_project_mini 리포지토리 그대로다 (git subtree, 맞추는 법: modules/README.md).
-이 파일만 통합 리포지토리 것이고, mini 코드는 고치지 않고 불러 쓴다.
+이 파일만 통합 리포지토리 것이고, mini 코드는 고치지 않는다.
 
-- 입력: 환자의 차트 폴더 `<사례>/expected/`의 confirmed_state.json(의사 확정값)과 patient_state.json(검사 권고용).
-  사례 이름은 patient["chart_ref"], 없으면 patient["id"]. 차트가 없는 환자는 버튼을 끈다.
-- 실행: mini run_flow와 같은 일 (screen2.Recommender: C retrieve_for_recommend → B recommend, llm/config.toml [recommend]).
-  결과는 data/app/runs/cdss/<사례>/c1.json에 두고, 있으면 다시 쓴다 (git 제외).
-- 필요한 것 (git에 없음, 원래 mini 폴더에서 복사): data/qdrant_db/, data/reimbursement/의 청크 · index_status.json.
-  LLM: 환경 변수 CDSS_LLM_HOST (예: http://127.0.0.1:11435 = GPU 서버 SSH 터널). 없으면 이 PC의 Ollama.
-- 앞 모듈 결과(림프절 · 재발 · 유사 환자)는 아직 추천에 쓰지 않는다 (B recommend 입력에 칸이 없음).
+- 화면: mini 화면 서버(src/app/script/screen1.py)를 이 폴더에서 따로 띄우고, 통합 화면이 그 화면을 작업 영역 안에 연다
+  (web/modules/prescription/). 화면 1에서 [확정]하면 mini가 화면 2로 넘어가 추천을 만들고 의사가 처방을 고른다.
+  mini에서 화면을 고치면 subtree pull만으로 여기도 같아진다.
+- 서버 주소: http://127.0.0.1:<CDSS_MINI_PORT, 기본 8511>. 이미 떠 있으면 그대로 쓰고, 없으면 처음 열 때 띄운다.
+  mini 개발용 화면 서버(기본 8501)와 겹치지 않게 포트를 다르게 둔다.
+- LLM: 환경 변수 CDSS_LLM_HOST (예: http://127.0.0.1:11435 = GPU 서버 SSH 터널)를 mini --llm-host로 넘긴다.
+- run(): 화면 주소와, mini가 저장한 최신 확정(v<n>) · 추천 · 의사 선택을 읽어 요약한다 (통합 리포트용).
+  저장 위치는 mini 기본값: data/input/confirmed/, data/app/recommendations/, data/app/decisions/ (모두 git 제외).
+- 검색 색인(Qdrant 로컬)은 한 프로세스만 열 수 있어서, 추천은 mini 화면 서버만 만든다 (이 파일은 파일만 읽음).
 """
 from __future__ import annotations
 
+import atexit
 import json
 import os
+import re
+import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CASE_DIRS = (
+    HERE / "tests" / "fixtures" / "virtual_charts",
     HERE / "data" / "virtual_hospital" / "tcga" / "charts",
     HERE / "data" / "virtual_hospital" / "tcga_recur" / "charts",
     HERE / "data" / "virtual_hospital" / "local" / "bcnb" / "charts",
-    HERE / "tests" / "fixtures" / "virtual_charts",
 )
-RUN_DIR = HERE / "data" / "app" / "runs" / "cdss"
-VERSION = 1   # 차트의 정답 확정 파일을 v1로 본다 (mini run_flow와 같음)
+CONFIRMED_DIR = HERE / "data" / "input" / "confirmed"
+REC_DIR = HERE / "data" / "app" / "recommendations"
+DECISION_DIR = HERE / "data" / "app" / "decisions"
+SCREEN_HOST = "127.0.0.1"
+SCREEN_PORT = int(os.environ.get("CDSS_MINI_PORT", "8511"))
+SHOWN = 5
 
 MODULE = {"id": "prescription", "title": "처방 추천 (mini)", "kind": "recommend", "stage": None, "owner": "공동"}
 
+_server: subprocess.Popen | None = None
 
-def case_dir(patient: dict) -> Path | None:
-    """환자의 차트 expected/ 폴더. 확정 파일이 없으면 None."""
-    ref = patient.get("chart_ref") or patient["id"]
-    for base in CASE_DIRS:
-        folder = base / ref / "expected"
-        if (folder / "confirmed_state.json").is_file() and (folder / "patient_state.json").is_file():
-            return folder
-    return None
+
+def case_ref(patient: dict) -> str:
+    return patient.get("chart_ref") or patient["id"]
+
+
+def has_chart(patient: dict) -> bool:
+    """mini 화면 1이 여는 사례 폴더: <사례>/chart.txt + expected/patient_state.json."""
+    ref = case_ref(patient)
+    return any((d / ref / "chart.txt").is_file() and (d / ref / "expected" / "patient_state.json").is_file()
+               for d in CASE_DIRS)
 
 
 def check(patient: dict) -> str | None:
-    if case_dir(patient) is None:
-        return "확정 상태 없음 · 비활성"
+    if not has_chart(patient):
+        return "mini 차트 없음 · 비활성"
     return None
 
 
 def run(patient: dict, results: dict) -> dict:
-    folder = case_dir(patient)
-    ref = folder.parent.name
-    out = recommend(ref, _load(folder / "confirmed_state.json"), _load(folder / "patient_state.json"))
-    return summarize(ref, out, results)
+    ref = case_ref(patient)
+    url = ensure_screen()
+    data = {"chart_ref": ref, "screen_url": f"{url}/?case={ref}", **saved_state(ref)}
+    return {"summary": summary_text(data), "data": data}
 
 
-def recommend(ref: str, confirmed_state: dict, patient_state: dict) -> dict:
-    """mini 화면 2와 같은 추천 결과 {recommendation, ranked, shown, schema_errors, seconds, ...}. 저장된 결과가 있으면 그것."""
-    if str(HERE) not in sys.path:
-        sys.path.append(str(HERE))   # mini 코드는 자기 폴더 기준 `from src. ...`
-    from src.app.script import screen1 as s1
-    from src.app.script import screen2 as s2
+def ensure_screen() -> str:
+    """mini 화면 서버 주소. 떠 있지 않으면 이 폴더에서 띄우고 열릴 때까지 기다린다."""
+    global _server
+    url = f"http://{SCREEN_HOST}:{SCREEN_PORT}"
+    if _port_open():
+        return url
+    if _server is None or _server.poll() is not None:
+        cmd = [sys.executable, "-m", "src.app.script.screen1", "--port", str(SCREEN_PORT),
+               "--cases", *[str(d) for d in CASE_DIRS if d.is_dir()]]
+        if os.environ.get("CDSS_LLM_HOST"):
+            cmd += ["--llm-host", os.environ["CDSS_LLM_HOST"]]
+        _server = subprocess.Popen(cmd, cwd=HERE)
+        atexit.register(_server.terminate)
+    for _ in range(60):
+        if _port_open():
+            return url
+        if _server.poll() is not None:
+            raise RuntimeError(f"mini 화면 서버가 시작하지 못함 (종료 코드 {_server.returncode}). 통합 서버 창의 로그를 보세요")
+        time.sleep(0.5)
+    raise RuntimeError("mini 화면 서버가 30초 안에 열리지 않음")
 
-    rec = s2.Recommender(s1.load_bm(), rec_dir=RUN_DIR, host=os.environ.get("CDSS_LLM_HOST"))
-    out, _stale = rec.saved(ref, VERSION)
-    if out is None:
-        job = {"stage": "검색", "started": time.time(), "model": rec.model}
-        rec._run(job, ref, VERSION, confirmed_state, patient_state)   # mini run_flow.run_case와 같은 호출
-        if job["stage"] != "done":
-            raise RuntimeError(f"처방 추천 실패 ({job.get('stage')}): {job.get('error')}")
-        out, _stale = rec.saved(ref, VERSION)
+
+def saved_state(ref: str) -> dict:
+    """mini가 저장한 최신 확정 버전 · 그 버전의 추천 · 의사 선택."""
+    version = _latest(CONFIRMED_DIR / ref, "v")
+    out = {"confirmed_version": version, "options": [], "decision": None, "out_of_scope_reason": None}
+    if version is None:
+        return out
+    rec = _read(REC_DIR / ref / f"c{version}.json")
+    if rec:
+        out["model"] = rec["recommendation"].get("model")
+        out["out_of_scope_reason"] = rec["recommendation"].get("out_of_scope_reason")
+        out["options"] = [{"rank": i + 1, "therapy": o.get("therapy"), "evidence": o.get("evidence"),
+                           "reimbursement": o.get("reimbursement")}
+                          for i, o in enumerate(rec["ranked"][: rec.get("shown", SHOWN)])]
+    decision_version = _latest(DECISION_DIR / ref, "v")
+    decision = _read(DECISION_DIR / ref / f"v{decision_version}.json") if decision_version else None
+    if decision and (decision.get("confirmed_state_ref") or {}).get("version") == version:
+        out["decision"] = {"action": decision.get("action"), "therapy": decision.get("therapy"),
+                           "selected_rank": decision.get("selected_rank"), "decided_at": decision.get("decided_at")}
     return out
 
 
-def summarize(ref: str, out: dict, results: dict) -> dict:
-    """화면 · 통합 리포트용 {summary, data}. 공고 원문이 들어갈 수 있는 급여 사유 글은 화면에만 쓰고 저장 위치는 runs/ (git 제외)."""
-    recommendation = out["recommendation"]
-    shown = out["ranked"][: out.get("shown", 5)]
-    options = [{
-        "rank": i + 1,
-        "therapy": o.get("therapy"),
-        "drugs": o.get("drugs") or [],
-        "evidence": o.get("evidence"),
-        "reimbursement": o.get("reimbursement"),
-        "reimbursement_reason": o.get("reimbursement_reason"),
-        "citations": o.get("citations") or [],
-    } for i, o in enumerate(shown)]
-    if options:
-        summary = f"처방 후보 {len(options)}안 · 1안 {options[0]['therapy']}"
-    else:
-        summary = recommendation.get("out_of_scope_reason") or "처방 후보 없음"
-    return {"summary": summary, "data": {
-        "chart_ref": ref,
-        "model": recommendation.get("model"),
-        "options": options,
-        "supportive_options": [o.get("therapy") for o in recommendation.get("supportive_options") or []],
-        "tests_needed": recommendation.get("tests_needed") or [],
-        "out_of_scope_reason": recommendation.get("out_of_scope_reason"),
-        "schema_errors": len(out.get("schema_errors") or []),
-        "seconds": out.get("seconds"),
-        "upstream_results": sorted(k for k in results if k not in ("prescription", "report")),
-    }}
+def summary_text(data: dict) -> str:
+    if data["confirmed_version"] is None:
+        return "화면 1 확정 전"
+    head = f"v{data['confirmed_version']} 확정"
+    if data["decision"]:
+        d = data["decision"]
+        return f"{head} · 의사 선택: {d['therapy'] or d['action']}"
+    if data["options"]:
+        return f"{head} · 처방 후보 {len(data['options'])}안 · 1안 {data['options'][0]['therapy']}"
+    if data["out_of_scope_reason"]:
+        return f"{head} · {data['out_of_scope_reason']}"
+    return f"{head} · 추천 전 (화면 2에서 만듦)"
 
 
-def _load(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def _port_open() -> bool:
+    try:
+        with socket.create_connection((SCREEN_HOST, SCREEN_PORT), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def _latest(folder: Path, prefix: str) -> int | None:
+    nums = [int(m.group(1)) for p in folder.glob(f"{prefix}*.json") if (m := re.fullmatch(rf"{prefix}(\d+)\.json", p.name))]
+    return max(nums) if nums else None
+
+
+def _read(path: Path) -> dict | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
