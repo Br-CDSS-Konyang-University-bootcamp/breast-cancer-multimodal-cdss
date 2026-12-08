@@ -1,7 +1,7 @@
 /* 원격 재발 위험 예측 화면 전용 스타일. 파일 전체를 [data-module="recurrence"] { } 하나로 감쌉니다 (다른 화면에 새지 않게).
    색 · 간격은 shared/tokens.css의 var(--...)를 씁니다. */
 [data-module="recurrence"] {
-/* ── 시안 껍데기 시작 (ui_template/tools/build_panels.py가 씀 · 여기는 고치지 말고 시안에서 고침) ── */
+/* ── 시안 껍데기 시작 (web/design/tools/build_panels.py가 씀 · 여기는 고치지 말고 그 파일에서 고침) ── */
   --primary: #0e1d44; --primary-hover: #1f3266; --primary-text: #fff;
   --accent-predict: #2f5bd6; --accent-recommend: #2f5bd6; --accent-report: #0e1d44;
   --ok: #2f8f57; --ok-bg: #e5f4ec; --warn: #a86d14; --warn-bg: #fbf1df;

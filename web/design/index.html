@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>환자 요약 · BC-CDSS</title>
+<link rel="stylesheet" href="console.css">
+<style>
+.mods{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mod{text-decoration:none;color:inherit;transition:border-color .15s}
+.mod:hover{border-color:var(--blue)}
+.mod .big{font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-top:4px}
+.mod .big small{font-size:15px;color:var(--muted);margin-left:2px;font-weight:600}
+.mod p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.lower{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);flex:1}
+.mod{transition:opacity .2s,border-color .15s}
+.checks b{font-weight:700}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--blue-pale);font-size:13px}
+.tl li{position:relative;padding:0 0 10px 10px;display:flex;gap:12px}
+.tl li::before{content:"";position:absolute;left:-19px;top:6px;width:8px;height:8px;background:var(--blue)}
+.tl time{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:1200px){.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="18" rx="2" fill="#fff"/><rect x="3" y="11" width="11" height="18" rx="2" fill="#2f5bd6"/><circle cx="25" cy="20" r="5" fill="#f2a6c3"/><circle cx="24" cy="19" r="1.6" fill="#0e1d44"/></svg>BC-CDSS</a>
+    <a href="index.html" aria-current="page">환자 요약</a><a href="lymph-node.html">판독</a><a href="rx-confirm.html">처방</a><a href="report.html">리포트</a>
+    <span class="sp"></span>
+    <span class="ic" role="img" aria-label="알림 2건"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><i></i></span>
+    <span class="ic" role="img" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+    <span class="me">DR-01 · 이 컴퓨터</span>
+  </header>
+
+  <nav class="side" aria-label="치료 순서 메뉴">
+    <label class="pick"><span>환자</span><select id="pt" aria-label="환자 고르기"><option value="BC-0427">BC-0427 · 54세 · HR+/HER2−</option><option value="BC-0512">BC-0512 · 61세 · HER2+</option><option value="BC-0603">BC-0603 · 47세 · 삼중음성</option><option value="VC-0101">VC-0101 · 가상 차트</option></select></label>
+    <a href="index.html" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>환자 요약</a>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>판독</span>
+    <div class="subs"><a href="lymph-node.html">1 림프절 전이<b class="b-hi">42%</b></a><a href="recurrence.html">2 재발 위험<b class="b-w">확인</b></a><a href="similar-patients.html">3 유사 환자<b class="b-ok">5명</b></a></div>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>처방</span>
+    <div class="subs"><a href="rx-confirm.html">4 처방 추천<b class="b-w">빈 값 1</b></a></div>
+    <a href="report.html"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>R 통합 리포트<b class="b-off">대기</b></a>
+    <span class="gap"></span>
+    <small>연구용 · 진단 대체 아님<br>차트 원문은 이 컴퓨터 밖으로 보내지 않음</small>
+  </nav>
+
+  <main class="main">
+    <div class="crumbrow"><div class="crumb"><span class="path">환자 요약</span><span class="who">BC-0427 · 여 · 54 · 침윤성 유관암 · HR+ / HER2−</span></div><span class="sp"></span><a class="btn" href="report.html">리포트 보기</a><a class="btn p" href="rx-confirm.html">처방 조건 확인으로</a></div>
+    <div class="title">
+      <h1>확인할 일이 3건 있습니다</h1><span class="mod">BC-0427 · 치료 순서별 모듈 결과</span>
+      <span class="sp"></span>
+      <div class="tabs" id="flt"><button type="button" aria-pressed="true">전체</button><button type="button" aria-pressed="false">확인 필요</button><button type="button" aria-pressed="false">결과 있음</button></div>
+    </div>
+    <div class="grid mods">
+      <a class="card mod" href="lymph-node.html" data-st="결과 있음">
+        <div class="ch"><span class="ico n">1</span><h2>림프절 전이</h2><span class="sp"></span><span class="st s-hi">결과 있음</span></div>
+        <div class="big num">42<small>%</small></div><p>N+ 확률 · 기준선 25% 초과</p>
+        <div class="src"><span>S2–S4 · 2026-12-08</span></div>
+      </a>
+      <a class="card mod" href="recurrence.html" data-st="확인 필요">
+        <div class="ch"><span class="ico n">2</span><h2>재발 위험</h2><span class="sp"></span><span class="st s-wa">확인 필요</span></div>
+        <div class="big num">18<small>%</small></div><p>10년 원격 재발 · 임상과 어긋남</p>
+        <div class="src"><span>S5–S7 · 2026-12-08</span></div>
+      </a>
+      <a class="card mod" href="similar-patients.html" data-st="결과 있음">
+        <div class="ch"><span class="ico n">3</span><h2>유사 환자</h2><span class="sp"></span><span class="st s-ok">결과 있음</span></div>
+        <div class="big num">1<small>/5명</small></div><p>원격 재발 · 과거 사례, 권고 아님</p>
+        <div class="src"><span>S6 · TCGA-BRCA</span></div>
+      </a>
+      <a class="card mod" href="rx-confirm.html" data-st="확인 필요">
+        <div class="ch"><span class="ico n">4</span><h2>처방 추천</h2><span class="sp"></span><span class="st s-wa">확인 필요</span></div>
+        <div class="big num">1<small>건</small></div><p>빈 값 · 폐경 상태</p>
+        <div class="src"><span>S3 · S6–S7</span></div>
+      </a>
+      <a class="card mod" href="report.html" data-st="대기">
+        <div class="ch"><span class="ico n">R</span><h2>통합 리포트</h2><span class="sp"></span><span class="st s-w">대기</span></div>
+        <div class="big num">—</div><p>처방 시점별 리포트</p>
+        <div class="src"><span>모듈 결과 3건</span></div>
+      </a>
+    </div>
+    <div class="grid lower">
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span><h2>환자 정보</h2><span class="s">예시 데이터</span></div>
+        <dl class="info"><dt>가명 ID</dt><dd>BC-0427</dd><dt>성별 · 나이</dt><dd>여 · 54세</dd><dt>조직형</dt><dd>침윤성 유관암</dd><dt>병기</dt><dd>pT1c N0 · 등급 2</dd><dt>아형</dt><dd>HR+/HER2−</dd><dt>현재 단계</dt><dd>S6 보조 항암 결정</dd></dl>
+        <div class="src"><span>화면 1 확정값 v1</span><span>병리 보고서 D4</span></div>
+      </section>
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17v.5"/></svg></span><h2>확인할 일</h2><span class="s">의료진 확인이 필요한 항목</span></div>
+        <ul class="checks">
+          <li class="w"><span><b>재발 위험</b> · 임상 저위험, 모델 고위험으로 어긋남</span><a class="r" href="recurrence.html">열기</a></li>
+          <li class="w"><span><b>처방 조건</b> · 폐경 상태가 차트에 없음</span><a class="r" href="rx-confirm.html">고르기</a></li>
+          <li class="w"><span><b>림프절</b> · 영상 cN0과 모델 N+ 쪽이 어긋남</span><a class="r" href="lymph-node.html">열기</a></li>
+          <li class="x"><span><b>수술 후 pN</b> · 병리 보고서 대기</span><span class="r">자동 비교</span></li>
+        </ul>
+      </section>
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h2>기록</h2><span class="s">최근 순</span></div>
+        <ol class="tl">
+          <li><time>2026-12-08</time><span>재발 위험 실행 · 18% 고위험</span></li>
+          <li><time>2026-12-08</time><span>림프절 전이 예측 실행 · 42%</span></li>
+          <li><time>2026-12-05</time><span>생검 H&amp;E 슬라이드 등록</span></li>
+          <li><time>2026-12-01</time><span>영상 cN0 기록</span></li>
+          <li><time>2026-11-09</time><span>S6 보조요법 리포트 생성</span></li>
+          <li><time>2026-10-12</time><span>S3 치료 계획 리포트 생성</span></li>
+        </ol>
+      </section>
+    </div>
+    <footer><b>연구용 참고 정보</b><span>진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</span><span class="sp"></span><span>숫자 · 약 이름 · 그림은 예시 · 조직 그림은 실제 슬라이드 아님</span></footer>
+  </main>
+</div>
+
+<script src="console.js"></script>
+<script>
+document.getElementById('flt').addEventListener('pick',e=>{const k=e.detail.textContent;
+  document.querySelectorAll('.mod').forEach(c=>c.style.opacity=(k==='전체'||c.dataset.st===k)?'':'.35')});
+</script>
+</body>
+</html>

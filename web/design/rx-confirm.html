@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>처방 추천 · 조건 확인 · BC-CDSS</title>
+<link rel="stylesheet" href="console.css">
+<style>
+.rx{grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr) minmax(0,.8fr)}
+.doc pre{margin:0;padding:12px 14px;background:var(--head);border:1px solid var(--line);border-radius:var(--r);font:13px/1.9 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:var(--ink2)}
+.doc mark{background:none;color:inherit;padding:1px 2px;border-radius:2px}
+.doc mark.on{background:#ffe9a8;color:var(--ink);box-shadow:0 0 0 1px #e8c45a}
+td b{font-weight:700}
+td s{color:var(--muted);margin-left:4px}
+.why{color:var(--muted)}
+tr.need td{background:var(--warn-soft)}
+tr.need .tabs{background:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="18" rx="2" fill="#fff"/><rect x="3" y="11" width="11" height="18" rx="2" fill="#2f5bd6"/><circle cx="25" cy="20" r="5" fill="#f2a6c3"/><circle cx="24" cy="19" r="1.6" fill="#0e1d44"/></svg>BC-CDSS</a>
+    <a href="index.html">환자 요약</a><a href="lymph-node.html">판독</a><a href="rx-confirm.html" aria-current="page">처방</a><a href="report.html">리포트</a>
+    <span class="sp"></span>
+    <span class="ic" role="img" aria-label="알림 2건"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><i></i></span>
+    <span class="ic" role="img" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+    <span class="me">DR-01 · 이 컴퓨터</span>
+  </header>
+
+  <nav class="side" aria-label="치료 순서 메뉴">
+    <label class="pick"><span>환자</span><select id="pt" aria-label="환자 고르기"><option value="BC-0427">BC-0427 · 54세 · HR+/HER2−</option><option value="BC-0512">BC-0512 · 61세 · HER2+</option><option value="BC-0603">BC-0603 · 47세 · 삼중음성</option><option value="VC-0101">VC-0101 · 가상 차트</option></select></label>
+    <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>환자 요약</a>
+    <span class="grp"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>판독</span>
+    <div class="subs"><a href="lymph-node.html">1 림프절 전이<b class="b-hi">42%</b></a><a href="recurrence.html">2 재발 위험<b class="b-w">확인</b></a><a href="similar-patients.html">3 유사 환자<b class="b-ok">5명</b></a></div>
+    <span class="grp on"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>처방</span>
+    <div class="subs"><a href="rx-confirm.html" aria-current="page">4 처방 추천<b class="b-w">빈 값 1</b></a></div>
+    <a href="report.html"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>R 통합 리포트<b class="b-off">대기</b></a>
+    <span class="gap"></span>
+    <small>연구용 · 진단 대체 아님<br>차트 원문은 이 컴퓨터 밖으로 보내지 않음</small>
+  </nav>
+
+  <main class="main">
+    <div class="crumbrow"><div class="crumb"><span class="path">처방 추천 &gt; 1 조건 확인</span><span class="who">BC-0427 · 여 · 54 · 침윤성 유관암 · 전이성 · HR+ / HER2 저발현</span></div><span class="sp"></span><button class="btn g">차트 다시 불러오기</button></div>
+    <div class="title">
+      <h1>처방 조건 1건을 더 확인해야 합니다</h1><span class="mod">모듈 4 · 처방 추천 · 1단계 조건 확인 · 차트 원문은 이 컴퓨터 안에서만</span>
+      <span class="sp"></span>
+      <div class="tabs"><a href="rx-confirm.html" aria-current="page"><b>1</b>조건 확인</a><a href="rx-select.html"><b>2</b>처방 선택</a></div>
+    </div>
+    <div class="grid rx">
+      <section class="card doc">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></span><h2>원문</h2><span class="s">병리 보고서 D4 · 2026-10-12</span></div>
+        <pre id="raw">IMMUNOHISTOCHEMISTRY
+<mark data-k="er">ER  : Positive, 90%, strong</mark>
+<mark data-k="pr">PR  : Positive, 40%</mark>
+<mark data-k="her2">HER2 (4B5): 2+ (equivocal)</mark>
+<mark data-k="her2">SISH: HER2/CEP17 ratio 1.4, not amplified</mark>
+<mark data-k="ki">Ki-67: 25%</mark></pre>
+        <p class="tnote">처방 조건 표의 행을 누르면 원문 위치가 <b>노란색</b>으로 강조됩니다.</p>
+        <div class="src"><span>병리 보고서 · 2026-10-12</span><span>문서 ID · 줄 위치</span></div>
+      </section>
+      <section class="card">
+        <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h2>처방 조건</h2><span class="s">규칙이 만든 값</span><span class="sp"></span><span class="st s-ok">확인 3</span><span class="st s-hi">바꾼 값 1</span><span class="st s-wa">빈 값 1</span></div>
+        <div class="tw"><table>
+          <thead><tr><th>항목</th><th class="l">값</th><th class="l">출처</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr data-mark="her2"><td>아형</td><td class="l"><b>HR+ · HER2 저발현</b></td><td class="l">바이오마커 규칙 (B)</td><td><span class="st s-ok">규칙 ✓</span></td></tr>
+            <tr><td>세팅 · 차수</td><td class="l wrap"><b>전이성 · 2차</b> <s>1차</s><br><small class="why">사유: 이전 CDK4/6 치료 반영</small></td><td class="l">의사 변경</td><td><span class="st s-hi">바꾼 값</span></td></tr>
+            <tr><td>이전 치료</td><td class="l"><b>CDK4/6 억제제 + AI</b></td><td class="l">투약 기록</td><td><span class="st s-ok">확인 ✓</span></td></tr>
+            <tr class="need"><td>폐경 상태</td><td class="l"><div class="tabs" id="meno"><button type="button" aria-pressed="false">폐경 전</button><button type="button" aria-pressed="false">폐경 후</button></div></td><td class="l">차트에 기록 없음</td><td><span class="st s-wa" id="meno-st">빈 값</span></td></tr>
+            <tr><td>이미지 모듈</td><td class="l">림프절 전이 예측 결과 없음</td><td class="l">—</td><td><span class="st s-w">조건 없음</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="src"><span>규칙: 바이오마커 모듈 (B)</span><span>이미지 모듈 결과는 조건 행으로만</span></div>
+      </section>
+      <div class="stack">
+        <section class="card">
+          <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span><h2>환자 정보</h2><span class="s">예시 데이터</span></div>
+          <dl class="info"><dt>가명 ID</dt><dd>BC-0427</dd><dt>성별 · 나이</dt><dd>여 · 54세</dd><dt>조직형</dt><dd>침윤성 유관암</dd><dt>세팅</dt><dd>전이성</dd><dt>아형</dt><dd>HR+ · HER2 저발현</dd><dt>현재 단계</dt><dd>S3 · 처방</dd></dl>
+        </section>
+        <section class="card">
+          <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><h2>확인 진행</h2></div>
+          <dl class="kv num">
+            <dt>확인</dt><dd><b class="k">3</b></dd>
+            <dt>바꾼 값</dt><dd><b>1</b></dd>
+            <dt>빈 값</dt><dd><b class="k" id="empty-n" style="color:var(--warn)">1</b></dd>
+          </dl>
+          <p class="note i" style="margin-top:10px"><b>규칙 값</b>바이오마커 상태는 규칙이 정합니다. 모델이 바꾸지 않습니다.</p>
+        </section>
+      </div>
+    </div>
+    <div class="actionbar">
+      <span class="todo" id="todo">남은 일 <b>폐경 상태 고르기</b></span>
+      <span class="sp"></span>
+      <span class="todo">확정자 DR-01</span>
+      <a class="btn p" id="go" href="rx-select.html" aria-disabled="true">확정하고 처방 선택으로 →</a>
+    </div>
+    <footer><b>연구용 참고 정보</b><span>진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</span><span class="sp"></span><span>숫자 · 약 이름 · 그림은 예시 · 조직 그림은 실제 슬라이드 아님</span></footer>
+  </main>
+</div>
+
+<script src="console.js"></script>
+<script>
+const raw=document.getElementById('raw');
+document.querySelectorAll('tr[data-mark]').forEach(tr=>tr.addEventListener('click',()=>{
+  document.querySelectorAll('tr.on').forEach(x=>x.classList.remove('on'));tr.classList.add('on');
+  raw.querySelectorAll('mark').forEach(m=>m.classList.toggle('on',m.dataset.k===tr.dataset.mark))}));
+document.querySelector('tr[data-mark]').click();
+const go=document.getElementById('go');
+go.addEventListener('click',e=>{if(go.getAttribute('aria-disabled')==='true')e.preventDefault()});
+document.getElementById('meno').addEventListener('pick',e=>{
+  const st=document.getElementById('meno-st');st.className='st s-hi';st.textContent='의사 입력';
+  e.currentTarget.closest('tr').classList.remove('need');
+  document.getElementById('empty-n').textContent='0';
+  document.getElementById('todo').innerHTML='남은 일 없음 · 폐경 상태 <b style="color:var(--blue)">'+e.detail.textContent+'</b>';
+  go.setAttribute('aria-disabled','false')});
+</script>
+</body>
+</html>
