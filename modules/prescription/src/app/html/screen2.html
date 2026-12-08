@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>처방 추천 선택</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e3e6eb; --soft: #f1f3f6;
+  --accent: #2f5bd3; --req: #c4320a; --req-bg: #fff1ec; --warn: #a15c00; --warn-bg: #fff8e6;
+  --chg: #6941c6; --chg-bg: #f4f0ff; --ok: #067647; --ok-bg: #ecfdf3; --mono: ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e8ec; --muted: #98a2b3; --line: #2c333f; --soft: #222833;
+    --accent: #7a9bff; --req: #ff8f6b; --req-bg: #3a2018; --warn: #f5b950; --warn-bg: #33290f;
+    --chg: #b69cff; --chg-bg: #2a2340; --ok: #4fd18b; --ok-bg: #12301f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --text: #e6e8ec; --muted: #98a2b3; --line: #2c333f; --soft: #222833;
+  --accent: #7a9bff; --req: #ff8f6b; --req-bg: #3a2018; --warn: #f5b950; --warn-bg: #33290f;
+  --chg: #b69cff; --chg-bg: #2a2340; --ok: #4fd18b; --ok-bg: #12301f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif;
+  display: flex; flex-direction: column; }
+select, input, textarea, button { font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 5px 16px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.link { border: 0; background: none; color: var(--accent); padding: 0 2px; font-size: 12px; }
+a { color: var(--accent); }
+
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 15px; margin: 0; }
+.headinfo { color: var(--muted); font-size: 13px; }
+.band { padding: 6px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; border-bottom: 1px solid var(--line); }
+.band div::before { content: "⚠ "; }
+.band b { margin-right: 6px; }
+
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 12px minmax(460px, 1.45fr); padding: 12px 16px; }
+/* 칸 경계: 끌면 크기가 바뀌고, 두 번 누르면 처음 크기 (2026-12-02) */
+.split { position: relative; cursor: col-resize; touch-action: none; flex: 0 0 12px; }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; }
+.split.row { cursor: row-resize; }
+.split.row::after { top: 5px; bottom: auto; left: 0; right: 0; width: auto; height: 2px; }
+.split:hover::after, .split.drag::after { background: var(--accent); }
+.col { min-height: 0; display: flex; flex-direction: column; }
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
+.pane > h2 { font-size: 13px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.pane > h2 small { font-weight: 400; color: var(--muted); }
+.pane > h2 .right { margin-left: auto; }
+.pane .body { overflow-y: auto; overflow-x: hidden; padding: 4px 0; }
+#left { flex: 1; }
+#recs { flex: 1.4; }
+#pick { flex: 0 0 auto; max-height: 46%; }
+
+/* 왼쪽 상태 */
+.grp h3 { margin: 0; padding: 8px 12px 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px; padding: 2px 12px; }
+.kv > * { min-width: 0; }
+.kv .k { color: var(--muted); font-size: 12px; padding-top: 1px; }
+.kv .v { word-break: break-word; }
+.kv .v small { color: var(--muted); font-size: 11px; }
+.tag { font-size: 11px; font-weight: 700; margin-left: 4px; }
+.tag.chg { color: var(--chg); }
+.reg { font-size: 12.5px; padding: 1px 0; }
+
+/* 추천 카드 */
+.progress { padding: 24px 16px; text-align: center; color: var(--muted); }
+.progress b { color: var(--text); }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
+@keyframes s { to { transform: rotate(360deg); } }
+.sortnote { font-size: 12px; color: var(--muted); padding: 4px 12px; }
+.card { margin: 8px 12px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.card .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.card .no { font-weight: 700; color: var(--accent); }
+.card .therapy { font-weight: 700; font-size: 15px; }
+.card .ev { margin-left: auto; font-size: 12px; color: var(--muted); }
+.card .why { font-size: 13px; margin: 4px 0; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line);
+  border-radius: 4px; padding: 0 4px; margin: 0 2px; cursor: pointer; color: var(--accent); }
+.reimb { font-size: 13px; padding: 4px 8px; border-radius: 6px; margin-top: 4px; }
+.reimb.covered { background: var(--ok-bg); color: var(--ok); }
+.reimb.covered_conditions_unverified, .reimb.offlabel_approved { background: var(--warn-bg); color: var(--warn); }
+.reimb.no_criteria { background: var(--soft); color: var(--muted); }
+.reimb.notmet { color: var(--warn); }
+.cands { margin-top: 6px; font-size: 13px; }
+.cands .cand { padding: 3px 8px; border-left: 3px solid var(--soft); margin: 2px 0; }
+.cands .cand.sel { border-left-color: var(--ok); }
+.cands .cand .lh { padding-left: 14px; }
+.cands .cand .lh.sel { font-weight: 600; }
+.reimb small { display: block; color: inherit; opacity: .9; }
+.note { font-size: 12px; color: var(--warn); margin-top: 4px; }
+.extra { margin: 8px 12px; font-size: 13px; }
+.extra h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
+.chunkview { margin: 8px 12px; padding: 8px 10px; background: var(--soft); border-radius: 8px; font-size: 12.5px; }
+.chunkview pre { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; margin: 6px 0 0; max-height: 220px; overflow: auto; }
+
+/* 처방 선택 */
+.opt { display: flex; gap: 8px; padding: 4px 12px; align-items: baseline; flex-wrap: wrap; }
+.opt > label { font-weight: 600; }
+.sub { padding: 2px 12px 6px 36px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.drugchip { background: var(--soft); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+.memo { padding: 6px 12px; }
+.memo textarea { width: 100%; min-height: 40px; }
+.foot { border-top: 1px solid var(--line); padding: 8px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.foot .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+#msg .errors { color: var(--req); white-space: pre-wrap; font-size: 13px; margin: 4px 12px; }
+#msg .saved { color: var(--ok); font-size: 13px; margin: 4px 12px; }
+.statusline { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--panel); }
+
+@media (max-width: 900px) {
+  body { display: block; }
+  .layout { grid-template-columns: 1fr !important; gap: 12px; }
+  .col { gap: 12px; }
+  .split { display: none; }
+  #pick { max-height: none !important; flex: 0 0 auto !important; }
+  .kv { grid-template-columns: 100px 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>화면 2 · 처방 추천 선택</h1>
+  <span id="headinfo" class="headinfo"></span>
+  <a id="back" href="/">← 화면 1</a>
+</header>
+<div id="band"></div>
+<div class="layout">
+  <div class="col">
+    <section class="pane" id="left">
+      <h2>현재 환자 상태 <small>화면 1에서 확정한 값 (confirmed_state)</small></h2>
+      <div class="body" id="state"></div>
+    </section>
+  </div>
+  <div class="split" id="colsplit" title="끌어서 칸 너비 조절 · 두 번 누르면 처음 크기"></div>
+  <div class="col">
+    <section class="pane" id="recs">
+      <h2>처방 추천 <small id="recinfo"></small><span class="right" id="recbtn"></span></h2>
+      <div class="body" id="cards"><div class="progress">불러오는 중…</div></div>
+    </section>
+    <div class="split row" id="rowsplit" title="끌어서 칸 높이 조절 · 두 번 누르면 처음 크기"></div>
+    <section class="pane" id="pick">
+      <h2>의사 처방 선택 <small>추천안, 현재 치료 유지, 기타(직접 처방), 보류 중 하나 + 보조 약물</small></h2>
+      <div class="body">
+        <div id="choices"></div>
+        <div class="memo"><textarea id="memo" placeholder="메모 (판단 근거, 선택)"></textarea></div>
+        <div id="msg"></div>
+      </div>
+      <div class="foot">
+        <span id="pickinfo" class="headinfo"></span>
+        <div class="right">
+          <input id="by" placeholder="결정자 가명 ID" size="13">
+          <button id="save" class="primary" disabled>확인</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="statusline" id="statusline"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const Q = Object.fromEntries(new URLSearchParams(location.search));
+let META = null, D = null, REC = null, CHOICE = null, CUSTOM = [], SUPP = new Set(), VIEW = null, MORE = false, TIMER = null;
+const REIMB = {
+  covered: "급여 (조건 충족)", covered_conditions_unverified: "급여 (조건 확인 필요)",
+  offlabel_approved: "허가초과 인정 · 다학제적위원회 협의 필요", no_criteria: "급여 기준 없음 (비급여 가능성, 확인 필요)",
+};
+// no_criteria는 근거(reimbursement_basis)로 나눠 보인다 (2026-11-17). 행은 있지만 조건 불충족과 행 없음은 둘 다 이번 결정
+// 단계의 급여 범위 밖(허가 범위 안이면 약값 전액 본인부담)이라 같은 말로 보이고, 약을 정하지 못해 행과 맞춰 보지 못한
+// 경우만 따로 보인다 (2026-11-26). 조건 불충족의 이유는 아래 작은 글씨(reimbursement_reason)에 남는다
+const BASIS = {
+  conditions_not_met: "맞는 급여 행 없음", no_matching_row: "맞는 급여 행 없음",
+  drug_undetermined: "못 찾았음 (약물명 확인)",
+};
+const reimbLabel = (o) => (o.reimbursement === "no_criteria" && BASIS[o.reimbursement_basis]) || REIMB[o.reimbursement] || o.reimbursement;
+const reimbClass = (o) => `${o.reimbursement}${o.reimbursement_basis === "conditions_not_met" ? " notmet" : ""}`;
+// 본인부담 (2026-11-30): 허가초과 행의 copay와, B가 급여 행의 인정 요법에서 단 약별 본인부담(copay_by_drug, D #175).
+// 약별은 약 이름 옆에 모두 적는다 (2026-12-02, 예: anastrozole (급여) + abemaciclib (급여)). 급여 판정은 조합(인정 요법)
+// 단위라, 약별 값은 급여로 판정된 조합에만 있다 (조건 불충족·행 없음은 조합째 급여 범위 밖)
+// 약마다 모두 (급여)이고 조건을 충족하면 '급여 (조건 충족)'은 약 이름 옆 표시와 겹쳐 적지 않는다 (2026-12-02)
+const withCopay = (o, d) => { const v = (o.copay_by_drug || {})[String(d).toLowerCase()]; return v ? `${d} (${v})` : d; };
+const drugsText = (o) => (o.drugs || []).map((d) => withCopay(o, d)).join(" + ");
+const allCovered = (o) => o.reimbursement === "covered" && (o.drugs || []).length > 0
+  && o.drugs.every((d) => (o.copay_by_drug || {})[String(d).toLowerCase()] === "급여");
+// 급여 분류는 그대로 두고, 급여가 아닌 본인부담률의 약을 약마다 풀어 쓴다 (D #211 검토 2026-12-08). 공고의 100/100은
+// 비급여가 아니라 급여 안의 '약값 전액 본인부담(U항)'이라 '본인 부담'만 쓰면 비급여로 읽히거나 조건 충족이 사라진다
+// (40장 머리말, 보조 주2). 40장 '(비급여)' 약은 100/100과 구분해 비급여로 쓴다.
+// 예: 급여 (조건 충족) · abemaciclib 약값 전액 본인부담(100/100)
+const COPAY_NOTE = { "100/100": "약값 전액 본인부담(100/100)", "50/100": "본인부담 50/100", "30/100": "본인부담 30/100", "비급여": "비급여" };
+const copayNotes = (o) => (o.drugs || []).map((d) => {
+  const v = (o.copay_by_drug || {})[String(d).toLowerCase()];
+  return COPAY_NOTE[v] ? `${d} ${COPAY_NOTE[v]}` : "";
+});
+const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), ...copayNotes(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
+const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
+const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
+
+function vl(key, v) {
+  if (v === null || v === undefined) return "없음";
+  if (Array.isArray(v)) return v.map((x) => vl(key, x)).join(", ") || "없음";
+  if (typeof v === "object") return Object.entries(v).map(([k, x]) => `${k === "hira" ? "급여" : k === "esmo" ? "ESMO" : k} ${vl(key, x)}`).join(" · ");
+  return META.value_labels[`${key}:${v}`] || META.value_labels[String(v)] || String(v);
+}
+const label = (k) => META.labels[k] || k.replace("markers.", "");
+// 기준일에 투약 중인 약 (확정값 prior_regimens 중 ongoing). 서버 save_decision의 current_regimens와 같다
+const currentDrugs = () => [...new Set((((D.confirmed.items.prior_regimens || {}).confirmed) || []).filter((r) => r.ongoing).flatMap((r) => r.drugs || []))];
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+async function init() {
+  if (!Q.case || !Q.version) { $("#cards").innerHTML = '<div class="progress">화면 1에서 확정한 뒤 넘어오세요.</div>'; return; }
+  META = await api("/api/meta");
+  D = await api(`/api/screen2?case=${encodeURIComponent(Q.case)}&version=${Q.version}`);
+  if (D.input) Q.input = D.input;                       // 확정할 때 남긴 입력값이 주소보다 앞선다
+  const cs = D.confirmed;
+  $("#headinfo").textContent = `${cs.patient_ref} · 확정 v${cs.version} (${cs.confirmed_at}, ${cs.confirmed_by})`;
+  $("#back").href = `/?case=${encodeURIComponent(Q.case)}&input=${encodeURIComponent(Q.input || "answer")}`;
+  try { $("#by").value = localStorage.getItem("screen1.by") || ""; } catch (e) {}
+  $("#save").onclick = save;
+  renderState(); renderChoices();
+  if (D.decisions.length) $("#msg").innerHTML = `<p class="saved">저장된 처방 결정: ${D.decisions.map(esc).join(", ")} (새로 저장하면 다음 버전)</p>`;
+  if (D.rec.stage === "none") start(false); else onStatus(D.rec);
+}
+
+// 왼쪽: 확정한 상태. 수용체·Ki-67은 검체·검사일 없이 점수만 (Score 8 (5+3), IHC 0, 5%). Allred 점수는 "Score"로 (2026-12-07 A 요청)
+const pct = (d) => d.percent !== undefined && d.percent !== null ? `${d.percent}%`
+  : Array.isArray(d.range) ? `${d.range[0]}-${d.range[1]}%` : "";
+const allred = (d) => d.allred && d.allred.total !== undefined
+  ? `Score ${d.allred.total}${d.allred.ps !== undefined && d.allred.is !== undefined ? ` (${d.allred.ps}+${d.allred.is})` : ""}` : pct(d);
+// detail.basis: 병기·크기·림프절은 어디서 정했는지 (p/c), 폐경은 판정 근거 (schemas patient_state menopausal_basis)
+const BASIS_KO = { p: "병리 병기", c: "임상 병기", yp: "선행요법 후 병리 병기", not_recorded: "근거 기록 없음",
+  age_amenorrhea: "나이·무월경 기간", fsh: "혈중 FSH", oophorectomy: "양측 난소절제", ovarian_radiation: "난소 방사선",
+  hysterectomy: "자궁적출 (FSH로 판정)", unknown: "근거 모름", recorded: "기록 값", estimated: "1회 용량 × 주기 수" };
+const SCORE_ONLY = { "markers.ER": allred, "markers.PR": allred,
+  "markers.HER2": (d) => (d.ihc_score !== undefined && d.ihc_score !== null ? `IHC ${d.ihc_score}` : ""),
+  "markers.Ki-67": pct };
+function renderState() {
+  const it = D.confirmed.items, mk = it.markers || {};
+  const val = (k) => {
+    const x = k.startsWith("markers.") ? mk[k.slice(8)] : it[k];
+    if (!x) return null;
+    const score = SCORE_ONLY[k] ? SCORE_ONLY[k](x.detail || {}) : null;   // ER·PR·HER2·Ki-67은 점수만
+    const detail = score !== null ? (score ? ` <small>${esc(score)}</small>` : "")
+      : x.detail && Object.keys(x.detail).length ? ` <small>${esc(Object.entries(x.detail).map(([a, b]) =>
+        a === "basis" ? (BASIS_KO[b] || b) : `${a} ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · "))}</small>` : "";
+    return `${esc(vl(k, x.confirmed))}${x.status === "changed" ? '<span class="tag chg">의사 변경</span>' : ""}${detail}`;
+  };
+  const kv = (k) => { const v = val(k); return v === null ? "" : `<div class="kv"><span class="k">${esc(label(k))}</span><span class="v">${v}</span></div>`; };
+  const regs = (it.prior_regimens || {}).confirmed || [];
+  const groups = [
+    ["현재 상황", ["subtype", "setting.disease", "setting.phase", "setting.line_endocrine", "setting.line_chemo", "menopausal_status", "age_at_index", "ecog", "comorbidities"]],
+    ["바이오마커", Object.keys(mk).map((m) => "markers." + m)],
+    ["진단 시", ["sex", "age_at_diagnosis", "histology", "stage.ct", "stage.cn", "stage.c_size_mm", "stage.pt", "stage.pn", "stage.p_size_mm", "stage.group", "stage.positive_ln_count", "grade", "pcr", "stage.ypt", "stage.ypn", "stage.yp_size_mm", "high_risk_early"]],
+    ["재발·전이", ["recurrence_type", "metastatic_sites", "endocrine_relapse_12m", "dfi_days", "visceral_crisis", "contraindicated_classes"]],
+  ];
+  $("#state").innerHTML = groups.map(([t, keys]) => {
+    const rows = keys.map(kv).join("");
+    return rows ? `<div class="grp"><h3>${esc(t)}</h3>${rows}</div>` : "";
+  }).join("") +
+    `<div class="grp"><h3>치료 이력</h3>${regs.length ? regs.map((r) => `<div class="kv"><span class="k">${esc(vl("", r.setting))}</span><span class="v reg">${esc(r.drugs.join(" + "))}
+      <small>day ${esc(r.start_day)}~${esc(r.end_day ?? "")}${r.line_endocrine ? ` · 내분비 ${r.line_endocrine}차` : ""}${r.line_chemo ? ` · 항암 ${r.line_chemo}차` : ""}${r.response && r.response !== "unknown" ? ` · ${r.response}` : ""}${r.stop_reason ? ` · ${r.stop_reason}` : ""}</small></span></div>`).join("")
+      : '<div class="kv"><span class="k"></span><span class="v">없음</span></div>'}
+      </div>`;   // 차수 간주 충족 줄은 뺌 (2026-12-07 A 요청, 화면 1 차수 칸의 근거로 봄)
+}
+
+// 오른쪽 위: 추천
+async function start(force) {
+  try { onStatus(await api("/api/rec/start", { case: Q.case, version: +Q.version, force, input: Q.input || "answer" })); }
+  catch (e) { $("#cards").innerHTML = `<div class="progress">${esc(e.message)}</div>`; }
+}
+function onStatus(st) {
+  clearTimeout(TIMER);
+  if (st.stage === "done") { REC = st; renderRecs(); renderChoices(); return; }
+  if (st.stage === "error") {
+    $("#cards").innerHTML = `<div class="progress">추천을 만들지 못했습니다.<br><b>${esc(st.error)}</b></div>`;
+    $("#recbtn").innerHTML = `<button class="link" id="retry">다시 시도</button>`;
+    $("#retry").onclick = () => start(true);
+    return;
+  }
+  $("#recinfo").textContent = "";
+  $("#recbtn").innerHTML = "";
+  $("#cards").innerHTML = `<div class="progress"><span class="spin"></span><b>${esc(st.stage)}</b> 중 · ${st.elapsed ?? 0}초 지남<br>
+    지침·급여 검색 → 로컬 LLM(${esc(st.model || "")})이 추천을 만듭니다. CPU에서는 몇 분 걸릴 수 있습니다.${st.chunks ? `<br>찾은 청크 ${st.chunks}개` : ""}</div>`;
+  TIMER = setTimeout(async () => onStatus(await api(`/api/rec/status?case=${encodeURIComponent(Q.case)}&version=${Q.version}`)), 3000);
+}
+
+function cite(id) { return `<span class="chip" data-chunk="${esc(id)}">${esc(id)}</span>`; }
+function withCites(text) {
+  return esc(text).replace(/\[([A-Za-z0-9_.:\-]+)\]/g, (m, id) => REC.chunks[id] ? cite(id) : m);
+}
+
+// 약 조합을 화면 줄로 묶는다. LHRH 작용제(goserelin·leuprolide)만 다른 조합은 한 줄이고, 그 줄에서 약을 고른다
+// (2026-11-26, OFS-tamoxifen). [{members: [candidates 번호], slot: 고르는 LHRH 약의 자리 (한 조합뿐이면 -1)}]
+function candRows(cands) {
+  const lh = new Set(D.lhrh || []), rows = [];
+  cands.forEach((c, k) => {
+    const key = c.drugs.map((d) => lh.has(d) ? "*" : d).join(" + ");
+    let r = rows.find((x) => x.key === key);
+    if (!r) rows.push(r = { key, members: [], slot: c.drugs.findIndex((d) => lh.has(d)) });
+    r.members.push(k);
+  });
+  rows.forEach((r) => { if (r.members.length < 2) r.slot = -1; });
+  return rows;
+}
+const rowPick = (r, picked) => r.members.includes(picked) ? picked : r.members[0];
+
+// 계열 이름 안의 약 조합 후보 (B 후처리 candidates). 조합마다 급여 판정을 보이고, 아래 처방 선택에서 하나를 고른다
+function candList(o) {
+  const cands = o.candidates || [];
+  if (!cands.length) return "";
+  const picked = CHOICE && CHOICE.action === "accept_option" && CHOICE.index === o.index ? CHOICE.cand : undefined;
+  // 조합 줄에는 급여 분류와 급여 행만 보인다. 조합 묶음의 급여 상자(약 조합 N개로 펼쳐 판정 …)와 판정기 문장은
+  // 행 번호와 겹쳐 보이지 않는다 (2026-11-26). 판정기 문장은 저장되는 결정 파일(reimbursement_reason)에 남는다
+  const rows = candRows(cands), reimb = (c) => `${reimbText(c) ? ` · <span class="reimb ${esc(reimbClass(c))}">${esc(reimbText(c))}</span>` : ""}
+      ${(c.reimbursement_citations || []).map(cite).join("")}`;
+  return `<div class="cands"><b>약 조합 ${rows.length}개</b> <span class="headinfo">계열 이름이라 아래 처방 선택에서 조합을 하나 고릅니다${rows.some((r) => r.slot >= 0) ? " (LHRH 작용제는 그 줄에서 약을 고름)" : ""}</span>${rows.map((r) => {
+    const c0 = cands[r.members[0]];
+    if (r.slot < 0) return `<div class="cand ${picked === r.members[0] ? "sel" : ""}">${esc(drugsText(c0))}${reimb(c0)}</div>`;
+    const alt = r.members.map((k) => cands[k].drugs[r.slot]).join(" 또는 ");
+    return `<div class="cand ${r.members.includes(picked) ? "sel" : ""}">${esc(c0.drugs.map((d, i) => i === r.slot ? `(${alt})` : withCopay(c0, d)).join(" + "))}${r.members.map((k) =>
+      `<div class="lh ${picked === k ? "sel" : ""}">${esc(withCopay(cands[k], cands[k].drugs[r.slot]))}${reimb(cands[k])}</div>`).join("")}</div>`;
+  }).join("")}</div>`;
+}
+
+// 처방 선택 칸의 조합 줄. LHRH 약을 고르는 줄은 그 자리에 약마다 급여를 적은 고르기 칸을 둔다
+function candChoices(o) {
+  const cands = o.candidates || [];
+  return candRows(cands).map((r, n) => {
+    const cur = rowPick(r, CHOICE.cand), c = cands[cur];
+    const drugs = c.drugs.map((d, i) => i !== r.slot ? esc(withCopay(c, d)) : `<select data-row="${n}">${r.members.map((k) =>
+      `<option value="${k}" ${k === cur ? "selected" : ""}>${esc([withCopay(cands[k], cands[k].drugs[r.slot]), reimbText(cands[k])].filter(Boolean).join(" · "))}</option>`).join("")}</select>`).join(" + ");
+    return `<div class="sub"><label><input type="radio" name="cand" data-cand="${cur}" ${CHOICE.cand === cur ? "checked" : ""}> ${drugs}</label> <span class="headinfo">${esc(reimbText(c))}</span></div>`;
+  }).join("");
+}
+
+function renderRecs() {
+  const rec = REC.recommendation, opts = REC.ranked, shown = MORE ? opts : opts.slice(0, REC.shown);
+  $("#recinfo").textContent = `${rec.model} · ${REC.seconds}초 · 정렬: 근거 수준 → 급여 → LLM 순서`;
+  $("#recbtn").innerHTML = `<button class="link" id="regen">다시 생성</button>`;
+  $("#regen").onclick = () => { REC = null; CHOICE = null; SUPP = new Set(); start(true); };
+  const notes = rec.clinical_notes || [];
+  // 검사 권고는 추천 후보 약에 필요한 검사가 없어 그 약을 보류한 것만 (blocks_therapy). 약과 상관없는 검사 공백 규칙(BM-4)은 보이지 않는다
+  const band = [...(rec.tests_needed || []).filter((t) => t.blocks_therapy).map((t) => `<div><b>검사 권고</b>${esc(t.test)}: ${esc(t.reason)}${t.blocks_therapy ? ` (이 검사가 없어 ${esc(t.blocks_therapy)} 추천 보류)` : ""}</div>`),
+    ...(rec.conflicts || []).map((c) => `<div><b>확인</b>${esc(c)}</div>`)];
+  $("#band").innerHTML = band.length ? `<div class="band">${band.join("")}</div>` : "";
+  $("#statusline").textContent = REC.index_summary || "";
+  let html = "";
+  if (rec.out_of_scope || !opts.length) {
+    html += `<div class="progress">추천안이 없습니다${rec.out_of_scope_reason ? `: <b>${esc(rec.out_of_scope_reason)}</b>` : ""}.<br>아래에서 기타(직접 처방)나 보류를 고르세요.</div>`;
+  }
+  html += shown.map((o, n) => {
+    const applies = notes.filter((x) => (x.applies_to || []).includes(o.therapy));
+    return `<div class="card ${CHOICE && CHOICE.action === "accept_option" && CHOICE.index === o.index ? "sel" : ""}">
+      <div class="top"><span class="no">${n + 1}안</span><span class="therapy">${esc(o.therapy)}</span>
+        <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
+      <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
+      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
+        <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`}
+      ${candList(o)}
+      ${applies.map((x) => `<div class="note">⚠ ${esc(x.text)}</div>`).join("")}
+    </div>`;
+  }).join("");
+  const supp = rec.supportive_options || [];
+  if (supp.length) html += `<div class="extra"><h4>함께 처방할 보조 약물 <small>주 처방과 따로, 해당되면 아래에서 체크</small></h4>${supp.map((o, i) => `<div class="card ${SUPP.has(i) ? "sel" : ""}">
+      <div class="top"><span class="no">보조</span><span class="therapy">${esc(o.therapy)}</span>
+        <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
+      <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
+      <div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
+        <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div></div>`).join("")}</div>`;
+  if (opts.length > REC.shown) html += `<div class="sortnote"><button class="link" id="more">${MORE ? "접기" : `추천안 ${opts.length - REC.shown}개 더 보기`}</button></div>`;
+  const general = notes.filter((x) => !(x.applies_to || []).length);
+  if (general.length) html += `<div class="extra"><h4>참고</h4>${general.map((x) => `<div>${esc(x.text)} ${(x.citations || []).map(cite).join("")}</div>`).join("")}</div>`;
+  if (VIEW && REC.chunks[VIEW]) {
+    const ch = REC.chunks[VIEW];
+    html += `<div class="chunkview"><b>${esc(ch.chunk_id)}</b> · ${esc(ch.source)} ${esc(ch.version)} · ${esc(ch.section)} · ${ch.page_start ? `${ch.page_start}${ch.page_end && ch.page_end !== ch.page_start ? "–" + ch.page_end : ""}쪽` : ""}
+      <button class="link" id="closeview">닫기</button><pre>${esc(ch.text)}</pre></div>`;
+  }
+  $("#cards").innerHTML = html;
+  document.querySelectorAll("#cards [data-chunk]").forEach((el) => el.onclick = () => { VIEW = el.dataset.chunk; renderRecs(); $(".chunkview").scrollIntoView({ block: "nearest" }); });
+  if ($("#closeview")) $("#closeview").onclick = () => { VIEW = null; renderRecs(); };
+  if ($("#more")) $("#more").onclick = () => { MORE = !MORE; renderRecs(); renderChoices(); };
+}
+
+// 오른쪽 아래: 처방 선택
+function renderChoices() {
+  const opts = REC ? (MORE ? REC.ranked : REC.ranked.slice(0, REC.shown)) : [];
+  const is = (a) => CHOICE && CHOICE.action === a;
+  const custom = is("custom") ? CHOICE : {};
+  let html = opts.map((o, n) => `<div class="opt"><label><input type="radio" name="c" data-act="accept_option" data-index="${o.index}" ${is("accept_option") && CHOICE.index === o.index ? "checked" : ""}> ${n + 1}안</label> <span>${esc(o.therapy)}</span></div>` +
+    (is("accept_option") && CHOICE.index === o.index ? candChoices(o) : "")).join("");
+  if (!REC) html += `<div class="opt"><span class="headinfo">추천이 끝나면 추천안이 여기에 나옵니다.</span></div>`;
+  const cur = currentDrugs();
+  if (cur.length) html += `<div class="opt"><label><input type="radio" name="c" data-act="continue_current" ${is("continue_current") ? "checked" : ""}> 현재 치료 유지</label> <span>${esc(cur.join(" + "))}</span></div>`;
+  html += `<div class="opt"><label><input type="radio" name="c" data-act="custom" ${is("custom") ? "checked" : ""}> 기타 (직접 처방)</label></div>`;
+  if (is("custom")) {
+    html += `<div class="sub">약 <input list="druglist" id="druginput" placeholder="약 이름 검색" size="16"><button class="link" id="adddrug">추가</button>
+      ${CUSTOM.map((d, i) => `<span class="drugchip">${esc(d.name)}${d.unlisted ? " (사전에 없음)" : ""} <button class="link" data-rm="${i}">×</button></span>`).join("")}</div>
+      <div class="sub">투여 단계 <select id="setting"><option value="">(선택)</option>${[["neoadjuvant", "선행"], ["adjuvant", "보조"], ["palliative", "고식"]].map(([v, t]) => `<option value="${v}" ${custom.setting === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      ${custom.setting === "palliative" ? `차수 <select id="line"><option value="">(선택)</option>${["1L", "2L", ">=3L"].map((v) => `<option ${custom.line === v ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
+      <span class="headinfo">사전에 없는 약은 이름 그대로 추가되고 보고서에 "사전 미등록 약제"로 표시됩니다. 기타 처방은 급여 판정을 다시 하지 않습니다.</span></div>`;
+  }
+  html += `<div class="opt"><label><input type="radio" name="c" data-act="defer" ${is("defer") ? "checked" : ""}> 보류</label>
+    ${is("defer") ? `<select id="defer"><option value="">(이유)</option>${DEFER.map(([v, t]) => `<option value="${v}" ${CHOICE.reason === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>`;
+  const supp = REC ? (REC.recommendation.supportive_options || []) : [];
+  if (supp.length) html += `<div class="opt"><b>함께 처방할 보조 약물</b> <span class="headinfo">해당되면 체크 (여러 개 가능)</span></div>` +
+    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(boxText(o))}</span></div>`).join("");
+  html += `<datalist id="druglist">${D.drugs.map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
+  $("#choices").innerHTML = html;
+  document.querySelectorAll('#choices input[name="c"]').forEach((el) => el.onchange = () => {
+    CHOICE = el.dataset.act === "accept_option" ? { action: "accept_option", index: +el.dataset.index } : { action: el.dataset.act };
+    renderChoices(); if (REC) renderRecs();
+  });
+  document.querySelectorAll("#choices [data-cand]").forEach((el) => el.onchange = () => { CHOICE.cand = +el.dataset.cand; renderChoices(); renderRecs(); });
+  // LHRH 약을 고르면 그 줄의 그 조합을 고른 것으로 한다
+  document.querySelectorAll("#choices select[data-row]").forEach((el) => el.onchange = () => { CHOICE.cand = +el.value; renderChoices(); renderRecs(); });
+  document.querySelectorAll("#choices [data-supp]").forEach((el) => el.onchange = () => {
+    const i = +el.dataset.supp; if (el.checked) SUPP.add(i); else SUPP.delete(i); renderChoices(); renderRecs();
+  });
+  if ($("#adddrug")) {
+    const add = () => { const v = $("#druginput").value.trim(); if (v && !CUSTOM.some((d) => d.name === v)) CUSTOM.push({ name: v, unlisted: !D.drugs.includes(v) }); renderChoices(); };
+    $("#adddrug").onclick = add;
+    $("#druginput").onkeydown = (e) => { if (e.key === "Enter") add(); };
+    document.querySelectorAll("#choices [data-rm]").forEach((el) => el.onclick = () => { CUSTOM.splice(+el.dataset.rm, 1); renderChoices(); });
+    $("#setting").onchange = (e) => { CHOICE.setting = e.target.value; if (CHOICE.setting !== "palliative") CHOICE.line = null; renderChoices(); };
+    if ($("#line")) $("#line").onchange = (e) => { CHOICE.line = e.target.value; renderChoices(); };
+  }
+  if ($("#defer")) $("#defer").onchange = (e) => { CHOICE.reason = e.target.value; renderChoices(); };
+  const needCand = CHOICE && CHOICE.action === "accept_option" && REC && ((REC.recommendation.options[CHOICE.index] || {}).candidates || []).length;
+  const ok = CHOICE && ((CHOICE.action === "accept_option" && (!needCand || CHOICE.cand !== undefined)) || CHOICE.action === "continue_current" || (CHOICE.action === "custom" && CUSTOM.length && CHOICE.setting) || (CHOICE.action === "defer" && CHOICE.reason));
+  $("#save").disabled = !ok;
+  $("#pickinfo").textContent = ok ? "" : (needCand ? "약 조합을 하나 고르세요" : "하나를 골라야 확인이 켜집니다");
+}
+
+async function save() {
+  const by = $("#by").value.trim();
+  try { localStorage.setItem("screen1.by", by); } catch (e) {}
+  const body = { case: Q.case, version: +Q.version, decided_by: by, action: CHOICE.action, memo: $("#memo").value,
+    supportive_option_indexes: [...SUPP].sort((a, b) => a - b) };
+  if (CHOICE.action === "accept_option") Object.assign(body, { selected_option_index: CHOICE.index, selected_candidate_index: CHOICE.cand ?? null });
+  if (CHOICE.action === "custom") Object.assign(body, { drugs: CUSTOM.filter((d) => !d.unlisted).map((d) => d.name),
+    custom_unlisted_drugs: CUSTOM.filter((d) => d.unlisted).map((d) => d.name), setting: CHOICE.setting, line: CHOICE.line || null });
+  if (CHOICE.action === "defer") body.defer_reason = CHOICE.reason;
+  const data = await api("/api/decision", body);
+  $("#msg").innerHTML = data.errors.length ? `<p class="errors">저장하지 못함:\n${data.errors.map(esc).join("\n")}</p>`
+    : `<p class="saved">저장함: ${esc(data.path)} · ${esc(data.doc.action === "defer" ? "보류 (" + Object.fromEntries(DEFER)[data.doc.defer_reason] + ")" : (data.doc.action === "continue_current" ? "현재 치료 유지: " : "") + data.doc.therapy)}${data.doc.supportive.length ? ` · 보조 약물: ${esc(data.doc.supportive.map((s) => s.therapy).join(", "))}` : ""}. 결과 보고서(설계 §6)는 아직 없습니다.</p>`;
+  $("#msg").scrollIntoView({ block: "nearest" });
+}
+
+// 칸 경계 끌기 (2026-12-02, 화면 1과 같은 함수). measure(포인터 이벤트) → px, set(px 또는 처음 크기 null)
+function resizer(handle, key, measure, set) {
+  try { const v = +localStorage.getItem(key); if (v) set(v); } catch (e) {}
+  handle.addEventListener("dblclick", () => { set(null); try { localStorage.removeItem(key); } catch (e) {} });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("drag");
+    const move = (m) => set(measure(m));
+    const up = () => {
+      handle.classList.remove("drag");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      try { if (handle.dataset.px) localStorage.setItem(key, handle.dataset.px); } catch (e) {}
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+}
+(() => {
+  // 왼쪽(환자 상태) 칸 너비. 양쪽 최소 너비(300px, 460px)는 그대로 지킨다
+  const layout = $(".layout"), cols = $("#colsplit");
+  resizer(cols, "screen2.leftWidth", (m) => m.clientX - layout.getBoundingClientRect().left - 16 - 6, (px) => {
+    if (px === null) { layout.style.gridTemplateColumns = ""; delete cols.dataset.px; return; }
+    px = Math.round(Math.max(300, Math.min(px, layout.clientWidth - 32 - 12 - 460)));
+    layout.style.gridTemplateColumns = `${px}px 12px minmax(460px, 1fr)`;
+    cols.dataset.px = px;
+  });
+  // 오른쪽 아래(의사 처방 선택) 칸 높이. 위·아래 칸 모두 120px은 남긴다
+  const pick = $("#pick"), rows = $("#rowsplit"), col = pick.parentElement;
+  resizer(rows, "screen2.pickHeight", (m) => col.getBoundingClientRect().bottom - m.clientY - 6, (px) => {
+    if (px === null) { pick.style.flex = ""; pick.style.maxHeight = ""; delete rows.dataset.px; return; }
+    px = Math.round(Math.max(120, Math.min(px, col.clientHeight - 12 - 120)));
+    pick.style.flex = `0 0 ${px}px`;
+    pick.style.maxHeight = "none";
+    rows.dataset.px = px;
+  });
+})();
+
+init().catch((e) => { $("#cards").innerHTML = `<div class="progress">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

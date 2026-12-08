@@ -1,0 +1,541 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VH-T0091",
+  "version": 1,
+  "visit_type": "initial",
+  "decision_context": "early",
+  "index_day": 47,
+  "confirmed_at": "2026-11-09T00:00:00+09:00",
+  "confirmed_by": "virtual-hospital",
+  "based_on": {
+    "patient_state_created_at": "2026-11-09T00:00:00+09:00",
+    "biomarker_record_version": "0.1-draft"
+  },
+  "supersedes": null,
+  "items": {
+    "setting.disease": {
+      "scope": "current",
+      "system": "locally_advanced",
+      "system_source": "biomarker_record",
+      "confirmed": "locally_advanced",
+      "status": "confirmed"
+    },
+    "subtype": {
+      "scope": "current",
+      "system": "HR+/HER2-",
+      "system_source": "biomarker_record",
+      "confirmed": "HR+/HER2-",
+      "status": "confirmed"
+    },
+    "molecular_subtype": {
+      "scope": "current",
+      "system": "Luminal A",
+      "system_source": "biomarker_record",
+      "confirmed": "Luminal A",
+      "status": "confirmed",
+      "note": "Ki-67로 정함 (저증식 Luminal A, 고증식·중간 Luminal B). Ki-67을 모르면 비움"
+    },
+    "setting.phase": {
+      "scope": "current",
+      "system": "adjuvant",
+      "system_source": "derived",
+      "confirmed": "adjuvant",
+      "status": "confirmed",
+      "note": "원발 수술 기록 있음 (pTNM) → 보조요법",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N2 M0, stage IIIA (AJCC 7th)",
+          "char_start": 524,
+          "char_end": 556
+        }
+      ]
+    },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "postmenopausal",
+      "system_source": "patient_state",
+      "confirmed": "postmenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "not_recorded"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 162,
+          "char_end": 166
+        }
+      ]
+    },
+    "age_at_index": {
+      "scope": "current",
+      "system": 62,
+      "system_source": "patient_state",
+      "confirmed": 62,
+      "status": "confirmed"
+    },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/62",
+          "char_start": 328,
+          "char_end": 332
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 62,
+      "system_source": "patient_state",
+      "confirmed": 62,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "F/62",
+          "char_start": 328,
+          "char_end": 332
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 1,
+      "system_source": "patient_state",
+      "confirmed": 1,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 1",
+          "char_start": 170,
+          "char_end": 179
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "ILC",
+      "system_source": "patient_state",
+      "confirmed": "ILC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "Infiltrating Lobular Carcinoma",
+          "char_start": 394,
+          "char_end": 424
+        }
+      ]
+    },
+    "stage.t": {
+      "scope": "diagnosis",
+      "system": "T3",
+      "system_source": "derived",
+      "confirmed": "T3",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N2 M0, stage IIIA (AJCC 7th)",
+          "char_start": 524,
+          "char_end": 556
+        }
+      ]
+    },
+    "stage.size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "derived",
+      "confirmed": "not_recorded",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      }
+    },
+    "stage.n": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "derived",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N2 M0, stage IIIA (AJCC 7th)",
+          "char_start": 524,
+          "char_end": 556
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T3",
+      "system_source": "patient_state",
+      "confirmed": "T3",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N2 M0, stage IIIA (AJCC 7th)",
+          "char_start": 524,
+          "char_end": 556
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "pT3 N2 M0, stage IIIA (AJCC 7th)",
+          "char_start": 524,
+          "char_end": 556
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.positive_ln_count": {
+      "scope": "diagnosis",
+      "system": 5,
+      "system_source": "patient_state",
+      "confirmed": 5,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "전이 5개 / 검사 10개",
+          "char_start": 501,
+          "char_end": 515
+        }
+      ]
+    },
+    "stage.group": {
+      "scope": "diagnosis",
+      "system": "IIIA",
+      "system_source": "patient_state",
+      "confirmed": "IIIA",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "stage IIIA",
+          "char_start": 535,
+          "char_end": 545
+        }
+      ]
+    },
+    "operable": {
+      "scope": "diagnosis",
+      "system": "yes",
+      "system_source": "patient_state",
+      "confirmed": "yes",
+      "status": "confirmed"
+    },
+    "grade": {
+      "scope": "diagnosis",
+      "system": 2,
+      "system_source": "patient_state",
+      "confirmed": 2,
+      "status": "confirmed"
+    },
+    "high_risk_early": {
+      "scope": "diagnosis",
+      "system": {
+        "hira": "yes",
+        "esmo": "yes"
+      },
+      "system_source": "derived",
+      "confirmed": {
+        "hira": "yes",
+        "esmo": "yes"
+      },
+      "status": "confirmed",
+      "note": "림프절 5개, T3, 2등급, Ki-67 5%"
+    },
+    "recurrence_day": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "metastasis_day": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "bone_metastasis_imaging": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "derived",
+      "confirmed": "no",
+      "status": "confirmed"
+    },
+    "recent_therapy_28d": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed",
+      "note": "기준일 이전 항암제·호르몬제 투약 없음"
+    },
+    "contraindicated_classes": {
+      "scope": "current",
+      "system": [],
+      "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "markers": {
+      "ER": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-11-23",
+          "allred": {
+            "total": 7,
+            "ps": 5,
+            "is": 2
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "ER 양성 (Allred 7, 5+2)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PR": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-11-23",
+          "allred": {
+            "total": 7,
+            "ps": 5,
+            "is": 2
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "PR 양성 (Allred 7, 5+2)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "HER2": {
+        "scope": "current",
+        "system": "low",
+        "system_source": "biomarker_record",
+        "confirmed": "low",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-11-23",
+          "ihc_score": "1+"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "HER2 (4B5): 1+",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "Ki-67": {
+        "scope": "diagnosis",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2024-11-23",
+          "percent": 5.0
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D2",
+            "quote": "Ki-67: 5%",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "ESR1": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PIK3CA": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "variant": "p.E545K",
+          "vaf": 0.214
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "PIK3CA   c.1633G>A (p.E545K)   VAF 21.4%",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "AKT1": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PTEN": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PALB2": {
+        "scope": "current",
+        "system": "vus",
+        "system_source": "biomarker_record",
+        "confirmed": "vus",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "variant": "p.G115E",
+          "vaf": 0.155
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "PALB2   c.344G>A (p.G115E)   VAF 15.5%",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "gBRCA": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "derived",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "gBRCA1": "negative",
+          "gBRCA2": "negative"
+        },
+        "note": "gBRCA1 negative, gBRCA2 negative",
+        "evidence_refs": [
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2",
+            "char_start": null,
+            "char_end": null
+          },
+          {
+            "doc_id": "D3",
+            "quote": "ESR1, AKT1, PTEN, BRCA1, BRCA2",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      }
+    }
+  }
+}

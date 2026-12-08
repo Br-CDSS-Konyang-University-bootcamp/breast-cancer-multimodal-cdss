@@ -1,0 +1,29 @@
+patient_id,stage_disease_extent,recurrence_status,restored_reason
+TCGA-A2-A0YC,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-A2-A0YJ,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-A2-A25B,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-A7-A3RF,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-A7-A425,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-A8-A08J,metastatic,none,전이성: 투약 기록 없음
+TCGA-AN-A0FJ,metastatic,none,전이성: 투약 기록 없음
+TCGA-AR-A0TY,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-AR-A0U2,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-AR-A2LH,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-AR-A2LK,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-AR-A5QQ,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-B6-A409,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-BH-A0C1,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-BH-A0C3,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-BH-A18J,metastatic,none,전이성: 투약 기록 없음
+TCGA-BH-A1EY,early,distant,전이성: 투약 기록 없음
+TCGA-D8-A73W,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-E2-A1LL,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-E2-A2P5,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-EW-A1P0,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-EW-A1P1,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-EW-A1P7,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-EW-A1P8,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-HN-A2OB,early,distant,전이성: 전이 후 항암 투약 없음
+TCGA-LQ-A4E4,locally_advanced,distant,전이성: 전이 후 항암 투약 없음
+TCGA-OL-A97C,early,distant,전이성: 투약 기록 없음
+TCGA-UU-A93S,metastatic,none,전이성: 투약 기록 없음

@@ -1,0 +1,233 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VH-T0736-R",
+  "records": [
+    {
+      "marker": "ER",
+      "status": "positive",
+      "reason": "Allred 총점 6 (6~8, 양성)",
+      "rule_id": "BM2-ER-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-12-17"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "ER 양성 (Allred 6, 5+1)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PR",
+      "status": "positive",
+      "reason": "Allred 총점 6 (3 이상, 양성)",
+      "rule_id": "BM2-PR-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-12-17"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "PR 양성 (Allred 6, 5+1)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "HER2",
+      "status": "negative",
+      "reason": "IHC 점수 없음, ISH 비증폭 -> 음성 (0과 저발현은 구분 못 함)",
+      "rule_id": "BM2-HER2-ISH-NOTAMP",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-12-17"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "HER2 FISH: not amplified"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "Ki-67",
+      "status": "negative",
+      "reason": "Ki-67 5% (20% 미만)",
+      "rule_id": "BM2-KI67-PERCENT",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-12-17",
+        "percent": 5.0
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "Ki-67: 5%"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PD-L1",
+      "status": "not_recorded",
+      "reason": "PD-L1 기록 없음",
+      "rule_id": "BM2-PDL1-NOTRECORDED",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "",
+        "quote": ""
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "ESR1",
+      "status": "not_done",
+      "reason": "ESR1 미시행",
+      "rule_id": "BM2-ESR1-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PIK3CA",
+      "status": "not_done",
+      "reason": "PIK3CA 미시행",
+      "rule_id": "BM2-PIK3CA-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "AKT1",
+      "status": "not_done",
+      "reason": "AKT1 미시행",
+      "rule_id": "BM2-AKT1-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PTEN",
+      "status": "not_done",
+      "reason": "PTEN 미시행",
+      "rule_id": "BM2-PTEN-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "gBRCA1",
+      "status": "not_done",
+      "reason": "gBRCA1 미시행",
+      "rule_id": "BM2-BRCA1-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "gBRCA2",
+      "status": "not_done",
+      "reason": "gBRCA2 미시행",
+      "rule_id": "BM2-BRCA2-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PALB2",
+      "status": "not_done",
+      "reason": "PALB2 미시행",
+      "rule_id": "BM2-PALB2-NOTDONE",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "D1",
+        "quote": "ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2 유전자 검사: 시행하지 않음"
+      },
+      "rag_tags": []
+    }
+  ],
+  "subtype": "HR+/HER2-",
+  "molecular_subtype": "Luminal A",
+  "setting": {
+    "disease": "metastatic",
+    "line": "1L",
+    "line_endocrine": "1L",
+    "line_chemo": "1L",
+    "prior_drug_classes": [
+      "Hormone Therapy"
+    ],
+    "reason": "진단 시 locally_advanced, 이후 원격 전이 재발 / 전이성 HR+/HER2-: 내분비 차수 1L를 주 차수로 / 심평원 차수 간주 규칙 충족: DEEM-SG-1Y, DEEM-ENDO-ADJ-1Y (급여 판정에서 차수 +1, 전달 문서 6.3a절) / 고식적 내분비요법 이력 없음 -> 내분비 1차 / 고식적 항암요법 이력 없음 -> 항암 1차"
+  },
+  "tests_needed": [
+    {
+      "test": "HER2 IHC 재판정",
+      "reason": "전이성인데 HER2 negative (IHC 점수 없음, ISH 비증폭 -> 음성 (0과 저발현은 구분 못 함)). 0/초저발현/저발현까지 재판정했는지 확인",
+      "rule_id": "BM4-HER2-REASSESS"
+    },
+    {
+      "test": "gBRCA1 (생식세포 검사)",
+      "reason": "전이성 HER2 음성인데 gBRCA1 미시행. PARP 억제제 대상 확인",
+      "rule_id": "BM4-GBRCA1"
+    },
+    {
+      "test": "gBRCA2 (생식세포 검사)",
+      "reason": "전이성 HER2 음성인데 gBRCA2 미시행. PARP 억제제 대상 확인",
+      "rule_id": "BM4-GBRCA2"
+    },
+    {
+      "test": "PALB2 (생식세포 검사)",
+      "reason": "전이성 HER2 음성인데 PALB2 미시행. PARP 억제제 대상 확인",
+      "rule_id": "BM4-PALB2"
+    },
+    {
+      "test": "PIK3CA",
+      "reason": "전이성 HR+/HER2-인데 PIK3CA 미시행. PI3K·AKT 억제제 대상 확인",
+      "rule_id": "BM4-PIK3CA"
+    },
+    {
+      "test": "AKT1",
+      "reason": "전이성 HR+/HER2-인데 AKT1 미시행. PI3K·AKT 억제제 대상 확인",
+      "rule_id": "BM4-AKT1"
+    },
+    {
+      "test": "PTEN",
+      "reason": "전이성 HR+/HER2-인데 PTEN 미시행. PI3K·AKT 억제제 대상 확인",
+      "rule_id": "BM4-PTEN"
+    },
+    {
+      "test": "ESR1 (cfDNA)",
+      "reason": "전이성 HR+/HER2-인데 ESR1 미시행. 경구 SERD 대상 확인",
+      "rule_id": "BM4-ESR1"
+    }
+  ]
+}

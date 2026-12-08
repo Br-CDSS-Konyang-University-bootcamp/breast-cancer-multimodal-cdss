@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "biomarker_record.json",
+  "title": "biomarker_output",
+  "description": "[2] 바이오마커 모듈(B)의 출력. 바이오마커 레코드 목록, 환자 아형·치료 상황, 검사 공백. 상태값은 규칙(BM-2)으로 정하며 LLM이 바꿀 수 없다. 초안 v0.1-draft.",
+  "type": "object",
+  "required": ["schema_version", "patient_ref", "records", "subtype", "setting", "tests_needed"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1-draft"},
+    "patient_ref": {"type": "string"},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/record"}},
+    "subtype": {
+      "enum": ["HR+/HER2-", "HR+/HER2+", "HR-/HER2+", "TNBC", "unknown"],
+      "description": "HR+ = ER 또는 PR 양성. RAG 하드 필터에 쓴다."
+    },
+    "molecular_subtype": {
+      "enum": ["Luminal A", "Luminal B(HER2 negative)", "Luminal B(HER2 positive)", "HER2_enriched", "Basal_like", "unknown"],
+      "description": "분자 아형 (2026-11-18 제안, 선택 칸). HR+/HER2-는 Ki-67로 가른다: 저증식(negative) Luminal A, 고증식·중간 Luminal B(HER2 negative), Ki-67을 모르면 unknown. ESMO EBC 그림 5의 Luminal A-like / B-like 경로를 가르는 데 쓴다"
+    },
+    "setting": {
+      "type": "object",
+      "description": "치료 상황. RAG 하드 필터(setting, line)에 쓴다. B가 산출한다 (2026-10-15 협의): disease는 patient_state의 stage.disease_extent와 recurrence.status로, line은 treatment_history[].start_day와 recurrence.metastasis_day로 판단한다. 심평원 투여단계는 고식적 내분비요법과 고식적 항암화학요법을 따로 센다 (src/input/handoff_to_B.md §6).",
+      "required": ["disease", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "disease": {"enum": ["early", "locally_advanced", "metastatic", "unknown"], "description": "현재 치료 상황의 병기 범주. 진단 시 범주(patient_state stage.disease_extent)에서 시작하고, 진단 시 전이성(Stage IV·M1)이거나 원격 전이 재발이 있으면 metastatic. 그 밖(재발 없음, 국소 재발, 재발 정보 불명확)은 진단 시 범주 그대로. unknown은 진단 시 병기를 알 수 없을 때만 (2026-10-15 indeterminate에서 바꿈). locally_advanced = 진단 시 III기 (심평원 급여 조건)"},
+        "line": {"enum": ["neoadjuvant", "adjuvant", "1L", "2L", ">=3L", "unknown"]},
+        "line_endocrine": {"enum": ["1L", "2L", ">=3L", "not_applicable", "unknown"], "description": "전이성 또는 원격 전이 없는 국소 재발의 고식 결정(2026-11-16)일 때만. 이번에 결정할 고식적 내분비요법 차수 (화면 1 confirmed_state setting.line_endocrine의 기본값, 2026-10-21 A·B). 고식적 내분비 이력 없으면 1L. HR 음성(TNBC, HR-/HER2+)은 not_applicable. 간주 규칙(deemed_lines)은 넣지 않음"},
+        "line_chemo": {"enum": ["1L", "2L", ">=3L", "unknown"], "description": "전이성 또는 원격 전이 없는 국소 재발의 고식 결정(2026-11-16)일 때만. 이번에 결정할 고식적 항암화학요법 차수 (confirmed_state setting.line_chemo의 기본값, 2026-10-21 A·B). 고식적 항암 이력 없으면 1L. 간주 규칙은 넣지 않음"},
+        "prior_drug_classes": {"type": "array", "items": {"type": "string"}, "description": "예: CDK4/6 inhibitor, aromatase inhibitor"},
+        "reason": {"type": "string"}
+      }
+    },
+    "tests_needed": {
+      "type": "array",
+      "description": "BM-4 검사 공백",
+      "items": {
+        "type": "object",
+        "required": ["test", "reason", "rule_id"],
+        "additionalProperties": false,
+        "properties": {
+          "test": {"type": "string", "description": "예: ESR1 (cfDNA)"},
+          "reason": {"type": "string"},
+          "rule_id": {"type": "string", "description": "예: BM4-ESR1-RETEST"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": ["marker", "status", "reason", "source_span", "rag_tags"],
+      "additionalProperties": false,
+      "properties": {
+        "marker": {"enum": ["ER", "PR", "HER2", "Ki-67", "gBRCA1", "gBRCA2", "PALB2", "sBRCA1", "sBRCA2", "PIK3CA", "AKT1", "PTEN", "ESR1", "PD-L1"]},
+        "status": {
+          "enum": ["positive", "negative", "low", "ultralow", "intermediate", "vus", "unknown", "not_done", "retest_needed", "not_recorded"],
+          "description": "마커별 허용 값은 README의 판정 표를 따른다. unknown = 값은 있지만 판정에 쓸 수 있는 값이 없음 (indeterminate는 쓰지 않는다, 2026-10-15). zero는 쓰지 않는다: HER2 IHC 0은 negative (2026-10-15). intermediate = Ki-67 중간 (구간이 기준에 걸치거나 적힌 판정이 intermediate, 2026-10-15)"
+        },
+        "reason": {"type": "string", "description": "판정 이유. 예: IHC 2+, ISH 비증폭 → HER2 저발현"},
+        "rule_id": {"type": ["string", "null"], "description": "적용한 BM-2 규칙 ID"},
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "test_date": {"type": ["string", "null"], "format": "date"},
+            "specimen": {"type": ["string", "null"], "description": "원발 조직 / 전이 병소 / cfDNA"},
+            "assay": {"type": ["string", "null"], "description": "예: 4B5, 22C3, SP142, NGS 패널명"},
+            "ihc_score": {"type": ["string", "null"], "description": "예: 0, 0 with faint staining, 1+, 2+, 3+. HER2 레코드는 2026-10-15부터 채우지 않는다"},
+            "percent": {"type": ["number", "null"], "description": "ER/PR/Ki-67 %"},
+            "ish_result": {"enum": ["amplified", "not_amplified", "equivocal", null]},
+            "ish_ratio": {"type": ["number", "null"]},
+            "score": {"type": ["number", "null"], "description": "PD-L1 CPS 또는 IC"},
+            "variant": {"type": ["string", "null"], "description": "예: p.H1047R"},
+            "vaf": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+            "oncokb": {"type": ["string", "null"], "description": "BM-3. 예: Oncogenic, Level 1"},
+            "clinvar": {"type": ["string", "null"], "description": "BM-3. 예: Pathogenic"}
+          }
+        },
+        "source_span": {
+          "type": "object",
+          "required": ["doc_id", "quote"],
+          "additionalProperties": false,
+          "properties": {
+            "doc_id": {"type": "string"},
+            "quote": {"type": "string"}
+          }
+        },
+        "rag_tags": {"type": "array", "items": {"type": "string"}, "description": "검색 가중치 태그. 예: ESR1-mut, HER2-low, gBRCA"}
+      }
+    }
+  }
+}

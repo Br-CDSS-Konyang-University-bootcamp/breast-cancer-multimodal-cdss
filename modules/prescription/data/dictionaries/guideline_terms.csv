@@ -1,0 +1,109 @@
+field,canonical,expression,lang,source,preferred,note
+biomarker_record.subtype,HR+/HER2-,"ER-positive, HER2-negative",en,esmo,1,질의문에 쓰는 대표 표현
+biomarker_record.subtype,HR+/HER2-,ER-positive,en,esmo,,
+biomarker_record.subtype,HR+/HER2-,luminal,en,esmo,,ESMO MBC 소제목 Management of luminal MBC
+biomarker_record.subtype,HR+/HER2-,luminal A-like,en,esmo,,ESMO EBC. 분자 아형은 출력에 쓰지 않고 질의에만 쓴다
+biomarker_record.subtype,HR+/HER2-,luminal B-like,en,esmo,,ESMO EBC
+biomarker_record.subtype,HR+/HER2+,"HER2-positive, ER-positive",en,esmo,1,
+biomarker_record.subtype,HR+/HER2+,HER2-positive,en,esmo,,HR 상태와 무관한 HER2 양성 권고도 해당
+biomarker_record.subtype,HR-/HER2+,"HER2-positive, ER-negative",en,esmo,1,
+biomarker_record.subtype,HR-/HER2+,HER2-positive,en,esmo,,HR 상태와 무관한 HER2 양성 권고도 해당
+biomarker_record.subtype,TNBC,triple-negative,en,esmo,,
+biomarker_record.subtype,TNBC,TNBC,en,esmo,1,
+biomarker_record.subtype,TNBC,mTNBC,en,esmo,,전이성 TNBC
+biomarker_record.setting.disease,early,early breast cancer,en,esmo,,
+biomarker_record.setting.disease,early,EBC,en,esmo,1,
+biomarker_record.setting.disease,early,stage I,en,esmo,,
+biomarker_record.setting.disease,early,stage II,en,esmo,,
+biomarker_record.setting.disease,locally_advanced,stage III,en,esmo,1,심평원 급여 기준의 국소 진행성 = III기
+biomarker_record.setting.disease,locally_advanced,locally advanced,en,esmo,,
+biomarker_record.setting.disease,locally_advanced,stage II-III,en,esmo,,
+biomarker_record.setting.disease,metastatic,metastatic breast cancer,en,esmo,,
+biomarker_record.setting.disease,metastatic,MBC,en,esmo,1,
+biomarker_record.setting.disease,metastatic,stage IV,en,esmo,,
+biomarker_record.setting.disease,metastatic,de novo,en,esmo,,진단 시 IV기
+biomarker_record.setting.disease,metastatic,recurring,en,esmo,,재발 전이
+biomarker_record.setting.line,neoadjuvant,neoadjuvant,en,esmo,1,
+biomarker_record.setting.line,adjuvant,adjuvant,en,esmo,1,
+biomarker_record.setting.line,adjuvant,residual invasive disease,en,esmo,,선행 후 잔존 질환
+biomarker_record.setting.line,adjuvant,residual disease,en,esmo,,
+biomarker_record.setting.line,adjuvant,non-pCR,en,esmo,,
+biomarker_record.setting.line,adjuvant,after completion of locoregional therapy,en,esmo,,
+biomarker_record.setting.line,adjuvant,extended ET,en,esmo,,5년 넘는 보조 내분비요법
+biomarker_record.setting.line,1L,first-line,en,esmo,1,
+biomarker_record.setting.line,1L,>12 months after the end of adjuvant,en,esmo,,ESMO MBC 1L에서 내분비 감수성으로 권고가 갈린다 (설계 문서 §3.3)
+biomarker_record.setting.line,2L,second-line,en,esmo,1,
+biomarker_record.setting.line,2L,after at least one line of ET,en,esmo,,
+biomarker_record.setting.line,2L,progression on,en,esmo,,
+biomarker_record.setting.line,2L,during or after treatment with an AI,en,esmo,,
+biomarker_record.setting.line,>=3L,third-line,en,esmo,1,
+biomarker_record.setting.line,>=3L,fourth-line,en,esmo,,
+biomarker_record.setting.line,>=3L,later lines,en,esmo,,
+biomarker_record.setting.line,>=3L,after at least two lines,en,esmo,,
+biomarker_record.records,HER2:positive,HER2-positive,en,esmo,1,
+biomarker_record.records,HER2:negative,HER2-negative,en,esmo,1,B 판정 negative. low·ultralow도 아형은 HER2 음성
+biomarker_record.records,HER2:low,HER2-low,en,esmo,1,아형은 HER2 음성이고 T-DXd 권고를 끌어온다
+biomarker_record.records,HER2:low,HER2-low expressing,en,esmo,,
+biomarker_record.records,HER2:ultralow,HER2-ultralow,en,esmo,,
+biomarker_record.records,HER2:ultralow,ultralow,en,esmo,1,"ESMO는 ""HER2-low or -ultralow""처럼 줄여 쓴다"
+biomarker_record.records,ER:low,ER-/PgR-low,en,esmo,1,"ESMO EBC 표기 ""1%-9% ER and/or PgR expression (ER-/PgR-low)"""
+biomarker_record.records,ER:low,1%-9% ER,en,esmo,,
+biomarker_record.records,gBRCA1:positive,germline BRCA1/2 mutation,en,esmo,1,
+biomarker_record.records,gBRCA1:positive,gBRCA1/2m,en,esmo,,
+biomarker_record.records,gBRCA2:positive,germline BRCA1/2 mutation,en,esmo,1,
+biomarker_record.records,gBRCA2:positive,gBRCA1/2m,en,esmo,,
+biomarker_record.records,sBRCA1:positive,somatic pathogenic or likely pathogenic BRCA1/2 mutations,en,esmo,1,
+biomarker_record.records,sBRCA2:positive,somatic pathogenic or likely pathogenic BRCA1/2 mutations,en,esmo,1,
+biomarker_record.records,PALB2:positive,germline PALB2 mutation,en,esmo,1,
+biomarker_record.records,PIK3CA:positive,PIK3CA-mutated,en,esmo,1,
+biomarker_record.records,PIK3CA:positive,"PIK3CA, AKT1 or PTEN alterations",en,esmo,,capivasertib 권고
+biomarker_record.records,PIK3CA:negative,PIK3CA-wild type,en,esmo,1,
+biomarker_record.records,PIK3CA:negative,absence of targetable alterations,en,esmo,,
+biomarker_record.records,AKT1:positive,"PIK3CA, AKT1 or PTEN alterations",en,esmo,1,
+biomarker_record.records,PTEN:positive,"PIK3CA, AKT1 or PTEN alterations",en,esmo,1,
+biomarker_record.records,ESR1:positive,ESR1-mutated,en,esmo,1,
+biomarker_record.records,ESR1:positive,ESR1 mutation,en,esmo,,
+biomarker_record.records,PD-L1:positive,PD-L1-positive,en,esmo,,
+biomarker_record.records,PD-L1:positive,CPS ≥10,en,esmo,1,22C3
+biomarker_record.records,PD-L1:positive,immune cell PD-L1 positivity ≥1%,en,esmo,,SP142 (atezolizumab)
+biomarker_record.records,PD-L1:negative,PD-L1-negative,en,esmo,1,
+treatment_history.drug_subclass,AI_nonsteroidal,aromatase inhibitor,en,esmo,,canonical은 drug_classes.csv의 drug_subclass
+treatment_history.drug_subclass,AI_nonsteroidal,AI,en,esmo,1,
+treatment_history.drug_subclass,AI_steroidal,exemestane,en,esmo,1,
+treatment_history.drug_subclass,AI_steroidal,AI,en,esmo,,
+treatment_history.drug_subclass,CDK4/6_inhibitor,CDK4/6 inhibitor,en,esmo,1,
+treatment_history.drug_subclass,SERM,tamoxifen,en,esmo,1,
+treatment_history.drug_subclass,SERD,fulvestrant,en,esmo,1,
+treatment_history.drug_subclass,LHRH_agonist,ovarian function suppression,en,esmo,1,
+treatment_history.drug_subclass,LHRH_agonist,OFS,en,esmo,,
+treatment_history.drug_subclass,taxane,taxane,en,esmo,1,
+treatment_history.drug_subclass,anthracycline,anthracycline,en,esmo,1,
+treatment_history.drug_subclass,immune_checkpoint_inhibitor,immune checkpoint inhibitor,en,esmo,,
+treatment_history.drug_subclass,immune_checkpoint_inhibitor,ICI,en,esmo,1,
+treatment_history.drug_class,HER2-targeted Therapy,HER2-directed therapy,en,esmo,1,canonical은 drug_classes.csv의 drug_class (항HER2제는 drug_subclass가 없다)
+treatment_history.drug_class,HER2-targeted Therapy,anti-HER2,en,esmo,,
+treatment_history.drug_class,Chemotherapy,chemotherapy,en,esmo,1,
+treatment_history.drug_class,Chemotherapy,ChT,en,esmo,,
+treatment_history.drug_class,Hormone Therapy,endocrine therapy,en,esmo,1,
+treatment_history.drug_class,Hormone Therapy,ET,en,esmo,,
+patient.menopausal_status,premenopausal,premenopausal,en,esmo,,ESMO EBC 표기 (Premenopausal patients)
+patient.menopausal_status,premenopausal,pre- and perimenopausal,en,esmo,1,ESMO MBC OFS 권고 3개의 표기. premenopausal로 질의하면 OFS 권고를 못 찾았다 (--auto-query M03)
+patient.menopausal_status,perimenopausal,perimenopausal,en,esmo,1,
+patient.menopausal_status,perimenopausal,pre- and perimenopausal,en,esmo,,
+patient.menopausal_status,postmenopausal,postmenopausal,en,esmo,1,
+stage.disease_extent,metastatic,de novo,en,esmo,1,"진단 시 범주(patient_state stage.disease_extent)가 IV기면 de novo. 현재 전이성일 때만 질의에 넣는다"
+stage.disease_extent,metastatic,newly diagnosed stage IV,en,esmo,,ESMO MBC de novo 소단원
+neoadjuvant_response.pcr,no,residual invasive disease,en,esmo,1,
+neoadjuvant_response.pcr,no,non-pCR,en,esmo,,
+neoadjuvant_response.pcr,yes,pCR,en,esmo,1,
+metastatic_sites,brain,brain metastases,en,esmo,1,
+metastatic_sites,brain,BMs,en,esmo,,
+metastatic_sites,bone,bone metastases,en,esmo,1,
+confirmed_state.endocrine_relapse_12m,yes,recurring while receiving adjuvant ET,en,esmo,1,보조 내분비요법 중 또는 종료 후 12개월 이내 재발 (ESMO MBC 1차 갈림길: fulvestrant-CDK4/6)
+confirmed_state.endocrine_relapse_12m,yes,≤12 months after the end of adjuvant ET,en,esmo,,
+confirmed_state.endocrine_relapse_12m,no,recurring >12 months after the end of adjuvant,en,esmo,1,보조 내분비요법 종료 후 12개월 넘어 재발 (ESMO MBC 1차 갈림길: AI-CDK4/6)
+confirmed_state.high_risk_early,yes,high-risk,en,esmo,1,조기 고위험 (ESMO EBC: 연장 내분비요법·abemaciclib·OFS 권고가 high-risk EBC로 갈린다)
+confirmed_state.visceral_crisis,yes,imminent organ failure,en,esmo,1,장기 위기 (ESMO는 visceral crisis 대신 이 표현. M06·M50: 항암 우선)
+confirmed_state.contraindicated_classes,present,comorbidities,en,esmo,1,쓰지 못하는 약 계열이 하나 이상 (ESMO M05·M35: CDK4/6·항HER2를 못 쓰면 내분비 단독). canonical present = 목록이 비어 있지 않음
+confirmed_state.her2_adjuvant_relapse,yes,metastatic recurrence within 6-12 months of completing adjuvant,en,esmo,1,HER2 양성 보조 항HER2 종료 6개월 안 재발 (심평원 DEEM-HER2ADC-6M met. ESMO her2-1l-b8e579: 2차 선택지)
+confirmed_state.prior_metastatic_chemo,yes,after at least one line of ChT,en,esmo,1,전이 후 고식 항암을 받음 (setting.line_chemo 2L 이상에서 C가 만든 값. ESMO HR+/HER2- 3차 이후 sacituzumab·Dato-DXd 갈래)

@@ -1,0 +1,498 @@
+{
+  "schema_version": "0.1-draft6",
+  "patient_ref": "VC-0109-plan",
+  "created_at": "2026-10-23T00:00:00+09:00",
+  "index_day": 1162,
+  "documents": [
+    {
+      "doc_id": "D1",
+      "doc_type": "progress_note",
+      "doc_date": "2022-09-26"
+    },
+    {
+      "doc_id": "D2",
+      "doc_type": "radiology",
+      "doc_date": "2022-09-24"
+    },
+    {
+      "doc_id": "D3",
+      "doc_type": "pathology",
+      "doc_date": "2019-08-11"
+    },
+    {
+      "doc_id": "D4",
+      "doc_type": "pathology",
+      "doc_date": "2022-09-09"
+    },
+    {
+      "doc_id": "D5",
+      "doc_type": "medication",
+      "doc_date": null
+    }
+  ],
+  "fields": {
+    "diagnosis": {
+      "diagnosis_date": {
+        "status": "present",
+        "value": "2019-07-22",
+        "raw": "2019.7.22",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2019.7.22 좌측 유방 IDC 진단",
+          "char_start": 143,
+          "char_end": 165
+        }
+      },
+      "histology": {
+        "status": "present",
+        "value": "IDC",
+        "raw": "침윤성 유관암",
+        "source": {
+          "doc_id": "D3",
+          "quote": "침윤성 유관암",
+          "char_start": 646,
+          "char_end": 653
+        }
+      },
+      "grade": {
+        "status": "present",
+        "value": 2,
+        "raw": "II (Nottingham 2+2+1=5)",
+        "source": {
+          "doc_id": "D3",
+          "quote": "II (Nottingham 2+2+1=5)",
+          "char_start": 665,
+          "char_end": 688
+        }
+      }
+    },
+    "stage": {
+      "ctnm": {
+        "status": "not_recorded"
+      },
+      "ptnm": {
+        "status": "present",
+        "value": {
+          "t": "T2",
+          "n": "N0",
+          "m": "M0",
+          "edition": "8th"
+        },
+        "raw": "pT2 N0 M0, stage IIA (AJCC 8th)",
+        "observed_date": "2019-08-05",
+        "source": {
+          "doc_id": "D3",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 732,
+          "char_end": 763
+        }
+      },
+      "group": {
+        "status": "present",
+        "value": "IIA",
+        "raw": "stage IIA",
+        "source": {
+          "doc_id": "D3",
+          "quote": "stage IIA",
+          "char_start": 743,
+          "char_end": 752
+        }
+      },
+      "positive_ln_count": {
+        "status": "present",
+        "value": {
+          "positive": 0,
+          "examined": 3
+        },
+        "raw": "전이 없음 (0/3)",
+        "source": {
+          "doc_id": "D3",
+          "quote": "전이 없음 (0/3)",
+          "char_start": 712,
+          "char_end": 723
+        }
+      },
+      "disease_extent": {
+        "status": "present",
+        "value": "early",
+        "raw": "stage IIA",
+        "source": {
+          "doc_id": "D3",
+          "quote": "stage IIA",
+          "char_start": 743,
+          "char_end": 752
+        }
+      },
+      "metastatic_sites": {
+        "status": "present",
+        "value": "[Not Applicable]",
+        "raw": "pT2 N0 M0",
+        "source": {
+          "doc_id": "D3",
+          "quote": "pT2 N0 M0",
+          "char_start": 732,
+          "char_end": 741
+        }
+      },
+      "operable": {
+        "status": "not_recorded"
+      },
+      "pathologic_size_mm": {
+        "status": "present",
+        "value": 24,
+        "raw": "2.4 cm",
+        "observed_date": "2019-08-05",
+        "source": {
+          "doc_id": "D3",
+          "quote": "2.4 cm",
+          "char_start": 698,
+          "char_end": 704
+        }
+      }
+    },
+    "receptors": {
+      "er_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 7,
+            "ps": 5,
+            "is": 2
+          },
+          "result": "positive"
+        },
+        "raw": "ER : 양성, Allred score 7 (PS 5 + IS 2)",
+        "specimen": "primary",
+        "observed_date": "2019-08-05",
+        "source": {
+          "doc_id": "D3",
+          "quote": "ER : 양성, Allred score 7 (PS 5 + IS 2)",
+          "char_start": 774,
+          "char_end": 811
+        }
+      },
+      "pr_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 5,
+            "ps": 3,
+            "is": 2
+          },
+          "result": "positive"
+        },
+        "raw": "PR : 양성, Allred score 5 (PS 3 + IS 2)",
+        "specimen": "primary",
+        "observed_date": "2019-08-05",
+        "source": {
+          "doc_id": "D3",
+          "quote": "PR : 양성, Allred score 5 (PS 3 + IS 2)",
+          "char_start": 814,
+          "char_end": 851
+        }
+      },
+      "her2_ihc": {
+        "status": "present",
+        "value": {
+          "score": "0"
+        },
+        "raw": "HER2 (4B5): 0",
+        "specimen": "primary",
+        "observed_date": "2019-08-05",
+        "source": {
+          "doc_id": "D3",
+          "quote": "HER2 (4B5): 0",
+          "char_start": 854,
+          "char_end": 867
+        }
+      },
+      "her2_ish": {
+        "status": "not_recorded"
+      },
+      "pdl1": {
+        "status": "not_recorded"
+      }
+    },
+    "proliferation": {
+      "ki67_percent": {
+        "status": "not_recorded"
+      }
+    },
+    "patient": {
+      "gender": {
+        "status": "present",
+        "value": "FEMALE",
+        "raw": "F/58",
+        "source": {
+          "doc_id": "D3",
+          "quote": "F/58",
+          "char_start": 572,
+          "char_end": 576
+        }
+      },
+      "age": {
+        "status": "present",
+        "value": 58,
+        "raw": "F/58",
+        "source": {
+          "doc_id": "D3",
+          "quote": "F/58",
+          "char_start": 572,
+          "char_end": 576
+        }
+      },
+      "menopausal_status": {
+        "status": "present",
+        "value": "postmenopausal",
+        "raw": "폐경 후",
+        "source": {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 130,
+          "char_end": 134
+        }
+      },
+      "menopausal_basis": {
+        "status": "not_recorded"
+      },
+      "ecog": {
+        "status": "present",
+        "value": 0,
+        "raw": "ECOG PS 0",
+        "observed_date": "2022-09-26",
+        "source": {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 324,
+          "char_end": 333
+        }
+      }
+    },
+    "imaging_findings": [
+      {
+        "modality": "PET",
+        "day": 1160,
+        "date": "2022-09-24",
+        "sites": [],
+        "certainty": "confirmed",
+        "source": {
+          "doc_id": "D2",
+          "quote": "흉벽 국소 재발, 원격 전이 소견 없음",
+          "char_start": 510,
+          "char_end": 531
+        }
+      }
+    ],
+    "treatment_history": [
+      {
+        "drugs": [
+          "tamoxifen"
+        ],
+        "setting": "adjuvant",
+        "start_date": "2019-09-05",
+        "end_date": "2022-09-14",
+        "start_day": 45,
+        "end_day": 1150,
+        "duration_days": 1105,
+        "cycles": null,
+        "progression_day": 1140,
+        "stop_reason": "progression",
+        "best_response": "PD",
+        "source": {
+          "doc_id": "D5",
+          "quote": "놀바덱스 (tamoxifen) 20mg qd   2019.9.5   2022.9.14   PD     흉벽 재발",
+          "char_start": 1145,
+          "char_end": 1207
+        },
+        "doses": [
+          {
+            "drug": "tamoxifen",
+            "per_admin": {
+              "value": 20,
+              "unit": "mg"
+            },
+            "total": "No value",
+            "basis": "estimated"
+          }
+        ],
+        "endocrine_line": null,
+        "chemo_line": null
+      }
+    ],
+    "anthracycline_drug_dose": {
+      "administered": "negative",
+      "drugs": []
+    },
+    "neoadjuvant_response": {
+      "pcr": {
+        "status": "not_recorded"
+      },
+      "rcb": {
+        "status": "not_recorded"
+      }
+    },
+    "recurrence": {
+      "recurrence_date": {
+        "status": "present",
+        "value": "2022-09-04",
+        "raw": "2022.9.4",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2022.9.4 흉벽 국소 재발",
+          "char_start": 209,
+          "char_end": 226
+        }
+      },
+      "adjuvant_endocrine_end_date": {
+        "status": "present",
+        "value": "2022-09-14",
+        "raw": "2022.9.14",
+        "source": {
+          "doc_id": "D1",
+          "quote": "tamoxifen 2022.9.14 중단",
+          "char_start": 239,
+          "char_end": 261
+        }
+      },
+      "status": {
+        "status": "present",
+        "value": "locoregional",
+        "raw": "흉벽 국소 재발",
+        "source": {
+          "doc_id": "D1",
+          "quote": "흉벽 국소 재발",
+          "char_start": 218,
+          "char_end": 226
+        }
+      },
+      "metastatic_sites": {
+        "status": "present",
+        "value": "[Not Applicable]",
+        "raw": "원격 전이 없음",
+        "source": {
+          "doc_id": "D1",
+          "quote": "원격 전이 없음",
+          "char_start": 272,
+          "char_end": 280
+        }
+      },
+      "metastasis_day": {
+        "status": "not_recorded"
+      },
+      "recurrence_day": {
+        "status": "present",
+        "value": 1140,
+        "raw": "2022.9.4 흉벽 국소 재발",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2022.9.4 흉벽 국소 재발",
+          "char_start": 209,
+          "char_end": 226
+        }
+      },
+      "surgery": {
+        "status": "present",
+        "value": "planned",
+        "raw": "2022.10.14 흉벽 광범위 절제 예정",
+        "observed_date": "2022-10-14",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2022.10.14 흉벽 광범위 절제 예정",
+          "char_start": 282,
+          "char_end": 305
+        }
+      },
+      "surgery_intent": {
+        "status": "present",
+        "value": "curative",
+        "raw": "완치 목적",
+        "source": {
+          "doc_id": "D1",
+          "quote": "완치 목적",
+          "char_start": 307,
+          "char_end": 312
+        }
+      }
+    },
+    "molecular": {
+      "mutations": {
+        "ESR1": {
+          "status": "not_recorded"
+        },
+        "PIK3CA": {
+          "status": "not_recorded"
+        },
+        "AKT1": {
+          "status": "not_recorded"
+        },
+        "PTEN": {
+          "status": "not_recorded"
+        },
+        "BRCA1": {
+          "status": "not_recorded"
+        },
+        "BRCA2": {
+          "status": "not_recorded"
+        },
+        "PALB2": {
+          "status": "not_recorded"
+        }
+      }
+    },
+    "genomic_reports": [],
+    "deemed_lines": [
+      {
+        "rule_id": "DEEM-ANTHRA-TAXANE",
+        "category": "chemo",
+        "status": "not_met",
+        "basis": "선행·보조요법에 anthracycline · taxane 없음",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "61-62"
+      },
+      {
+        "rule_id": "DEEM-SG-1Y",
+        "category": "chemo",
+        "status": "met",
+        "basis": "선행·보조요법 tamoxifen 투여 중 재발 (종료 10일 전) (기준 365일 이내)",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": -10,
+        "notice_page": "63"
+      },
+      {
+        "rule_id": "DEEM-HER2ADC-6M",
+        "category": "chemo",
+        "status": "not_met",
+        "basis": "trastuzumab 포함 보조요법 없음",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "62-63"
+      },
+      {
+        "rule_id": "DEEM-ENDO-ADJ-1Y",
+        "category": "endocrine",
+        "status": "met",
+        "basis": "보조 내분비요법 tamoxifen 투여 중 재발 (종료 10일 전) (기준 365일 이내)",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": -10,
+        "notice_page": "57"
+      }
+    ],
+    "at_index": {
+      "age": 61,
+      "recent_therapy_28d": {
+        "status": "yes",
+        "basis": "tamoxifen 기준일 12일 전 종료",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": 12
+      }
+    }
+  },
+  "conflicts": []
+}

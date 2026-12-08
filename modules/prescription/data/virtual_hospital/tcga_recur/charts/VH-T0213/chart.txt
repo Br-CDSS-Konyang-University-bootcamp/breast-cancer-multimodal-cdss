@@ -1,0 +1,62 @@
+<외래 경과기록>   2028.3.27   종양내과
+환자명: 이경현   등록번호: 10000213   F/61   주민번호: 630101-2******   연락처: 010-1000-0213
+병원: 가상대학교병원 종양내과   담당의: 이가상
+
+S) 고식 내분비 1차 치료 후 외래.
+   폐경: 폐경 후
+O) ECOG PS 0
+
+A) Rt. breast cancer, 2024.12.6 core bx로 진단, 2024.12.27 수술
+   2027.11.7 골 전이
+   보조 anastrozole 2027.9.25 종료
+   수술 불가 (inoperable)
+
+P) 고식 내분비 2차 치료 결정
+
+
+[병리결과보고서]
+환자명: 이경현   등록번호: 10000213   F/61
+접수일: 2024.12.27   보고일: 2025.1.2
+검체: 우측 유방 수술 검체
+
+진단
+  조직형: Infiltrating Lobular Carcinoma
+  조직학적 등급: III (Nottingham grade 3)
+    관 형성 3, 핵 다형성 3, 유사분열 2 (합 8)
+  림프절: 전이 15개 / 검사 32개
+  pTNM: pT2 N3 M0, stage IIIC
+
+면역조직화학
+  ER 강양성 (Allred 8, 5+3)
+  PR 강양성 (Allred 7, 4+3)
+  HER2 IHC: 시행하지 않음
+  HER2 FISH: not amplified
+  Ki-67: 5%
+
+판독의: 박가상
+
+
+[분자병리 검사 결과]
+환자명: 이경현   등록번호: 10000213   F/61
+검사기관: 가상유전체검사센터   보고일: 2025.1.16
+검체: 원발 종양 조직 (수술 검체)
+검사법: 전장 엑솜 염기서열 분석
+
+검출된 변이 (Clinically significant variants)
+  없음
+
+검출되지 않음 (Not detected)
+  ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2
+
+* 분석 유전자: ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2
+
+
+[투약 기록]
+환자명: 이경현   등록번호: 10000213   F/61
+구분    요법                                              시작         종료         주기       반응   중단 사유
+보조    cyclophosphamide + doxorubicin 60mg/m2   2025.3.1   2025.4.13   q2w #4   -   계획된 변경
+보조    paclitaxel   2025.4.26   2025.4.26   #1   -   -
+보조    docetaxel   2025.5.16   2025.6.28   #3   -   -
+보조    anastrozole   2025.8.2   2027.9.25   -   -   -
+고식    zoledronic acid   2027.11.13   -   #4   -   -
+고식    exemestane   2027.11.13   2028.3.27   -   -   -

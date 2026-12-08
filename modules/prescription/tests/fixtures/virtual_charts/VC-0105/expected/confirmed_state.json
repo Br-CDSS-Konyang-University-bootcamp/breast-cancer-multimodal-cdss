@@ -1,0 +1,546 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VC-0105",
+  "version": 1,
+  "visit_type": "initial",
+  "decision_context": "early",
+  "index_day": 180,
+  "confirmed_at": "2026-11-03T00:00:00+09:00",
+  "confirmed_by": "virtual-gold",
+  "based_on": {
+    "patient_state_created_at": "2026-10-23T00:00:00+09:00",
+    "biomarker_record_version": "0.1-draft"
+  },
+  "supersedes": null,
+  "items": {
+    "setting.disease": {
+      "scope": "current",
+      "system": "early",
+      "system_source": "biomarker_record",
+      "confirmed": "early",
+      "status": "confirmed"
+    },
+    "subtype": {
+      "scope": "current",
+      "system": "HR-/HER2+",
+      "system_source": "biomarker_record",
+      "confirmed": "HR-/HER2+",
+      "status": "confirmed"
+    },
+    "setting.phase": {
+      "scope": "current",
+      "system": "adjuvant",
+      "system_source": "derived",
+      "confirmed": "adjuvant",
+      "status": "confirmed",
+      "note": "원발 수술 기록 있음 (ypTNM) → 보조요법 (B setting.line neoadjuvant: 마지막 투약의 단계)",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 800,
+          "char_end": 827
+        }
+      ]
+    },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "premenopausal",
+      "system_source": "patient_state",
+      "confirmed": "premenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "age_amenorrhea"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "폐경 전",
+          "char_start": 1021,
+          "char_end": 1025
+        }
+      ]
+    },
+    "age_at_index": {
+      "scope": "current",
+      "system": 49,
+      "system_source": "patient_state",
+      "confirmed": 49,
+      "status": "confirmed"
+    },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "F/49",
+          "char_start": 54,
+          "char_end": 58
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 49,
+      "system_source": "patient_state",
+      "confirmed": 49,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "F/49",
+          "char_start": 54,
+          "char_end": 58
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "ECOG PS 0",
+          "char_start": 1059,
+          "char_end": 1068
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "Invasive ductal carcinoma, NST",
+          "char_start": 165,
+          "char_end": 195
+        }
+      ]
+    },
+    "stage.t": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "derived",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "detail": {
+        "basis": "c"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.size_mm": {
+      "scope": "diagnosis",
+      "system": 28,
+      "system_source": "derived",
+      "confirmed": 28,
+      "status": "confirmed",
+      "detail": {
+        "basis": "c"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "좌측 유방 2.8 cm 종괴",
+          "char_start": 556,
+          "char_end": 571
+        }
+      ]
+    },
+    "stage.n": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "derived",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "detail": {
+        "basis": "c"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.ct": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.cn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1143,
+          "char_end": 1150
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": 28,
+      "system_source": "patient_state",
+      "confirmed": 28,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D2",
+          "quote": "좌측 유방 2.8 cm 종괴",
+          "char_start": 556,
+          "char_end": 571
+        }
+      ]
+    },
+    "stage.ypt": {
+      "scope": "diagnosis",
+      "system": "T1c",
+      "system_source": "patient_state",
+      "confirmed": "T1c",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 800,
+          "char_end": 827
+        }
+      ]
+    },
+    "stage.ypn": {
+      "scope": "diagnosis",
+      "system": "positive",
+      "system_source": "patient_state",
+      "confirmed": "positive",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 800,
+          "char_end": 827
+        }
+      ]
+    },
+    "stage.yp_size_mm": {
+      "scope": "diagnosis",
+      "system": 14,
+      "system_source": "patient_state",
+      "confirmed": 14,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 800,
+          "char_end": 827
+        }
+      ]
+    },
+    "stage.positive_ln_count": {
+      "scope": "diagnosis",
+      "system": 1,
+      "system_source": "patient_state",
+      "confirmed": 1,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 800,
+          "char_end": 827
+        }
+      ]
+    },
+    "stage.group": {
+      "scope": "diagnosis",
+      "system": "IIB",
+      "system_source": "patient_state",
+      "confirmed": "IIB",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "stage IIB",
+          "char_start": 1152,
+          "char_end": 1161
+        }
+      ]
+    },
+    "grade": {
+      "scope": "diagnosis",
+      "system": 3,
+      "system_source": "patient_state",
+      "confirmed": 3,
+      "status": "confirmed"
+    },
+    "pcr": {
+      "scope": "diagnosis",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed"
+    },
+    "recurrence_day": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "metastasis_day": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "bone_metastasis_imaging": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "derived",
+      "confirmed": "no",
+      "status": "confirmed"
+    },
+    "prior_regimens": {
+      "scope": "current",
+      "system": [
+        {
+          "drugs": [
+            "docetaxel",
+            "carboplatin",
+            "trastuzumab",
+            "pertuzumab"
+          ],
+          "subclasses": [
+            "taxane",
+            "Chemotherapy",
+            "HER2-targeted Therapy"
+          ],
+          "setting": "neoadjuvant",
+          "start_day": 14,
+          "end_day": 119,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "PR",
+          "stop_reason": "completed",
+          "progression_day": null,
+          "cycles": {
+            "value": 6,
+            "interval_days": 21
+          },
+          "ongoing": null
+        }
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        {
+          "drugs": [
+            "docetaxel",
+            "carboplatin",
+            "trastuzumab",
+            "pertuzumab"
+          ],
+          "subclasses": [
+            "taxane",
+            "Chemotherapy",
+            "HER2-targeted Therapy"
+          ],
+          "setting": "neoadjuvant",
+          "start_day": 14,
+          "end_day": 119,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "PR",
+          "stop_reason": "completed",
+          "progression_day": null,
+          "cycles": {
+            "value": 6,
+            "interval_days": 21
+          },
+          "ongoing": null
+        }
+      ],
+      "status": "confirmed"
+    },
+    "anthracycline_cumulative": {
+      "scope": "current",
+      "system": {},
+      "system_source": "patient_state",
+      "confirmed": {},
+      "status": "confirmed"
+    },
+    "recent_therapy_28d": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed",
+      "note": "docetaxel+carboplatin+trastuzumab+pertuzumab 기준일 61일 전 종료 (28일 초과)"
+    },
+    "cardiac_risk": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed",
+      "detail": {
+        "lvef_percent": 62
+      }
+    },
+    "contraindicated_classes": {
+      "scope": "current",
+      "system": [],
+      "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "markers": {
+      "ER": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2023-01-09",
+          "allred": {
+            "total": 0,
+            "ps": 0,
+            "is": 0
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D1",
+            "quote": "ER: negative, Allred score 0 (PS 0 + IS 0)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PR": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2023-01-09",
+          "allred": {
+            "total": 0,
+            "ps": 0,
+            "is": 0
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D1",
+            "quote": "PR: negative, Allred score 0 (PS 0 + IS 0)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "HER2": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2023-01-09",
+          "ihc_score": "3+"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D1",
+            "quote": "HER2 (4B5): 3+",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "ESR1": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PIK3CA": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "AKT1": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PTEN": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PALB2": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      }
+    }
+  }
+}

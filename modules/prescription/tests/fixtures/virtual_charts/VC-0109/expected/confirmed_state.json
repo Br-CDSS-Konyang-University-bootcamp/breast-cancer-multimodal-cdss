@@ -1,0 +1,575 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VC-0109",
+  "version": 1,
+  "visit_type": "initial",
+  "decision_context": "early",
+  "index_day": 1190,
+  "confirmed_at": "2026-11-03T00:00:00+09:00",
+  "confirmed_by": "virtual-gold",
+  "based_on": {
+    "patient_state_created_at": "2026-10-23T00:00:00+09:00",
+    "biomarker_record_version": "0.1-draft"
+  },
+  "supersedes": null,
+  "items": {
+    "setting.disease": {
+      "scope": "current",
+      "system": "early",
+      "system_source": "biomarker_record",
+      "confirmed": "early",
+      "status": "confirmed"
+    },
+    "subtype": {
+      "scope": "current",
+      "system": "HR+/HER2-",
+      "system_source": "biomarker_record",
+      "confirmed": "HR+/HER2-",
+      "status": "confirmed"
+    },
+    "setting.phase": {
+      "scope": "current",
+      "system": "adjuvant",
+      "system_source": "derived",
+      "confirmed": "adjuvant",
+      "status": "confirmed",
+      "note": "원발 수술 기록 있음 (pTNM) → 보조요법",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "menopausal_status": {
+      "scope": "current",
+      "system": "postmenopausal",
+      "system_source": "patient_state",
+      "confirmed": "postmenopausal",
+      "status": "confirmed",
+      "detail": {
+        "basis": "not_recorded"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 131,
+          "char_end": 135
+        }
+      ]
+    },
+    "age_at_index": {
+      "scope": "current",
+      "system": 61,
+      "system_source": "patient_state",
+      "confirmed": 61,
+      "status": "confirmed"
+    },
+    "sex": {
+      "scope": "diagnosis",
+      "system": "female",
+      "system_source": "patient_state",
+      "confirmed": "female",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "F/58",
+          "char_start": 765,
+          "char_end": 769
+        }
+      ]
+    },
+    "age_at_diagnosis": {
+      "scope": "diagnosis",
+      "system": 58,
+      "system_source": "patient_state",
+      "confirmed": 58,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "F/58",
+          "char_start": 765,
+          "char_end": 769
+        }
+      ]
+    },
+    "ecog": {
+      "scope": "current",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 338,
+          "char_end": 347
+        }
+      ]
+    },
+    "histology": {
+      "scope": "diagnosis",
+      "system": "IDC",
+      "system_source": "patient_state",
+      "confirmed": "IDC",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "침윤성 유관암",
+          "char_start": 839,
+          "char_end": 846
+        }
+      ]
+    },
+    "stage.t": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "derived",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.size_mm": {
+      "scope": "diagnosis",
+      "system": 24,
+      "system_source": "derived",
+      "confirmed": 24,
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "2.4 cm",
+          "char_start": 891,
+          "char_end": 897
+        }
+      ]
+    },
+    "stage.n": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "derived",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "detail": {
+        "basis": "p"
+      },
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.c_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_recorded",
+      "system_source": "patient_state",
+      "confirmed": "not_recorded",
+      "status": "confirmed"
+    },
+    "stage.pt": {
+      "scope": "diagnosis",
+      "system": "T2",
+      "system_source": "patient_state",
+      "confirmed": "T2",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.pn": {
+      "scope": "diagnosis",
+      "system": "negative",
+      "system_source": "patient_state",
+      "confirmed": "negative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "pT2 N0 M0, stage IIA (AJCC 8th)",
+          "char_start": 925,
+          "char_end": 956
+        }
+      ]
+    },
+    "stage.p_size_mm": {
+      "scope": "diagnosis",
+      "system": 24,
+      "system_source": "patient_state",
+      "confirmed": 24,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "2.4 cm",
+          "char_start": 891,
+          "char_end": 897
+        }
+      ]
+    },
+    "stage.ypt": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "stage.ypn": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "stage.yp_size_mm": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "stage.positive_ln_count": {
+      "scope": "diagnosis",
+      "system": 0,
+      "system_source": "patient_state",
+      "confirmed": 0,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "전이 없음 (0/3)",
+          "char_start": 905,
+          "char_end": 916
+        }
+      ]
+    },
+    "stage.group": {
+      "scope": "diagnosis",
+      "system": "IIA",
+      "system_source": "patient_state",
+      "confirmed": "IIA",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D4",
+          "quote": "stage IIA",
+          "char_start": 936,
+          "char_end": 945
+        }
+      ]
+    },
+    "grade": {
+      "scope": "diagnosis",
+      "system": 2,
+      "system_source": "patient_state",
+      "confirmed": 2,
+      "status": "confirmed"
+    },
+    "pcr": {
+      "scope": "diagnosis",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "high_risk_early": {
+      "scope": "diagnosis",
+      "system": {
+        "hira": "no",
+        "esmo": "no"
+      },
+      "system_source": "derived",
+      "confirmed": {
+        "hira": "no",
+        "esmo": "no"
+      },
+      "status": "confirmed",
+      "note": "림프절 0개, T2, 2등급, Ki-67 ?%"
+    },
+    "recurrence_day": {
+      "scope": "current",
+      "system": 1140,
+      "system_source": "patient_state",
+      "confirmed": 1140,
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "2022.9.4 흉벽 국소 재발",
+          "char_start": 210,
+          "char_end": 227
+        }
+      ]
+    },
+    "metastasis_day": {
+      "scope": "current",
+      "system": "not_applicable",
+      "system_source": "patient_state",
+      "confirmed": "not_applicable",
+      "status": "confirmed"
+    },
+    "recurrence_type": {
+      "scope": "current",
+      "system": "locoregional_curative",
+      "system_source": "patient_state",
+      "confirmed": "locoregional_curative",
+      "status": "confirmed",
+      "evidence_refs": [
+        {
+          "doc_id": "D1",
+          "quote": "흉벽 국소 재발",
+          "char_start": 219,
+          "char_end": 227
+        }
+      ]
+    },
+    "bone_metastasis_imaging": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "derived",
+      "confirmed": "no",
+      "status": "confirmed"
+    },
+    "prior_regimens": {
+      "scope": "current",
+      "system": [
+        {
+          "drugs": [
+            "tamoxifen"
+          ],
+          "subclasses": [
+            "SERM"
+          ],
+          "setting": "adjuvant",
+          "start_day": 45,
+          "end_day": 1150,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "PD",
+          "stop_reason": "progression",
+          "progression_day": 1140,
+          "cycles": null,
+          "ongoing": null,
+          "doses": [
+            {
+              "drug": "tamoxifen",
+              "per_admin": "not_recorded",
+              "total": "not_recorded",
+              "basis": "estimated"
+            }
+          ]
+        }
+      ],
+      "system_source": "patient_state",
+      "confirmed": [
+        {
+          "drugs": [
+            "tamoxifen"
+          ],
+          "subclasses": [
+            "SERM"
+          ],
+          "setting": "adjuvant",
+          "start_day": 45,
+          "end_day": 1150,
+          "line_endocrine": null,
+          "line_chemo": null,
+          "response": "PD",
+          "stop_reason": "progression",
+          "progression_day": 1140,
+          "cycles": null,
+          "ongoing": null,
+          "doses": [
+            {
+              "drug": "tamoxifen",
+              "per_admin": "not_recorded",
+              "total": "not_recorded",
+              "basis": "estimated"
+            }
+          ]
+        }
+      ],
+      "status": "confirmed"
+    },
+    "anthracycline_cumulative": {
+      "scope": "current",
+      "system": {},
+      "system_source": "patient_state",
+      "confirmed": {},
+      "status": "confirmed"
+    },
+    "recent_therapy_28d": {
+      "scope": "current",
+      "system": "no",
+      "system_source": "patient_state",
+      "confirmed": "no",
+      "status": "confirmed",
+      "note": "tamoxifen 기준일 40일 전 종료 (28일 초과)"
+    },
+    "contraindicated_classes": {
+      "scope": "current",
+      "system": [],
+      "system_source": "derived",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "comorbidities": {
+      "scope": "current",
+      "system": [],
+      "system_source": "patient_state",
+      "confirmed": [],
+      "status": "confirmed"
+    },
+    "markers": {
+      "ER": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2019-08-05",
+          "allred": {
+            "total": 7,
+            "ps": 5,
+            "is": 2
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D4",
+            "quote": "ER : 양성, Allred score 7 (PS 5 + IS 2)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "PR": {
+        "scope": "current",
+        "system": "positive",
+        "system_source": "biomarker_record",
+        "confirmed": "positive",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2019-08-05",
+          "allred": {
+            "total": 5,
+            "ps": 3,
+            "is": 2
+          }
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D4",
+            "quote": "PR : 양성, Allred score 5 (PS 3 + IS 2)",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "HER2": {
+        "scope": "current",
+        "system": "negative",
+        "system_source": "biomarker_record",
+        "confirmed": "negative",
+        "status": "confirmed",
+        "detail": {
+          "specimen": "primary",
+          "test_date": "2019-08-05",
+          "ihc_score": "0"
+        },
+        "evidence_refs": [
+          {
+            "doc_id": "D4",
+            "quote": "HER2 (4B5): 0",
+            "char_start": null,
+            "char_end": null
+          }
+        ]
+      },
+      "Ki-67": {
+        "scope": "diagnosis",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "ESR1": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PIK3CA": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "AKT1": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PTEN": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "PALB2": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "biomarker_record",
+        "confirmed": "not_recorded",
+        "status": "confirmed"
+      },
+      "gBRCA": {
+        "scope": "current",
+        "system": "not_recorded",
+        "system_source": "derived",
+        "confirmed": "not_recorded",
+        "status": "confirmed",
+        "detail": {
+          "gBRCA1": "not_recorded",
+          "gBRCA2": "not_recorded"
+        },
+        "note": "gBRCA1 not_recorded, gBRCA2 not_recorded"
+      }
+    }
+  }
+}

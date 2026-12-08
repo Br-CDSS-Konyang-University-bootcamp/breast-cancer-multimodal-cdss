@@ -1,0 +1,4 @@
+vp_id,drugs,setting,start_day,end_day,stop_reason,stop_basis,best_response,endocrine_line (mini),chemo_line (mini),rule_id
+VH-T0711,zoledronic acid,palliative,65,,,판정 기준일에 투약 중,,,,"M-01, D-R2"
+VH-T0711,anastrozole,palliative,79,168,,근거 없음 (비움),,1,,"M-01, D-R2"
+VH-T0712,anastrozole,palliative,85,479,,근거 없음 (비움),,1,,"M-01, D-R2"

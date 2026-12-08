@@ -1,0 +1,44 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VC-0128",
+  "input": "expected/confirmed_state.json",
+  "decision": {
+    "setting": "metastatic",
+    "subtype": "HR+/HER2-",
+    "line": "1L"
+  },
+  "expected_chunks": [
+    "esmo-mbc-2026-05-luminal-1l-0fd38a",
+    "esmo-mbc-2026-05-luminal-1l-c0c05b"
+  ],
+  "expected_parents": [
+    "esmo-mbc-2026-05-luminal-1l"
+  ],
+  "expected_algorithm": [
+    "esmo-mbc-2026-05-fig2-a9baa4"
+  ],
+  "not_expected": [
+    "esmo-mbc-2026-05-luminal-1l-02649c",
+    "esmo-mbc-2026-05-luminal-1l-05a4c0",
+    "esmo-mbc-2026-05-luminal-1l-1b9047"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO MBC 2026-05",
+      "section": "Management Of Luminal Mbc > First-Line Treatment",
+      "page": 1205
+    },
+    {
+      "doc": "ESMO MBC 2026-05",
+      "section": "Figure 2",
+      "page": 1206
+    }
+  ],
+  "status": "reviewed",
+  "reviewer": "Claude 2차 점검 (염승민 위임)",
+  "reviewed_on": "2026-11-04",
+  "note": "43세 폐경 전(FSH), 보조 tamoxifen 2년째 뼈·림프절 전이, PIK3CA 미검출 → fulvestrant-CDK4/6(0fd38a) + OFS(c0c05b, 폐경 전 내분비 기반 치료에 추가, 시나리오 M01), 그림 2 보조 ET 중 재발 PIK3CA wt 경로. not_expected: 12개월 넘어·de novo 갈래, PIK3CA 변이 권고 2개. [보조 약물 정답 · 2026-11-04, A 안 반영] 뼈 전이가 있어 골 보호제(BMA) 권고 087674('뼈 전이 환자에게 증상과 관계없이 BMA', ESMO MBC 뼈 전이)를 보조 약물 정답으로 둠. 주 처방 결정과 상관없이 뼈 전이면 보조 칸에 나와야 한다는 팀 결정(A 안)",
+  "expected_supportive": [
+    "esmo-mbc-2026-05-site-bone-087674"
+  ]
+}

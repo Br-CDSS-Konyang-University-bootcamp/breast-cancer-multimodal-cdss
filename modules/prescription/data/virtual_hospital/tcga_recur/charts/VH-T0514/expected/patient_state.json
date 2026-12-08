@@ -1,0 +1,553 @@
+{
+  "schema_version": "0.1-draft6",
+  "patient_ref": "VH-T0514-R",
+  "created_at": "2026-11-09T00:00:00+09:00",
+  "index_day": 196,
+  "documents": [
+    {
+      "doc_id": "D1",
+      "doc_type": "progress_note",
+      "doc_date": "2025-01-05"
+    },
+    {
+      "doc_id": "D2",
+      "doc_type": "pathology",
+      "doc_date": "2024-07-20"
+    },
+    {
+      "doc_id": "D3",
+      "doc_type": "molecular",
+      "doc_date": "2024-08-03"
+    },
+    {
+      "doc_id": "D4",
+      "doc_type": "medication",
+      "doc_date": null
+    }
+  ],
+  "fields": {
+    "diagnosis": {
+      "diagnosis_date": {
+        "status": "present",
+        "value": "2024-06-23",
+        "raw": "2024.6.23",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2024.6.23 core bx로 진단",
+          "char_start": 197,
+          "char_end": 218
+        }
+      },
+      "histology": {
+        "status": "present",
+        "value": "IDC",
+        "raw": "침윤성 유관암 (invasive ductal carcinoma, NST)",
+        "source": {
+          "doc_id": "D2",
+          "quote": "침윤성 유관암 (invasive ductal carcinoma, NST)",
+          "char_start": 429,
+          "char_end": 469
+        }
+      },
+      "grade": {
+        "status": "present",
+        "value": 2,
+        "raw": "II (Nottingham grade 2)",
+        "source": {
+          "doc_id": "D2",
+          "quote": "II (Nottingham grade 2)",
+          "char_start": 481,
+          "char_end": 504
+        }
+      }
+    },
+    "stage": {
+      "ctnm": {
+        "status": "not_recorded"
+      },
+      "ptnm": {
+        "status": "present",
+        "value": {
+          "t": "T1c",
+          "n": "N0",
+          "m": "M0",
+          "edition": "6th"
+        },
+        "raw": "pT1c N0 M0, stage I (AJCC 6th)",
+        "observed_date": "2024-07-14",
+        "source": {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0, stage I (AJCC 6th)",
+          "char_start": 568,
+          "char_end": 598
+        }
+      },
+      "group": {
+        "status": "present",
+        "value": "I",
+        "raw": "stage I",
+        "source": {
+          "doc_id": "D2",
+          "quote": "stage I",
+          "char_start": 580,
+          "char_end": 587
+        }
+      },
+      "positive_ln_count": {
+        "status": "present",
+        "value": {
+          "positive": 0,
+          "examined": 1
+        },
+        "raw": "전이 0개 / 검사 1개",
+        "source": {
+          "doc_id": "D2",
+          "quote": "전이 0개 / 검사 1개",
+          "char_start": 546,
+          "char_end": 559
+        }
+      },
+      "disease_extent": {
+        "status": "present",
+        "value": "early",
+        "raw": "stage I",
+        "source": {
+          "doc_id": "D2",
+          "quote": "stage I",
+          "char_start": 580,
+          "char_end": 587
+        }
+      },
+      "metastatic_sites": {
+        "status": "present",
+        "value": "[Not Applicable]",
+        "raw": "pT1c N0 M0",
+        "source": {
+          "doc_id": "D2",
+          "quote": "pT1c N0 M0",
+          "char_start": 568,
+          "char_end": 578
+        }
+      },
+      "operable": {
+        "status": "present",
+        "value": "yes",
+        "raw": "수술 가능 (operable)",
+        "source": {
+          "doc_id": "D1",
+          "quote": "수술 가능 (operable)",
+          "char_start": 289,
+          "char_end": 305
+        }
+      }
+    },
+    "receptors": {
+      "er_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 8,
+            "ps": 5,
+            "is": 3
+          },
+          "result": "positive"
+        },
+        "raw": "ER 강양성 (Allred 8, 5+3)",
+        "specimen": "primary",
+        "observed_date": "2024-07-14",
+        "source": {
+          "doc_id": "D2",
+          "quote": "ER 강양성 (Allred 8, 5+3)",
+          "char_start": 609,
+          "char_end": 631
+        }
+      },
+      "pr_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 8,
+            "ps": 5,
+            "is": 3
+          },
+          "result": "positive"
+        },
+        "raw": "PR 강양성 (Allred 8, 5+3)",
+        "specimen": "primary",
+        "observed_date": "2024-07-14",
+        "source": {
+          "doc_id": "D2",
+          "quote": "PR 강양성 (Allred 8, 5+3)",
+          "char_start": 634,
+          "char_end": 656
+        }
+      },
+      "her2_ihc": {
+        "status": "present",
+        "value": {
+          "score": "1+"
+        },
+        "raw": "HER2 (4B5): 1+",
+        "specimen": "primary",
+        "observed_date": "2024-07-14",
+        "source": {
+          "doc_id": "D2",
+          "quote": "HER2 (4B5): 1+",
+          "char_start": 659,
+          "char_end": 673
+        }
+      },
+      "her2_ish": {
+        "status": "not_done",
+        "raw": "시행하지 않음",
+        "source": {
+          "doc_id": "D2",
+          "quote": "HER2 ISH: 시행하지 않음",
+          "char_start": 676,
+          "char_end": 693
+        }
+      },
+      "pdl1": {
+        "status": "not_recorded"
+      }
+    },
+    "proliferation": {
+      "ki67_percent": {
+        "status": "present",
+        "value": {
+          "percent": 30
+        },
+        "raw": "Ki-67: 30%",
+        "specimen": "primary",
+        "observed_date": "2024-07-14",
+        "source": {
+          "doc_id": "D2",
+          "quote": "Ki-67: 30%",
+          "char_start": 696,
+          "char_end": 706
+        }
+      }
+    },
+    "patient": {
+      "gender": {
+        "status": "present",
+        "value": "FEMALE",
+        "raw": "F/64",
+        "source": {
+          "doc_id": "D2",
+          "quote": "F/64",
+          "char_start": 365,
+          "char_end": 369
+        }
+      },
+      "age": {
+        "status": "present",
+        "value": 64,
+        "raw": "F/64",
+        "source": {
+          "doc_id": "D2",
+          "quote": "F/64",
+          "char_start": 365,
+          "char_end": 369
+        }
+      },
+      "menopausal_status": {
+        "status": "present",
+        "value": "postmenopausal",
+        "raw": "폐경 후",
+        "source": {
+          "doc_id": "D1",
+          "quote": "폐경 후",
+          "char_start": 156,
+          "char_end": 160
+        }
+      },
+      "menopausal_basis": {
+        "status": "not_recorded"
+      },
+      "ecog": {
+        "status": "present",
+        "value": 0,
+        "raw": "ECOG PS 0",
+        "observed_date": "2025-01-05",
+        "source": {
+          "doc_id": "D1",
+          "quote": "ECOG PS 0",
+          "char_start": 164,
+          "char_end": 173
+        }
+      }
+    },
+    "treatment_history": [
+      {
+        "drugs": [
+          "anastrozole"
+        ],
+        "setting": "adjuvant",
+        "start_date": "2024-10-11",
+        "end_date": "2024-12-28",
+        "start_day": 110,
+        "end_day": 188,
+        "duration_days": 78,
+        "cycles": null,
+        "progression_day": 188,
+        "stop_reason": "progression",
+        "best_response": null,
+        "source": {
+          "doc_id": "D4",
+          "quote": "anastrozole   2024.10.11   2024.12.28   -   -   진행",
+          "char_start": 1196,
+          "char_end": 1246
+        },
+        "endocrine_line": null,
+        "chemo_line": null
+      }
+    ],
+    "anthracycline_drug_dose": {
+      "administered": "negative",
+      "drugs": []
+    },
+    "neoadjuvant_response": {
+      "pcr": {
+        "status": "not_recorded"
+      },
+      "rcb": {
+        "status": "not_recorded"
+      }
+    },
+    "recurrence": {
+      "recurrence_date": {
+        "status": "present",
+        "value": "2024-12-28",
+        "raw": "2024.12.28",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2024.12.28 골·간 전이",
+          "char_start": 236,
+          "char_end": 253
+        }
+      },
+      "adjuvant_endocrine_end_date": {
+        "status": "present",
+        "value": "2024-12-28",
+        "raw": "2024.12.28",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2024.12.28 종료",
+          "char_start": 272,
+          "char_end": 285
+        }
+      },
+      "status": {
+        "status": "present",
+        "value": "distant",
+        "raw": "골·간 전이",
+        "source": {
+          "doc_id": "D1",
+          "quote": "골·간 전이",
+          "char_start": 247,
+          "char_end": 253
+        }
+      },
+      "metastatic_sites": {
+        "status": "present",
+        "value": [
+          "bone",
+          "liver"
+        ],
+        "raw": "골·간 전이",
+        "source": {
+          "doc_id": "D1",
+          "quote": "골·간 전이",
+          "char_start": 247,
+          "char_end": 253
+        }
+      },
+      "metastasis_day": {
+        "status": "present",
+        "value": 188,
+        "raw": "2024.12.28 골·간 전이",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2024.12.28 골·간 전이",
+          "char_start": 236,
+          "char_end": 253
+        }
+      },
+      "recurrence_day": {
+        "status": "present",
+        "value": 188,
+        "raw": "2024.12.28 골·간 전이",
+        "source": {
+          "doc_id": "D1",
+          "quote": "2024.12.28 골·간 전이",
+          "char_start": 236,
+          "char_end": 253
+        }
+      },
+      "surgery": {
+        "status": "not_recorded"
+      },
+      "surgery_intent": {
+        "status": "not_recorded"
+      }
+    },
+    "molecular": {
+      "mutations": {
+        "ESR1": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        },
+        "PIK3CA": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        },
+        "AKT1": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        },
+        "PTEN": {
+          "status": "present",
+          "result": "detected",
+          "variants": [
+            {
+              "protein_change": "D252Rfs*42",
+              "variant_type": "Frame_Shift_Del",
+              "vaf": 0.331,
+              "raw": "PTEN   c.754_764del (p.D252Rfs*42)   VAF 33.1%"
+            }
+          ],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "PTEN   c.754_764del (p.D252Rfs*42)   VAF 33.1%",
+            "char_start": 881,
+            "char_end": 927
+          }
+        },
+        "BRCA1": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        },
+        "BRCA2": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        },
+        "PALB2": {
+          "status": "present",
+          "result": "not_detected",
+          "variants": [],
+          "specimen": "primary",
+          "source": {
+            "doc_id": "D3",
+            "quote": "ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2",
+            "char_start": 954,
+            "char_end": 993
+          }
+        }
+      }
+    },
+    "genomic_reports": [
+      {
+        "doc_id": "D3",
+        "report_date": "2024-08-03",
+        "specimen": "primary",
+        "raw_text": "[분자병리 검사 결과]\n환자명: 윤나지   등록번호: 10000514   F/64\n검사기관: 가상유전체검사센터   보고일: 2024.8.3\n검체: 원발 종양 조직 (수술 검체)\n검사법: 전장 엑솜 염기서열 분석\n\n검출된 변이 (Clinically significant variants)\n  PTEN   c.754_764del (p.D252Rfs*42)   VAF 33.1%\n\n검출되지 않음 (Not detected)\n  ESR1, PIK3CA, AKT1, BRCA1, BRCA2, PALB2\n\n* 분석 유전자: ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      }
+    ],
+    "deemed_lines": [
+      {
+        "rule_id": "DEEM-ANTHRA-TAXANE",
+        "category": "chemo",
+        "status": "not_met",
+        "basis": "선행·보조요법에 anthracycline · taxane 없음",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "61-62"
+      },
+      {
+        "rule_id": "DEEM-SG-1Y",
+        "category": "chemo",
+        "status": "met",
+        "basis": "선행·보조요법 anastrozole 종료 후 0일 뒤 전이 (기준 365일 이내)",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": 0,
+        "notice_page": "63"
+      },
+      {
+        "rule_id": "DEEM-HER2ADC-6M",
+        "category": "chemo",
+        "status": "not_met",
+        "basis": "trastuzumab 포함 보조요법 없음",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "62-63"
+      },
+      {
+        "rule_id": "DEEM-ENDO-ADJ-1Y",
+        "category": "endocrine",
+        "status": "met",
+        "basis": "보조 내분비요법 anastrozole 종료 후 0일 뒤 전이 (기준 365일 이내)",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": 0,
+        "notice_page": "57"
+      }
+    ],
+    "at_index": {
+      "age": 64,
+      "recent_therapy_28d": {
+        "status": "yes",
+        "basis": "anastrozole 기준일 8일 전 종료",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": 8
+      }
+    }
+  },
+  "conflicts": []
+}

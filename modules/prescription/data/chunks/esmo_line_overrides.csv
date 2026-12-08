@@ -1,0 +1,20 @@
+chunk_id,line,reason,reviewer
+esmo-ebc-2024-02-hrpos-5d1b15,adjuvant,모든 luminal은 ET: 단원 문맥상 수술 후 ET (다음 문장이 보조 항암 판단). 문장에 시점 단어가 없어 any였다 (VH-B0003 수술 전 결정에 단독 ET 후보),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-6308eb,adjuvant,폐경 전 tamoxifen 단독 / OFS-tamoxifen / OFS-AI: 수술 후 ET 선택 (ESMO EBC 그림 4 Adjuvant endocrine therapy),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-0656d9,adjuvant,폐경 후 AI 또는 tamoxifen → AI: 수술 후 ET 선택 (그림 4),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-fca2a7,adjuvant,bisphosphonate 5년까지: 수술 후 골 보호제 (C 추가 검색도 수술 후 결정에서만),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-cca75c,adjuvant,5년 넘는 연장 ET: 수술 후 ET를 이어 감,B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-5b21e4,adjuvant,olaparib·abemaciclib 병용 금지·순차: 두 약 모두 수술 후 약 (7568e8 'Following completion of (neo)adjuvant and locoregional therapy'),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-her2pos-0055ec,adjuvant,anti-HER2를 RT·ET와 함께 / 6개월 anti-HER2: RT·ET를 함께 쓰는 수술 후 단계 (12개월 전체 기간 권고 16dd9e는 any 그대로),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-her2pos-b3b5b6,adjuvant,trastuzumab 1년 뒤 neratinib 연장: 수술 후 연장,B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-tnbc-f57466,adjuvant,ICI + olaparib 개별 판단: olaparib은 수술 후 약 (83cc1d),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-tnbc-84c5a9,adjuvant,gBRCAm에서 olaparib + capecitabine 금지: 둘 다 수술 후 잔존암 약 (83cc1d·cd090b),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-tnbc-2f0fc4,adjuvant,ICI + capecitabine 개별 판단: capecitabine은 수술 후 잔존암 약 (cd090b),B 제안 #195 · C 확인 2026-12-02
+esmo-ebc-2024-02-hrpos-941c55,neoadjuvant|adjuvant,"luminal A는 대부분 항암 불필요: (neo)adjuvant 항암 여부 판단. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-hrpos-ca0c8d,neoadjuvant|adjuvant,"luminal B는 ChT 후 ET: (neo)adjuvant 항암 (VC-0121 선행 정답, VC-0106 보조 정답). any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-her2pos-a5704e,neoadjuvant|adjuvant,"심장 평가: 선행·보조 항HER2 모두. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-tnbc-253553,neoadjuvant|adjuvant,"ER-low: 선행·보조 전략 모두 (VC-0124 선행 정답). any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-tnbc-725b0b,neoadjuvant|adjuvant,"TNBC는 ChT ± ICI: 선행·보조 모두. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-tnbc-4b300b,neoadjuvant|adjuvant,"ChT 12-24주: 선행·보조 모두. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-tnbc-012e20,neoadjuvant|adjuvant,"dose-dense: 선행·보조 모두. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02
+esmo-ebc-2024-02-tnbc-c2424a,neoadjuvant|adjuvant,"pembrolizumab 면역 이상반응 관찰: 선행·보조 모두. any는 차수 일치 가점이 +0.03이라, 11개를 adjuvant(+0.1)로 바꾼 뒤 수술 후 결정에서 밀렸다 (PC check_case VC-0106 정답 ca0c8d가 5위 밖, 2026-12-02). 수술 전·후 둘 다로 적어 어느 결정에서도 +0.1",C 2026-12-02

@@ -1,0 +1,46 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VC-0113",
+  "input": "expected/confirmed_state.json",
+  "decision": {
+    "setting": "metastatic",
+    "subtype": "HR+/HER2-",
+    "line": ">=3L"
+  },
+  "expected_chunks": [
+    "esmo-mbc-2026-05-luminal-3l-044c33",
+    "esmo-mbc-2026-05-luminal-3l-b023e3"
+  ],
+  "expected_parents": [
+    "esmo-mbc-2026-05-luminal-3l"
+  ],
+  "expected_algorithm": [
+    "esmo-mbc-2026-05-fig4-ddbc18",
+    "esmo-mbc-2026-05-fig4-76de27"
+  ],
+  "not_expected": [
+    "esmo-mbc-2026-05-luminal-3l-5f9ed9",
+    "esmo-mbc-2026-05-luminal-3l-990d33",
+    "esmo-mbc-2026-05-luminal-3l-46be52",
+    "esmo-mbc-2026-05-luminal-3l-53ed83"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO MBC 2026-05",
+      "section": "Management of luminal MBC > Third and later lines",
+      "page": 1207
+    },
+    {
+      "doc": "ESMO MBC 2026-05",
+      "section": "Figure 4",
+      "page": 1208
+    }
+  ],
+  "status": "reviewed",
+  "reviewer": "Claude 2차 점검 (염승민 위임)",
+  "reviewed_on": "2026-11-04",
+  "note": "고식 ET 2차례(AI-palbociclib, exemestane-everolimus) 뒤 내분비 부적합, 고식 ChT 없음, HER2-low → T-DXd(044c33, ET 2차례 뒤 HER2-low·ultralow)와 이전 ChT 없을 때 capecitabine·taxane(b023e3), 그림 4 '이전 ChT 없음 → HER2 low' 경로. 보조 AC·paclitaxel은 5년 넘게 전이라 '이전 ChT'로 보지 않음(C 판단, 검수 때 확인). not_expected: ae383b(3차 '넘어서' 재투여), 5f9ed9·990d33(ChT 1차례 이상 뒤), 46be52·53ed83(내분비 감수성 환자용, 이 환자는 내분비 부적합). [판단 근거 · Claude 2차 점검 2026-11-04, 염승민 위임] 5년 넘게 전의 보조 AC·paclitaxel은 그림 4의 '이전 ChT'로 보지 않음: 그림 4는 전이 후 3차 이후 흐름이고, T-DXd의 'ChT 1차례 이상 뒤'(5f9ed9) 근거 시험도 보조 항암은 끝난 뒤 6개월 안 재발일 때만 1차례로 셌음. 재투여(ae383b)는 '3차를 넘어서'라 지금 3차 결정에는 맞지 않아 오답 유지. [보조 약물 정답 · 2026-11-04, A 안 반영] 뼈 전이가 있어 골 보호제(BMA) 권고 087674('뼈 전이 환자에게 증상과 관계없이 BMA', ESMO MBC 뼈 전이)를 보조 약물 정답으로 둠. 주 처방 결정과 상관없이 뼈 전이면 보조 칸에 나와야 한다는 팀 결정(A 안) [팀 결정 2026-11-11, 과적합 점검 rule_review_2026-11-10.md §5] 재투여 ae383b('3차를 넘어서, DFI ≥12개월이면 anthracycline·taxane 재투여')는 오답에서 빼고 정답에도 넣지 않음(판단에 맡김): 확정값 차수가 '>=3L'이라 3차인지 그 이상인지 가를 수 없고, 이전 anthracycline·taxane 노출이 있어 틀린 선택이라고 단정할 수 없다. 나와도 안 나와도 채점에 영향 없음",
+  "expected_supportive": [
+    "esmo-mbc-2026-05-site-bone-087674"
+  ]
+}

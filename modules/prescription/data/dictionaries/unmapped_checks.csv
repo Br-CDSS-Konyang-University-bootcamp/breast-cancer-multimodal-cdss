@@ -1,0 +1,2 @@
+phrase,check,source,note
+재발 위험이 높은,"재발 위험 확인 (허가 근거 임상 NATALEE 기준, 공고·허가 문구에는 정의 없음): 3기(N0~N3), 2기B(N0·N1), 2기A N1은 해당. 2기A N0이면 조직학적 등급 3, 또는 등급 2이면서 Ki-67 ≥ 20% 또는 유전자 검사 고위험(Oncotype DX 재발점수 ≥ 26, Prosigna·MammaPrint·EndoPredict 고위험)","Slamon DJ et al. N Engl J Med 2024;390:1080-1091 (NATALEE); D src/reimbursement/schema_proposal.md 'ribociclib 보조요법 재발 위험이 높은 확인 기준'","40장 ribociclib 보조요법 combo-r26~r29 (#184 팀 결정 3번, D #188). 9장 abemaciclib 각주 기준은 쓰지 않음"

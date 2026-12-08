@@ -1,0 +1,194 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VH-T0216",
+  "records": [
+    {
+      "marker": "ER",
+      "status": "positive",
+      "reason": "Allred 총점 8 (6~8, 양성)",
+      "rule_id": "BM2-ER-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2024-05-25"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "ER 강양성 (Allred 8, 5+3)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PR",
+      "status": "positive",
+      "reason": "Allred 총점 7 (3 이상, 양성)",
+      "rule_id": "BM2-PR-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2024-05-25"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "PR 강양성 (Allred 7, 4+3)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "HER2",
+      "status": "negative",
+      "reason": "IHC 0, 미약한 막 염색 기록 없음 -> 음성",
+      "rule_id": "BM2-HER2-IHC0",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2024-05-25"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "HER2 (4B5): 0"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "Ki-67",
+      "status": "negative",
+      "reason": "Ki-67 10% (20% 미만)",
+      "rule_id": "BM2-KI67-PERCENT",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2024-05-25",
+        "percent": 10.0
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "Ki-67: 10%"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PD-L1",
+      "status": "not_recorded",
+      "reason": "PD-L1 기록 없음",
+      "rule_id": "BM2-PDL1-NOTRECORDED",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "",
+        "quote": ""
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "ESR1",
+      "status": "positive",
+      "reason": "ESR1 E380Q (Missense_Mutation, VAF 0.033) → 양성: elacestrant 대상 ESR1 미스센스 (판단 기준: FDA 동반진단 목록 elacestrant (codon 310~547 미스센스), 국내 미허가, 2026-10-22 확인) / 근거: 허가 동반진단 목록: 해당 없음; FDA 동반진단 범위(codon 310~547 미스센스): E380Q 해당; 급여: B가 연결한 심평원 행 없음 (D 확인 전); 지침: ESMO MBC 2026 p.1206 (elacestrant·imlunestrant)",
+      "rule_id": "BM2-ESR1-FDA-RANGE",
+      "evidence": {
+        "specimen": "primary",
+        "variant": "p.E380Q",
+        "vaf": 0.033
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1   c.1138G>C (p.E380Q)   VAF 3.3%"
+      },
+      "rag_tags": [
+        "ESR1-mut"
+      ]
+    },
+    {
+      "marker": "PIK3CA",
+      "status": "vus",
+      "reason": "PIK3CA R108H (Missense_Mutation, VAF 0.045) → 의미 불명 변이(VUS), 음성으로 처리하되 표시 유지 (capivasertib·inavolisib는 FDA 승인 검사로 검출된 PIK3CA 변이가 대상이나 VUS 포함 여부는 FDA 작성 자료로 확인 불가) / 근거: 허가 동반진단 목록: 해당 없음; CIViC 근거 없음; 급여: 심평원 공고책자 2026-11-01판 p.167·170 (병용 연번 22 capivasertib, 23 alpelisib, 30 inavolisib; hira-booklet-20261101-combo-r22·r23·r30); 지침: ESMO MBC 2026 p.1205 (capivasertib)",
+      "rule_id": "BM2-PIK3CA-VUS",
+      "evidence": {
+        "specimen": "primary",
+        "variant": "p.R108H",
+        "vaf": 0.045
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "PIK3CA   c.323G>A (p.R108H)   VAF 4.5%"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "AKT1",
+      "status": "negative",
+      "reason": "AKT1 변이 없음",
+      "rule_id": "BM2-AKT1-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PTEN",
+      "status": "negative",
+      "reason": "PTEN 변이 없음",
+      "rule_id": "BM2-PTEN-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "gBRCA1",
+      "status": "negative",
+      "reason": "BRCA1 변이 없음",
+      "rule_id": "BM2-BRCA1-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "gBRCA2",
+      "status": "negative",
+      "reason": "BRCA2 변이 없음",
+      "rule_id": "BM2-BRCA2-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PALB2",
+      "status": "negative",
+      "reason": "PALB2 변이 없음",
+      "rule_id": "BM2-PALB2-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "AKT1, PTEN, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    }
+  ],
+  "subtype": "HR+/HER2-",
+  "molecular_subtype": "Luminal A",
+  "setting": {
+    "disease": "early",
+    "line": "adjuvant",
+    "prior_drug_classes": [],
+    "reason": "진단 시 early / 선행·보조요법 기록 없음, 수술 먼저 함(병리 병기 있음) -> 이번에 정할 치료는 보조"
+  },
+  "tests_needed": []
+}

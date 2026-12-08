@@ -1,0 +1,17 @@
+gene,protein_change,drug,source,verified,note
+PIK3CA,C420R,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 7
+PIK3CA,E542K,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,E545A,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,E545D,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9. 키트는 c.1635G>T로 생긴 E545D만 검출
+PIK3CA,E545G,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,E545K,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,Q546E,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,Q546R,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 9
+PIK3CA,H1047L,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 20
+PIK3CA,H1047R,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 20
+PIK3CA,H1047Y,alpelisib,"FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)",yes,exon 20
+AKT1,E17K,capivasertib,handoff_to_B.md §5.4 예시 (카피바설팁),no,원문 확인 전
+ESR1,Y537C,elacestrant,handoff_to_B.md §5.4 예시 (엘라세스트란트 동반진단),no,원문 확인 전
+ESR1,Y537N,elacestrant,handoff_to_B.md §5.4 예시 (엘라세스트란트 동반진단),no,원문 확인 전
+ESR1,Y537S,elacestrant,handoff_to_B.md §5.4 예시 (엘라세스트란트 동반진단),no,원문 확인 전
+ESR1,D538G,elacestrant,handoff_to_B.md §5.4 예시 (엘라세스트란트 동반진단),no,원문 확인 전

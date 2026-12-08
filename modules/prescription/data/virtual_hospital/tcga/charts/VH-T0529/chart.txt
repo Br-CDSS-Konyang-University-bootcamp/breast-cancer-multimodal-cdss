@@ -1,0 +1,49 @@
+<외래 경과기록>   2022.9.6   종양내과
+환자명: 이유빈   등록번호: 10000529   F/44   주민번호: 780101-2******   연락처: 010-1000-0529
+병원: 가상대학교병원 종양내과   담당의: 이가상
+
+S) 수술 후 외래, 회복 양호.
+   폐경: 폐경 전
+O) ECOG PS 0
+
+A) Lt. breast cancer, 2022.7.27 core bx로 진단, 2022.8.17 수술
+   재발 소견 없음
+   수술 가능 (operable)
+
+P) 보조 전신 요법 결정
+
+
+[병리결과보고서]
+환자명: 이유빈   등록번호: 10000529   F/44
+접수일: 2022.8.17   보고일: 2022.8.23
+검체: 좌측 유방 수술 검체
+
+진단
+  조직형: 침윤성 유관암 (invasive ductal carcinoma, NST)
+  조직학적 등급: III (Nottingham grade 3)
+  림프절: 전이 0개 / 검사 4개
+  pTNM: pT2 N0 M0, stage IIA (AJCC 6th)
+
+면역조직화학
+  ER 양성 (Allred 7, 5+2)
+  PR 양성 (Allred 6, 5+1)
+  HER2 (4B5): 2+
+  HER2 FISH: not amplified
+  Ki-67: 5%
+
+판독의: 박가상
+
+
+[분자병리 검사 결과]
+환자명: 이유빈   등록번호: 10000529   F/44
+검사기관: 가상유전체검사센터   보고일: 2022.9.6
+검체: 원발 종양 조직 (수술 검체)
+검사법: 전장 엑솜 염기서열 분석
+
+검출된 변이 (Clinically significant variants)
+  AKT1   c.49G>A (p.E17K)   VAF 41.6%
+
+검출되지 않음 (Not detected)
+  ESR1, PIK3CA, PTEN, BRCA1, BRCA2, PALB2
+
+* 분석 유전자: ESR1, PIK3CA, AKT1, PTEN, BRCA1, BRCA2, PALB2

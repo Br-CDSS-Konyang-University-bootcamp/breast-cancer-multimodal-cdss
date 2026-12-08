@@ -1,0 +1,300 @@
+vp_id,항목,값
+VH-T0043,subtype_rule,HR+/HER2-
+VH-T0043,pam50,BRCA_LumA
+VH-T0043,recurrence_status,distant
+VH-T0043,metastasis_dx_days,1353
+VH-T0043,actual_prescriptions_reference,doxorubicin [Chemotherapy] d85~d127 | cyclophosphamide [Chemotherapy] d85~d127 | paclitaxel [Chemotherapy] d141~d184 | anastrozole [Hormone Therapy] d221~d812 | letrozole [Hormone Therapy] d813~d903 (Complete Response) | anastrozole [Hormone Therapy] d904~d1001 (Complete Response) | exemestane [Hormone Therapy] d1002~d1365 (Clinical Progressive Disease) | zoledronic acid [Bone-modifying Agent] d1158~d1422 (Clinical Progressive Disease) | fulvestrant [Hormone Therapy] d1366~d1562 (Clinical Progressive Disease) | denosumab [Bone-modifying Agent] d1425~d1718 (Clinical Progressive Disease) | tamoxifen [Hormone Therapy] d1618~d1722 (Clinical Progressive Disease) | liposomal doxorubicin [Chemotherapy] d1696~d1787 (Clinical Progressive Disease)
+VH-T0043,os_months,61.93904724
+VH-T0043,os_status,1:DECEASED
+VH-T0043,pfs_months,44.48170431
+VH-T0043,pfs_status,1:PROGRESSION
+VH-T0043,dfs_months,
+VH-T0043,dfs_status,
+VH-T0043,scene,고식 내분비 2차 결정
+VH-T0043,actual_prescriptions_from_index_reference,tamoxifen d1618 (mini 내분비 2차) | liposomal doxorubicin d1696 (mini 항암 1차)
+VH-T0715,subtype_rule,HR+/HER2-
+VH-T0715,pam50,BRCA_Basal
+VH-T0715,recurrence_status,distant
+VH-T0715,metastasis_dx_days,559
+VH-T0715,actual_prescriptions_reference,cyclophosphamide [Chemotherapy] d46~d150 | docetaxel [Chemotherapy] d46~d150
+VH-T0715,os_months,18.60801526
+VH-T0715,os_status,0:LIVING
+VH-T0715,pfs_months,18.37788079
+VH-T0715,pfs_status,1:PROGRESSION
+VH-T0715,dfs_months,18.37788079
+VH-T0715,dfs_status,1:Recurred/Progressed
+VH-T0715,scene,고식 1차 결정
+VH-T0715,actual_prescriptions_from_index_reference,
+VH-T0716,subtype_rule,HR+/HER2-
+VH-T0716,pam50,BRCA_LumB
+VH-T0716,recurrence_status,distant
+VH-T0716,metastasis_dx_days,1290
+VH-T0716,actual_prescriptions_reference,docetaxel [Chemotherapy] d64~d148 | cyclophosphamide [Chemotherapy] d64~d148 | doxorubicin [Chemotherapy] d64~d148 | tamoxifen [Hormone Therapy] d293~?
+VH-T0716,os_months,42.44337048
+VH-T0716,os_status,0:LIVING
+VH-T0716,pfs_months,42.41049413
+VH-T0716,pfs_status,1:PROGRESSION
+VH-T0716,dfs_months,
+VH-T0716,dfs_status,
+VH-T0716,scene,고식 1차 결정
+VH-T0716,actual_prescriptions_from_index_reference,
+VH-T0102,subtype_rule,HR+/HER2-
+VH-T0102,pam50,BRCA_Basal
+VH-T0102,recurrence_status,distant
+VH-T0102,metastasis_dx_days,556
+VH-T0102,actual_prescriptions_reference,bevacizumab [Other Targeted Therapy] d67~d193 | doxorubicin [Chemotherapy] d67~d108 | cyclophosphamide [Chemotherapy] d67~d108 | paclitaxel [Chemotherapy] d123~d207 | anastrozole [Hormone Therapy] d211~? | anastrozole [Hormone Therapy] d211~d589 | paclitaxel [Chemotherapy] d574~d574
+VH-T0102,os_months,20.18608015
+VH-T0102,os_status,1:DECEASED
+VH-T0102,pfs_months,18.27925173
+VH-T0102,pfs_status,1:PROGRESSION
+VH-T0102,dfs_months,18.27925173
+VH-T0102,dfs_status,1:Recurred/Progressed
+VH-T0102,scene,고식 항암 1차 결정
+VH-T0102,actual_prescriptions_from_index_reference,paclitaxel d574 (mini 항암 1차)
+VH-T0107,subtype_rule,HER2+
+VH-T0107,pam50,BRCA_LumA
+VH-T0107,recurrence_status,distant
+VH-T0107,metastasis_dx_days,291
+VH-T0107,actual_prescriptions_reference,anastrozole [Hormone Therapy] d44~d296 | paclitaxel [Chemotherapy] d311~d486
+VH-T0107,os_months,23.80247888
+VH-T0107,os_status,0:LIVING
+VH-T0107,pfs_months,9.567018444
+VH-T0107,pfs_status,1:PROGRESSION
+VH-T0107,dfs_months,9.567018444
+VH-T0107,dfs_status,1:Recurred/Progressed
+VH-T0107,scene,고식 항암 1차 결정
+VH-T0107,actual_prescriptions_from_index_reference,paclitaxel d311 (mini 항암 1차)
+VH-T0717,subtype_rule,HR+/HER2-
+VH-T0717,pam50,BRCA_LumA
+VH-T0717,recurrence_status,distant
+VH-T0717,metastasis_dx_days,174
+VH-T0717,actual_prescriptions_reference,anastrozole [Hormone Therapy] d137~? (Clinical Progressive Disease)
+VH-T0717,os_months,13.41355163
+VH-T0717,os_status,0:LIVING
+VH-T0717,pfs_months,5.720485255
+VH-T0717,pfs_status,1:PROGRESSION
+VH-T0717,dfs_months,5.720485255
+VH-T0717,dfs_status,1:Recurred/Progressed
+VH-T0717,scene,고식 1차 결정
+VH-T0717,actual_prescriptions_from_index_reference,
+VH-T0203,subtype_rule,HR+/HER2-
+VH-T0203,pam50,BRCA_LumB
+VH-T0203,recurrence_status,distant
+VH-T0203,metastasis_dx_days,1922
+VH-T0203,actual_prescriptions_reference,letrozole [Hormone Therapy] d1918~d2331 | exemestane [Hormone Therapy] d2332~d2422 | capecitabine [Chemotherapy] d2422~d2839 | bevacizumab [Other Targeted Therapy] d2451~d2822 | fulvestrant [Hormone Therapy] d2853~d2881
+VH-T0203,os_months,95.70306079
+VH-T0203,os_status,1:DECEASED
+VH-T0203,pfs_months,63.18834862
+VH-T0203,pfs_status,1:PROGRESSION
+VH-T0203,dfs_months,
+VH-T0203,dfs_status,
+VH-T0203,scene,고식 항암 1차 결정
+VH-T0203,actual_prescriptions_from_index_reference,capecitabine d2422 (mini 항암 1차) | bevacizumab d2451 (mini 항암 1차) | fulvestrant d2853 (mini 내분비 2차)
+VH-T0213,subtype_rule,HR+/HER2-
+VH-T0213,pam50,BRCA_LumA
+VH-T0213,recurrence_status,distant
+VH-T0213,metastasis_dx_days,1066
+VH-T0213,actual_prescriptions_reference,cyclophosphamide [Chemotherapy] d85~d128 | doxorubicin [Chemotherapy] d85~d128 | paclitaxel [Chemotherapy] d141~d141 | docetaxel [Chemotherapy] d161~d204 | anastrozole [Hormone Therapy] d239~d1023 | zoledronic acid [Bone-modifying Agent] d1072~? | exemestane [Hormone Therapy] d1072~d1207 | tamoxifen [Hormone Therapy] d1207~?
+VH-T0213,os_months,53.02955584
+VH-T0213,os_status,0:LIVING
+VH-T0213,pfs_months,35.04619128
+VH-T0213,pfs_status,1:PROGRESSION
+VH-T0213,dfs_months,35.04619128
+VH-T0213,dfs_status,1:Recurred/Progressed
+VH-T0213,scene,고식 내분비 2차 결정
+VH-T0213,actual_prescriptions_from_index_reference,tamoxifen d1207 (mini 내분비 2차)
+VH-T0214,subtype_rule,HR+/HER2-
+VH-T0214,pam50,BRCA_LumA
+VH-T0214,recurrence_status,distant
+VH-T0214,metastasis_dx_days,143
+VH-T0214,actual_prescriptions_reference,leuprolide [Hormone Therapy] d166~? | zoledronic acid [Bone-modifying Agent] d166~? | tamoxifen [Hormone Therapy] d166~d242 | paclitaxel [Chemotherapy] d292~?
+VH-T0214,os_months,21.53401059
+VH-T0214,os_status,0:LIVING
+VH-T0214,pfs_months,4.701318342
+VH-T0214,pfs_status,1:PROGRESSION
+VH-T0214,dfs_months,4.701318342
+VH-T0214,dfs_status,1:Recurred/Progressed
+VH-T0214,scene,고식 항암 1차 결정
+VH-T0214,actual_prescriptions_from_index_reference,paclitaxel d292 (mini 항암 1차)
+VH-T0720,subtype_rule,HR+/HER2-
+VH-T0720,pam50,BRCA_LumB
+VH-T0720,recurrence_status,distant
+VH-T0720,metastasis_dx_days,544
+VH-T0720,actual_prescriptions_reference,paclitaxel [Chemotherapy] 날짜 없음 | anastrozole [Hormone Therapy] 날짜 없음 | doxorubicin [Chemotherapy] 날짜 없음 | cyclophosphamide [Chemotherapy] 날짜 없음
+VH-T0720,os_months,55.85692212
+VH-T0720,os_status,1:DECEASED
+VH-T0720,pfs_months,17.88473551
+VH-T0720,pfs_status,1:PROGRESSION
+VH-T0720,dfs_months,17.88473551
+VH-T0720,dfs_status,1:Recurred/Progressed
+VH-T0720,scene,고식 1차 결정
+VH-T0720,actual_prescriptions_from_index_reference,
+VH-T0721,subtype_rule,HR+/HER2-
+VH-T0721,pam50,BRCA_LumB
+VH-T0721,recurrence_status,distant
+VH-T0721,metastasis_dx_days,1609
+VH-T0721,actual_prescriptions_reference,tamoxifen [Hormone Therapy] d142~? | cyclophosphamide [Chemotherapy] 날짜 없음 | paclitaxel [Chemotherapy] 날짜 없음 | doxorubicin [Chemotherapy] 날짜 없음 | exemestane [Hormone Therapy] 날짜 없음
+VH-T0721,os_months,83.86757405
+VH-T0721,os_status,1:DECEASED
+VH-T0721,pfs_months,52.89805043
+VH-T0721,pfs_status,1:PROGRESSION
+VH-T0721,dfs_months,52.89805043
+VH-T0721,dfs_status,1:Recurred/Progressed
+VH-T0721,scene,고식 1차 결정
+VH-T0721,actual_prescriptions_from_index_reference,
+VH-T0727,subtype_rule,HR+/HER2-
+VH-T0727,pam50,BRCA_LumA
+VH-T0727,recurrence_status,distant
+VH-T0727,metastasis_dx_days,396
+VH-T0727,actual_prescriptions_reference,
+VH-T0727,os_months,17.6874774
+VH-T0727,os_status,1:DECEASED
+VH-T0727,pfs_months,13.01903541
+VH-T0727,pfs_status,1:PROGRESSION
+VH-T0727,dfs_months,
+VH-T0727,dfs_status,
+VH-T0727,scene,고식 1차 결정
+VH-T0727,actual_prescriptions_from_index_reference,
+VH-T0514,subtype_rule,HR+/HER2-
+VH-T0514,pam50,BRCA_LumA
+VH-T0514,recurrence_status,distant
+VH-T0514,metastasis_dx_days,188
+VH-T0514,actual_prescriptions_reference,anastrozole [Hormone Therapy] d110~d188 | carboplatin [Chemotherapy] d196~d266 | paclitaxel [Chemotherapy] d196~d266
+VH-T0514,os_months,18.5093862
+VH-T0514,os_status,1:DECEASED
+VH-T0514,pfs_months,6.180754184
+VH-T0514,pfs_status,1:PROGRESSION
+VH-T0514,dfs_months,6.180754184
+VH-T0514,dfs_status,1:Recurred/Progressed
+VH-T0514,scene,고식 항암 1차 결정
+VH-T0514,actual_prescriptions_from_index_reference,carboplatin+paclitaxel d196 (mini 항암 1차)
+VH-T0516,subtype_rule,HER2+
+VH-T0516,pam50,BRCA_Her2
+VH-T0516,recurrence_status,distant
+VH-T0516,metastasis_dx_days,54
+VH-T0516,actual_prescriptions_reference,trastuzumab [HER2-targeted Therapy] d42~? | cyclophosphamide [Chemotherapy] d42~d42 | docetaxel [Chemotherapy] d42~d42 | nab-paclitaxel [Chemotherapy] d63~d217 | anastrozole [Hormone Therapy] d231~?
+VH-T0516,os_months,69.96087714
+VH-T0516,os_status,0:LIVING
+VH-T0516,pfs_months,1.77532301
+VH-T0516,pfs_status,1:PROGRESSION
+VH-T0516,dfs_months,1.77532301
+VH-T0516,dfs_status,1:Recurred/Progressed
+VH-T0516,scene,고식 내분비 1차 결정
+VH-T0516,actual_prescriptions_from_index_reference,anastrozole d231 (mini 내분비 1차)
+VH-T0546,subtype_rule,HR+/HER2-
+VH-T0546,pam50,BRCA_LumA
+VH-T0546,recurrence_status,distant
+VH-T0546,metastasis_dx_days,1810
+VH-T0546,actual_prescriptions_reference,doxorubicin [Chemotherapy] d62~d104 | cyclophosphamide [Chemotherapy] d62~d104 | paclitaxel [Chemotherapy] d118~d171 | anastrozole [Hormone Therapy] d252~d437 | tamoxifen [Hormone Therapy] d500~? | letrozole [Hormone Therapy] d1844~d1928 (Clinical Progressive Disease) | fulvestrant [Hormone Therapy] d1928~d2187 (Clinical Progressive Disease) | exemestane [Hormone Therapy] d2187~? | everolimus [Other Targeted Therapy] d2187~?
+VH-T0546,os_months,77.65394352
+VH-T0546,os_status,0:LIVING
+VH-T0546,pfs_months,59.50619719
+VH-T0546,pfs_status,1:PROGRESSION
+VH-T0546,dfs_months,59.50619719
+VH-T0546,dfs_status,1:Recurred/Progressed
+VH-T0546,scene,고식 내분비 2차 결정
+VH-T0546,actual_prescriptions_from_index_reference,fulvestrant d1928 (mini 내분비 2차) | exemestane+everolimus d2187 (mini 내분비 3차)
+VH-T0561,subtype_rule,HER2+
+VH-T0561,pam50,
+VH-T0561,recurrence_status,distant
+VH-T0561,metastasis_dx_days,361
+VH-T0561,actual_prescriptions_reference,trastuzumab [HER2-targeted Therapy] d54~d54 | docetaxel [Chemotherapy] d54~d54 | cyclophosphamide [Chemotherapy] d54~d54 | gemcitabine [Chemotherapy] d468~d530
+VH-T0561,os_months,28.89831344
+VH-T0561,os_status,1:DECEASED
+VH-T0561,pfs_months,11.86836309
+VH-T0561,pfs_status,1:PROGRESSION
+VH-T0561,dfs_months,11.86836309
+VH-T0561,dfs_status,1:Recurred/Progressed
+VH-T0561,scene,고식 항암 1차 결정
+VH-T0561,actual_prescriptions_from_index_reference,gemcitabine d468 (mini 항암 1차)
+VH-T0729,subtype_rule,TNBC
+VH-T0729,pam50,BRCA_Basal
+VH-T0729,recurrence_status,distant
+VH-T0729,metastasis_dx_days,1303
+VH-T0729,actual_prescriptions_reference,docetaxel [Chemotherapy] d49~d49 | cyclophosphamide [Chemotherapy] d49~d49
+VH-T0729,os_months,43.03514482
+VH-T0729,os_status,0:LIVING
+VH-T0729,pfs_months,42.83788671
+VH-T0729,pfs_status,1:PROGRESSION
+VH-T0729,dfs_months,42.83788671
+VH-T0729,dfs_status,1:Recurred/Progressed
+VH-T0729,scene,고식 1차 결정
+VH-T0729,actual_prescriptions_from_index_reference,
+VH-T0730,subtype_rule,HR+/HER2-
+VH-T0730,pam50,
+VH-T0730,recurrence_status,distant
+VH-T0730,metastasis_dx_days,597
+VH-T0730,actual_prescriptions_reference,anastrozole [Hormone Therapy] d163~?
+VH-T0730,os_months,26.99148503
+VH-T0730,os_status,1:DECEASED
+VH-T0730,pfs_months,19.62718217
+VH-T0730,pfs_status,1:PROGRESSION
+VH-T0730,dfs_months,19.62718217
+VH-T0730,dfs_status,1:Recurred/Progressed
+VH-T0730,scene,고식 1차 결정
+VH-T0730,actual_prescriptions_from_index_reference,
+VH-T0578,subtype_rule,HER2+
+VH-T0578,pam50,
+VH-T0578,recurrence_status,distant
+VH-T0578,metastasis_dx_days,443
+VH-T0578,actual_prescriptions_reference,tamoxifen [Hormone Therapy] d128~? | doxorubicin [Chemotherapy] d447~d574 (Stable Disease) | cyclophosphamide [Chemotherapy] d447~d574 (Stable Disease) | letrozole [Hormone Therapy] d575~d678 (Clinical Progressive Disease)
+VH-T0578,os_months,22.29016668
+VH-T0578,os_status,1:DECEASED
+VH-T0578,pfs_months,14.56422395
+VH-T0578,pfs_status,1:PROGRESSION
+VH-T0578,dfs_months,14.56422395
+VH-T0578,dfs_status,1:Recurred/Progressed
+VH-T0578,scene,고식 항암 1차 결정
+VH-T0578,actual_prescriptions_from_index_reference,doxorubicin+cyclophosphamide d447 (mini 항암 1차) | letrozole d575 (mini 내분비 1차)
+VH-T0731,subtype_rule,HR+/HER2-
+VH-T0731,pam50,BRCA_LumB
+VH-T0731,recurrence_status,distant
+VH-T0731,metastasis_dx_days,1094
+VH-T0731,actual_prescriptions_reference,anastrozole [Hormone Therapy] d1033~d1245
+VH-T0731,os_months,41.1283164
+VH-T0731,os_status,0:LIVING
+VH-T0731,pfs_months,35.96672913
+VH-T0731,pfs_status,1:PROGRESSION
+VH-T0731,dfs_months,35.96672913
+VH-T0731,dfs_status,1:Recurred/Progressed
+VH-T0731,scene,고식 1차 결정
+VH-T0731,actual_prescriptions_from_index_reference,
+VH-T0733,subtype_rule,TNBC
+VH-T0733,pam50,BRCA_Normal
+VH-T0733,recurrence_status,distant
+VH-T0733,metastasis_dx_days,729
+VH-T0733,actual_prescriptions_reference,carboplatin [Chemotherapy] d93~? | paclitaxel [Chemotherapy] d93~?
+VH-T0733,os_months,30.08186212
+VH-T0733,os_status,0:LIVING
+VH-T0733,pfs_months,23.96686064
+VH-T0733,pfs_status,1:PROGRESSION
+VH-T0733,dfs_months,23.96686064
+VH-T0733,dfs_status,1:Recurred/Progressed
+VH-T0733,scene,고식 1차 결정
+VH-T0733,actual_prescriptions_from_index_reference,
+VH-T0736,subtype_rule,HR+/HER2-
+VH-T0736,pam50,
+VH-T0736,recurrence_status,distant
+VH-T0736,metastasis_dx_days,681
+VH-T0736,actual_prescriptions_reference,anastrozole [Hormone Therapy] d111~?
+VH-T0736,os_months,27.91202288
+VH-T0736,os_status,0:LIVING
+VH-T0736,pfs_months,22.38879574
+VH-T0736,pfs_status,1:PROGRESSION
+VH-T0736,dfs_months,
+VH-T0736,dfs_status,
+VH-T0736,scene,고식 1차 결정
+VH-T0736,actual_prescriptions_from_index_reference,
+VH-T0737,subtype_rule,TNBC
+VH-T0737,pam50,BRCA_Normal
+VH-T0737,recurrence_status,distant
+VH-T0737,metastasis_dx_days,275
+VH-T0737,actual_prescriptions_reference,
+VH-T0737,os_months,8.909491403
+VH-T0737,os_status,0:LIVING
+VH-T0737,pfs_months,9.040996811
+VH-T0737,pfs_status,1:PROGRESSION
+VH-T0737,dfs_months,
+VH-T0737,dfs_status,
+VH-T0737,scene,고식 1차 결정
+VH-T0737,actual_prescriptions_from_index_reference,

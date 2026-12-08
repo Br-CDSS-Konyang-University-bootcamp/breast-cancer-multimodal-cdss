@@ -1,0 +1,202 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "VH-T0214-R",
+  "records": [
+    {
+      "marker": "ER",
+      "status": "positive",
+      "reason": "Allred 총점 7 (6~8, 양성)",
+      "rule_id": "BM2-ER-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-05-13"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "ER 양성 (Allred 7, 5+2)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PR",
+      "status": "positive",
+      "reason": "Allred 총점 3 (3 이상, 양성)",
+      "rule_id": "BM2-PR-ALLRED-TOTAL",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-05-13"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "PR 약양성 (Allred 3, 2+1)"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "HER2",
+      "status": "low",
+      "reason": "IHC 1+ -> 저발현 (ISH와 무관)",
+      "rule_id": "BM2-HER2-IHC1",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-05-13"
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "HER2 (4B5): 1+"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "Ki-67",
+      "status": "positive",
+      "reason": "Ki-67 30% (20% 이상, 고증식)",
+      "rule_id": "BM2-KI67-PERCENT",
+      "evidence": {
+        "specimen": "primary",
+        "test_date": "2022-05-13",
+        "percent": 30.0
+      },
+      "source_span": {
+        "doc_id": "D2",
+        "quote": "Ki-67: 30%"
+      },
+      "rag_tags": [
+        "Ki-67-high"
+      ]
+    },
+    {
+      "marker": "PD-L1",
+      "status": "not_recorded",
+      "reason": "PD-L1 기록 없음",
+      "rule_id": "BM2-PDL1-NOTRECORDED",
+      "evidence": {
+        "specimen": null
+      },
+      "source_span": {
+        "doc_id": "",
+        "quote": ""
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "ESR1",
+      "status": "negative",
+      "reason": "ESR1 변이 없음",
+      "rule_id": "BM2-ESR1-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1, AKT1, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PIK3CA",
+      "status": "positive",
+      "reason": "PIK3CA E542K (Missense_Mutation, VAF 0.329) → 양성: alpelisib 허가 동반진단 변이 (FDA List of FDA-Authorized Companion Diagnostic Devices (alpelisib 행, 2026-10-22 확인)) / 근거: 허가 동반진단 목록: E542K 해당; CIViC 근거 등급 A (Predictive Sensitivity/Response, Breast Cancer, Alpelisib,Fulvestrant, EID7315), 파일 civic_bm3_evidence_2026-10-19.csv, 판정에 쓰지 않음; 급여: 심평원 공고책자 2026-11-01판 p.167·170 (병용 연번 22 capivasertib, 23 alpelisib, 30 inavolisib; hira-booklet-20261101-combo-r22·r23·r30); 지침: ESMO MBC 2026 p.1205 (capivasertib)",
+      "rule_id": "BM2-PIK3CA-LABEL",
+      "evidence": {
+        "specimen": "primary",
+        "variant": "p.E542K",
+        "vaf": 0.329
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "PIK3CA   c.1624G>A (p.E542K)   VAF 32.9%"
+      },
+      "rag_tags": [
+        "PIK3CA-mut"
+      ]
+    },
+    {
+      "marker": "AKT1",
+      "status": "negative",
+      "reason": "AKT1 변이 없음",
+      "rule_id": "BM2-AKT1-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1, AKT1, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PTEN",
+      "status": "positive",
+      "reason": "PTEN Y88* (Nonsense_Mutation, 절단형, VAF 0.525) → 양성: 단백질이 바뀌는 변이 있음 / 근거: ClinVar 파일 없음 (data/script/clinvar_download.py 실행 필요); CIViC 근거 없음; 급여: 심평원 공고책자 2026-11-01판 p.167 (병용 연번 22 capivasertib; hira-booklet-20261101-combo-r22); 지침: ESMO MBC 2026 p.1205 (capivasertib)",
+      "rule_id": "BM2-PTEN-PRESENT",
+      "evidence": {
+        "specimen": "primary",
+        "variant": "p.Y88*",
+        "vaf": 0.525
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "PTEN   c.264T>A (p.Y88*)   VAF 52.5%"
+      },
+      "rag_tags": [
+        "PTEN-alt"
+      ]
+    },
+    {
+      "marker": "gBRCA1",
+      "status": "negative",
+      "reason": "BRCA1 변이 없음",
+      "rule_id": "BM2-BRCA1-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1, AKT1, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "gBRCA2",
+      "status": "negative",
+      "reason": "BRCA2 변이 없음",
+      "rule_id": "BM2-BRCA2-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1, AKT1, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    },
+    {
+      "marker": "PALB2",
+      "status": "negative",
+      "reason": "PALB2 변이 없음",
+      "rule_id": "BM2-PALB2-NOTDETECTED",
+      "evidence": {
+        "specimen": "primary"
+      },
+      "source_span": {
+        "doc_id": "D3",
+        "quote": "ESR1, AKT1, BRCA1, BRCA2, PALB2"
+      },
+      "rag_tags": []
+    }
+  ],
+  "subtype": "HR+/HER2-",
+  "molecular_subtype": "Luminal B(HER2 negative)",
+  "setting": {
+    "disease": "metastatic",
+    "line": "1L",
+    "line_endocrine": "1L",
+    "line_chemo": "1L",
+    "prior_drug_classes": [
+      "Hormone Therapy"
+    ],
+    "reason": "진단 시 locally_advanced, 이후 원격 전이 재발 / 전이성 HR+/HER2-: 내분비 차수 1L를 주 차수로 / 고식적 내분비 1차(leuprolide + tamoxifen + zoledronic acid), 진행 기록 없음 / 고식적 항암요법 이력 없음 -> 항암 1차"
+  },
+  "tests_needed": []
+}

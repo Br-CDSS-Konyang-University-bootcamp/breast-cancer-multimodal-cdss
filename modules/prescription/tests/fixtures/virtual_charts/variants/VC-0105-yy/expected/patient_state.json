@@ -1,0 +1,510 @@
+{
+  "schema_version": "0.1-draft6",
+  "patient_ref": "VC-0105-yy",
+  "created_at": "2026-10-23T00:00:00+09:00",
+  "index_day": 180,
+  "documents": [
+    {
+      "doc_id": "D1",
+      "doc_type": "pathology",
+      "doc_date": "2023-01-13"
+    },
+    {
+      "doc_id": "D2",
+      "doc_type": "radiology",
+      "doc_date": "2023-01-11"
+    },
+    {
+      "doc_id": "D3",
+      "doc_type": "pathology",
+      "doc_date": "2023-06-14"
+    },
+    {
+      "doc_id": "D4",
+      "doc_type": "progress_note",
+      "doc_date": "2023-07-08"
+    },
+    {
+      "doc_id": "D5",
+      "doc_type": "medication",
+      "doc_date": null
+    }
+  ],
+  "fields": {
+    "diagnosis": {
+      "diagnosis_date": {
+        "status": "present",
+        "value": "2023-01-09",
+        "raw": "23/01/09",
+        "source": {
+          "doc_id": "D4",
+          "quote": "23/01/09 core bx로 진단",
+          "char_start": 1115,
+          "char_end": 1135
+        }
+      },
+      "histology": {
+        "status": "present",
+        "value": "IDC",
+        "raw": "Invasive ductal carcinoma, NST",
+        "source": {
+          "doc_id": "D1",
+          "quote": "Invasive ductal carcinoma, NST",
+          "char_start": 164,
+          "char_end": 194
+        }
+      },
+      "grade": {
+        "status": "present",
+        "value": 3,
+        "raw": "Nottingham grade 3 (3+3+2=8)",
+        "source": {
+          "doc_id": "D1",
+          "quote": "Nottingham grade 3 (3+3+2=8)",
+          "char_start": 215,
+          "char_end": 243
+        }
+      }
+    },
+    "stage": {
+      "ctnm": {
+        "status": "present",
+        "value": {
+          "t": "T2",
+          "n": "N1",
+          "m": "M0",
+          "edition": null
+        },
+        "raw": "cT2N1M0",
+        "observed_date": "2023-01-09",
+        "source": {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1139,
+          "char_end": 1146
+        }
+      },
+      "ptnm": {
+        "status": "not_recorded"
+      },
+      "group": {
+        "status": "present",
+        "value": "IIB",
+        "raw": "stage IIB",
+        "source": {
+          "doc_id": "D4",
+          "quote": "stage IIB",
+          "char_start": 1148,
+          "char_end": 1157
+        }
+      },
+      "positive_ln_count": {
+        "status": "not_recorded"
+      },
+      "disease_extent": {
+        "status": "present",
+        "value": "early",
+        "raw": "stage IIB",
+        "source": {
+          "doc_id": "D4",
+          "quote": "stage IIB",
+          "char_start": 1148,
+          "char_end": 1157
+        }
+      },
+      "metastatic_sites": {
+        "status": "present",
+        "value": "[Not Applicable]",
+        "raw": "cT2N1M0",
+        "source": {
+          "doc_id": "D4",
+          "quote": "cT2N1M0",
+          "char_start": 1139,
+          "char_end": 1146
+        }
+      },
+      "operable": {
+        "status": "not_recorded"
+      },
+      "clinical_size_mm": {
+        "status": "present",
+        "value": 28,
+        "raw": "좌측 유방 2.8 cm 종괴",
+        "observed_date": "2023-01-11",
+        "source": {
+          "doc_id": "D2",
+          "quote": "좌측 유방 2.8 cm 종괴",
+          "char_start": 554,
+          "char_end": 569
+        }
+      },
+      "yptnm": {
+        "status": "present",
+        "value": {
+          "t": "T1c",
+          "n": "N1a",
+          "m": "M0",
+          "edition": "8th",
+          "residual_size_mm": 14,
+          "positive_ln": 1,
+          "examined_ln": 3
+        },
+        "raw": "ypT1c ypN1a (sn) (AJCC 8th)",
+        "observed_date": "2023-06-08",
+        "source": {
+          "doc_id": "D3",
+          "quote": "ypT1c ypN1a (sn) (AJCC 8th)",
+          "char_start": 797,
+          "char_end": 824
+        }
+      }
+    },
+    "receptors": {
+      "er_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 0,
+            "ps": 0,
+            "is": 0
+          },
+          "result": "negative"
+        },
+        "raw": "ER: negative, Allred score 0 (PS 0 + IS 0)",
+        "specimen": "primary",
+        "observed_date": "2023-01-09",
+        "source": {
+          "doc_id": "D1",
+          "quote": "ER: negative, Allred score 0 (PS 0 + IS 0)",
+          "char_start": 268,
+          "char_end": 310
+        }
+      },
+      "pr_percent": {
+        "status": "present",
+        "value": {
+          "allred": {
+            "total": 0,
+            "ps": 0,
+            "is": 0
+          },
+          "result": "negative"
+        },
+        "raw": "PR: negative, Allred score 0 (PS 0 + IS 0)",
+        "specimen": "primary",
+        "observed_date": "2023-01-09",
+        "source": {
+          "doc_id": "D1",
+          "quote": "PR: negative, Allred score 0 (PS 0 + IS 0)",
+          "char_start": 313,
+          "char_end": 355
+        }
+      },
+      "her2_ihc": {
+        "status": "present",
+        "value": {
+          "score": "3+"
+        },
+        "raw": "HER2 (4B5): 3+",
+        "specimen": "primary",
+        "observed_date": "2023-01-09",
+        "source": {
+          "doc_id": "D1",
+          "quote": "HER2 (4B5): 3+",
+          "char_start": 358,
+          "char_end": 372
+        }
+      },
+      "her2_ish": {
+        "status": "not_recorded"
+      },
+      "pdl1": {
+        "status": "not_recorded"
+      }
+    },
+    "proliferation": {
+      "ki67_percent": {
+        "status": "present",
+        "value": {
+          "percent": 50
+        },
+        "raw": "Ki-67: 50%",
+        "specimen": "primary",
+        "observed_date": "2023-01-09",
+        "source": {
+          "doc_id": "D1",
+          "quote": "Ki-67: 50%",
+          "char_start": 375,
+          "char_end": 385
+        }
+      }
+    },
+    "patient": {
+      "gender": {
+        "status": "present",
+        "value": "FEMALE",
+        "raw": "F/49",
+        "source": {
+          "doc_id": "D1",
+          "quote": "F/49",
+          "char_start": 54,
+          "char_end": 58
+        }
+      },
+      "age": {
+        "status": "present",
+        "value": 49,
+        "raw": "F/49",
+        "source": {
+          "doc_id": "D1",
+          "quote": "F/49",
+          "char_start": 54,
+          "char_end": 58
+        }
+      },
+      "menopausal_status": {
+        "status": "present",
+        "value": "premenopausal",
+        "raw": "폐경 전",
+        "source": {
+          "doc_id": "D4",
+          "quote": "폐경 전",
+          "char_start": 1018,
+          "char_end": 1022
+        }
+      },
+      "menopausal_basis": {
+        "status": "present",
+        "value": "age_amenorrhea",
+        "raw": "월경 규칙적",
+        "source": {
+          "doc_id": "D4",
+          "quote": "월경 규칙적",
+          "char_start": 1024,
+          "char_end": 1030
+        }
+      },
+      "ecog": {
+        "status": "present",
+        "value": 0,
+        "raw": "ECOG PS 0",
+        "observed_date": "2023-07-08",
+        "source": {
+          "doc_id": "D4",
+          "quote": "ECOG PS 0",
+          "char_start": 1056,
+          "char_end": 1065
+        }
+      },
+      "cardiac_history": {
+        "status": "present",
+        "value": "no",
+        "raw": "심장 질환 과거력 없음",
+        "source": {
+          "doc_id": "D4",
+          "quote": "심장 질환 과거력 없음",
+          "char_start": 1039,
+          "char_end": 1051
+        }
+      },
+      "lvef_percent": {
+        "status": "present",
+        "value": 62,
+        "raw": "LVEF 62%",
+        "observed_date": "2023-06-28",
+        "source": {
+          "doc_id": "D4",
+          "quote": "LVEF 62%",
+          "char_start": 1086,
+          "char_end": 1094
+        }
+      }
+    },
+    "imaging_findings": [
+      {
+        "modality": "ultrasound",
+        "day": 2,
+        "date": "2023-01-11",
+        "sites": [],
+        "certainty": "suspected",
+        "source": {
+          "doc_id": "D2",
+          "quote": "좌측 액와 림프절 전이 의심",
+          "char_start": 583,
+          "char_end": 598
+        }
+      }
+    ],
+    "treatment_history": [
+      {
+        "drugs": [
+          "docetaxel",
+          "carboplatin",
+          "trastuzumab",
+          "pertuzumab"
+        ],
+        "setting": "neoadjuvant",
+        "start_date": "2023-01-23",
+        "end_date": "2023-05-08",
+        "start_day": 14,
+        "end_day": 119,
+        "duration_days": 105,
+        "cycles": {
+          "value": 6,
+          "basis": "recorded",
+          "interval_days": 21,
+          "interval_basis": "recorded"
+        },
+        "progression_day": null,
+        "stop_reason": "completed",
+        "best_response": "PR",
+        "source": {
+          "doc_id": "D5",
+          "quote": "TCHP (탁소텔 + 카보플라틴 + 허셉틴 + 퍼제타)   23/01/23   23/05/08   q3w #6   PR     완료",
+          "char_start": 1411,
+          "char_end": 1484
+        },
+        "endocrine_line": null,
+        "chemo_line": null
+      }
+    ],
+    "anthracycline_drug_dose": {
+      "administered": "negative",
+      "drugs": []
+    },
+    "neoadjuvant_response": {
+      "pcr": {
+        "status": "present",
+        "value": "no",
+        "raw": "있음 (residual invasive carcinoma)",
+        "source": {
+          "doc_id": "D3",
+          "quote": "있음 (residual invasive carcinoma)",
+          "char_start": 709,
+          "char_end": 741
+        }
+      },
+      "rcb": {
+        "status": "present",
+        "value": "RCB-II",
+        "raw": "RCB class II",
+        "source": {
+          "doc_id": "D3",
+          "quote": "RCB class II",
+          "char_start": 832,
+          "char_end": 844
+        }
+      }
+    },
+    "recurrence": {
+      "recurrence_date": {
+        "status": "not_recorded"
+      },
+      "adjuvant_endocrine_end_date": {
+        "status": "not_recorded"
+      },
+      "status": {
+        "status": "present",
+        "value": "none",
+        "raw": "재발 소견 없음",
+        "source": {
+          "doc_id": "D4",
+          "quote": "재발 소견 없음",
+          "char_start": 1236,
+          "char_end": 1244
+        }
+      },
+      "metastatic_sites": {
+        "status": "not_recorded"
+      },
+      "metastasis_day": {
+        "status": "not_recorded"
+      },
+      "recurrence_day": {
+        "status": "not_recorded"
+      },
+      "surgery": {
+        "status": "not_recorded"
+      },
+      "surgery_intent": {
+        "status": "not_recorded"
+      }
+    },
+    "molecular": {
+      "mutations": {
+        "ESR1": {
+          "status": "not_recorded"
+        },
+        "PIK3CA": {
+          "status": "not_recorded"
+        },
+        "AKT1": {
+          "status": "not_recorded"
+        },
+        "PTEN": {
+          "status": "not_recorded"
+        },
+        "BRCA1": {
+          "status": "not_recorded"
+        },
+        "BRCA2": {
+          "status": "not_recorded"
+        },
+        "PALB2": {
+          "status": "not_recorded"
+        }
+      }
+    },
+    "genomic_reports": [],
+    "deemed_lines": [
+      {
+        "rule_id": "DEEM-ANTHRA-TAXANE",
+        "category": "chemo",
+        "status": "not_applicable",
+        "basis": "전이 기준일 없음 (전이성 아님)",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "61-62"
+      },
+      {
+        "rule_id": "DEEM-SG-1Y",
+        "category": "chemo",
+        "status": "not_applicable",
+        "basis": "전이 기준일 없음 (전이성 아님)",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "63"
+      },
+      {
+        "rule_id": "DEEM-HER2ADC-6M",
+        "category": "chemo",
+        "status": "not_applicable",
+        "basis": "전이 기준일 없음 (전이성 아님)",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "62-63"
+      },
+      {
+        "rule_id": "DEEM-ENDO-ADJ-1Y",
+        "category": "endocrine",
+        "status": "not_applicable",
+        "basis": "전이 기준일 없음 (전이성 아님)",
+        "regimen_refs": [],
+        "gap_days": null,
+        "notice_page": "57"
+      }
+    ],
+    "at_index": {
+      "age": 49,
+      "recent_therapy_28d": {
+        "status": "no",
+        "basis": "docetaxel+carboplatin+trastuzumab+pertuzumab 기준일 61일 전 종료 (28일 초과)",
+        "regimen_refs": [
+          0
+        ],
+        "gap_days": 61
+      }
+    }
+  },
+  "conflicts": []
+}
