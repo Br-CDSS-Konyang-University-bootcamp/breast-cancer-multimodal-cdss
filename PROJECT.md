@@ -25,7 +25,7 @@ breast-cancer-multimodal-cdss/
 │
 ├─ modules/                 ② 모듈별 파이썬 코드 (모듈마다 폴더 하나)
 │  ├─ README.md             모듈과 서버의 약속 (module.py), subtree pull 명령
-│  ├─ lymph_node/           림프절 전이 예측 (A)
+│  ├─ lymph_node/           림프절 전이 예측 (A) ← module2_ln/은 모듈 2 리포지토리 그대로 (subtree)
 │  ├─ recurrence/           원격 재발 위험 예측 (C) ← 모듈 1 리포지토리 그대로 (subtree)
 │  ├─ similar_cases/        병리적 유사 환자 조회 (D)
 │  ├─ prescription/         처방 추천 (공동) ← team_project_mini 리포지토리 그대로 (subtree)
@@ -59,7 +59,7 @@ breast-cancer-multimodal-cdss/
 
 | 폴더 | 사이드바 | 담당 | 하는 일 | 지금 상태 |
 |---|---|---|---|---|
-| `lymph_node/` | 1 림프절 전이 예측 | A | 생검 H&E (+임상) → 림프절 전이 확률, 3구간 (N0 / 1–2개 / 3개 이상). BCNB 학습, TCGA 외부 검증 | 자리 표시 결과. A가 코드를 옮겨 `run()` 연결 |
+| `lymph_node/` | 1 림프절 전이 예측 | A | 생검 H&E → 수술 후 림프절 전이 확률 · 판정 (저위험 / 전이 의심) + 조각별 기여 지도. 전이 개수(1–2개 vs 3개 이상)는 구분하지 못해 제공하지 않음. GenBio-PathFM + gated ABMIL, BCNB 학습, TCGA 외부 검증. 코드는 `module2_ln/` | **연결됨.** 모델을 다시 돌리지 않고 GPU 서버에서 미리 만든 결과 JSON · 그림을 읽어 보여 줌 (결과 폴더는 아래 3-5) |
 | `recurrence/` | 2 원격 재발 위험 예측 | C | H&E로 읽히는 재발 유전자 → 10년 원격 재발 위험 (Oncotype 검사 권고 근거). TCGA · METABRIC · SCAN-B. 코드는 `module1_recurrence/`, 문서는 `docs/` | 코드는 옮김(subtree). `module.py`는 자리 표시, C가 `run()` 연결 |
 | `similar_cases/` | 3 병리적 유사 환자 조회 | D | 절제 H&E + 임상 → 비슷한 과거 환자 k명의 치료 · 경과 (4-B 파트 2, TCGA) | 자리 표시 결과. D가 코드를 옮겨 `run()` 연결 |
 | `prescription/` | 4 처방 추천 (mini) | 공동 | mini 전체: 입력 → 바이오마커 → 확정 → 지침 검색(RAG) · LLM 추천 · 급여 판정, 가상 병원 | **연결됨.** 패널 안에 mini 화면 1(처방 조건 확정) → 화면 2(처방 추천 · 선택)를 그대로 엶. [결과 가져오기]로 최신 확정 · 추천 · 선택을 통합 리포트로 |
@@ -100,7 +100,7 @@ breast-cancer-multimodal-cdss/
 |---|---|---|
 | **공용** | `server/`, `web/index.html`, `web/shared/`, `tests/`, `README.md`, `PROJECT.md`, `pyproject.toml`, `.gitignore` | 모든 화면 · 모듈에 영향이 있습니다. **PR에 다른 담당자 1명 이상을 리뷰어로** 넣고 합의 뒤 머지합니다 |
 | **모듈 담당** | `modules/<id>/`, `web/modules/<id>/` | 담당자가 자유롭게 고칩니다. 다른 사람의 모듈 폴더는 고치지 않습니다 (고칠 일이 있으면 담당자에게 요청) |
-| **subtree 폴더** | `modules/prescription/`, `modules/recurrence/` (각 `module.py` 제외) | **여기서 직접 고치지 않습니다.** 원래 리포지토리에서 고치고 subtree pull로만 가져옵니다 (3-3) |
+| **subtree 폴더** | `modules/prescription/`, `modules/recurrence/` (각 `module.py` 제외), `modules/lymph_node/module2_ln/` | **여기서 직접 고치지 않습니다.** 원래 리포지토리에서 고치고 subtree pull로만 가져옵니다 (3-3) |
 
 ### 3-2. 작업 순서
 
@@ -131,6 +131,12 @@ git subtree pull --prefix=modules/prescription https://github.com/Br-CDSS-Konyan
 git subtree pull --prefix=modules/recurrence https://github.com/seonjinj0616-cyber/Recur_prediction_model-breast-cancer-.git main -m "원격 재발 위험: 모듈 1 main 반영"
 ```
 
+모듈 2(림프절 전이 예측) 코드도 원래 리포지토리에서 작업하므로 같은 방법으로 가져옵니다 (`module.py` · `tests/`는 `module2_ln/` 밖이라 충돌하지 않음).
+
+```powershell
+git subtree pull --prefix=modules/lymph_node/module2_ln https://github.com/seungminyum/bcnb-ln-module2.git main --squash -m "림프절 전이 예측: 모듈 2 main 반영"
+```
+
 - **pull한 뒤 확인:** `python -m pytest`(공통 시험)를 돌리고, 화면에서 처방 추천을 한 번 실행해 봅니다.
   mini 쪽 함수 이름이나 결과 모양이 바뀌면 `modules/prescription/module.py`도 함께 고칩니다.
 - **충돌을 막으려면:** subtree 폴더 안을 이 리포지토리에서 직접 고치지 않습니다. 예외는 `module.py`입니다. 원래 리포지토리에 없는 파일이라 충돌하지 않습니다.
@@ -154,6 +160,8 @@ git에는 없지만 실행에 필요한 파일입니다. 원래 폴더에서 복
 | 처방 추천 | 파이썬 패키지 (`qdrant-client`, `sentence-transformers`, `jsonschema` 등) | 서버를 mini와 같은 conda 환경 `team_project`에서 켬 (아래) |
 | 처방 추천 | mini가 저장하는 확정 · 추천 · 의사 선택 (자동으로 생김) | `modules/prescription/data/input/confirmed/`, `data/app/recommendations/`, `data/app/decisions/` |
 | 가상 병원 BCNB | BCNB 원자료 · 차트 | `modules/prescription/data/virtual_hospital/local/` |
+| 림프절 전이 예측 | 미리 만든 결과 JSON · 기여 지도 · 조각 · 핵 윤곽 그림 (GPU 서버 모듈 2 `outputs/`의 `results_json/` · `contribution/` · `cells/`) | `modules/lymph_node/local/outputs/` 또는 환경 변수 `LN_RESULTS_DIR` (git 제외, BCNB 재배포 금지) |
+| 림프절 전이 예측 | 환자 ID → BCNB 번호 연결표 `patient_map.csv` (`patient_id,bcnb_id`) | 결과 폴더 옆 (`modules/lymph_node/local/patient_map.csv`). 없으면 "예측 결과 없음"으로 나옴 |
 | 원격 재발 위험 | 발현 행렬 · 슬라이드 feature | `modules/recurrence/data/` (받는 법은 `module1_recurrence/data/scripts/`) |
 
 처방 추천까지 쓰려면 GPU 서버 터널을 연 창을 둔 채로 서버를 이렇게 켭니다.
