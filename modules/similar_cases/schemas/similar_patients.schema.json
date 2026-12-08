@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "module4b/similar_patients",
+  "title": "4-B similar-patient search result",
+  "description": "Past patients similar to the query (same subtype and stage first, then most similar H&E tumour features), with the treatment they received and their course. Past cases, not a recommendation.",
+  "type": "object",
+  "required": ["module", "version", "warning", "query", "neighbors", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "module": {"const": "4B"},
+    "version": {"type": "string"},
+    "warning": {"type": "string", "minLength": 1},
+    "query": {
+      "type": "object",
+      "required": ["subtype", "pt_group", "pn_group", "filters_requested", "filters_used", "relaxed", "candidates"],
+      "additionalProperties": false,
+      "properties": {
+        "patient_ref": {"type": ["string", "null"]},
+        "subtype": {"enum": ["HR+/HER2-", "HR+/HER2+", "HR-/HER2+", "TNBC"]},
+        "pt_group": {"enum": ["T1", "T2", "T3+", "unknown", null]},
+        "pn_group": {"enum": ["N0", "N1", "N2+", "unknown", null]},
+        "filters_requested": {"type": "array", "items": {"type": "string"}},
+        "filters_used": {"type": "array", "items": {"type": "string"}},
+        "relaxed": {"type": "array", "items": {"type": "string"},
+                    "description": "filters left out: the query has no value, or fewer than k patients matched"},
+        "candidates": {"type": "integer", "minimum": 0, "description": "DB patients passing the filters used"},
+        "embedding": {"type": ["string", "null"],
+                      "description": "vec_center5 (default, hospital mean removed), vec_matched, vec_learned; null = no slide, clinical order only"},
+        "rank": {"enum": ["he_age", "he", null], "description": "he_age = H&E rank + age rank (default), he = H&E only"}
+      }
+    },
+    "neighbors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rank", "patient_ref", "similarity", "common", "clinical", "treatment", "outcome", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "rank": {"type": "integer", "minimum": 1},
+          "patient_ref": {"type": "string"},
+          "similarity": {"type": ["number", "null"], "description": "cosine similarity of H&E embeddings, -1..1; null without a slide"},
+          "common": {"type": "array", "items": {"type": "string"},
+                     "description": "what the neighbour shares with the query, in words"},
+          "clinical": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "age": {"type": ["integer", "null"]},
+              "subtype": {"type": "string"},
+              "pt": {"type": ["string", "null"]},
+              "pn": {"type": ["string", "null"]},
+              "stage": {"type": ["string", "null"]},
+              "histology": {"type": ["string", "null"]},
+              "menopause": {"type": ["string", "null"]}
+            }
+          },
+          "treatment": {
+            "type": "object",
+            "required": ["adjuvant", "chemo", "hormone", "her2_targeted", "radiation"],
+            "additionalProperties": false,
+            "properties": {
+              "adjuvant": {"type": "string", "description": "drugs started within 1 year of diagnosis, '+' same start, '→' later"},
+              "chemo": {"type": "boolean"},
+              "hormone": {"type": "boolean"},
+              "her2_targeted": {"type": "boolean"},
+              "radiation": {"type": "boolean"},
+              "after_recurrence": {"type": "string"}
+            }
+          },
+          "outcome": {
+            "type": "object",
+            "required": ["recurrence", "followup_years"],
+            "additionalProperties": false,
+            "properties": {
+              "recurrence": {"type": "boolean", "description": "TCGA-CDR PFI event (recurrence or progression)"},
+              "followup_years": {"type": ["number", "null"], "description": "years to PFI event or to last follow-up"},
+              "alive": {"type": ["boolean", "null"]}
+            }
+          },
+          "source": {
+            "type": "object",
+            "required": ["dataset", "slide"],
+            "additionalProperties": false,
+            "properties": {
+              "dataset": {"const": "TCGA-BRCA"},
+              "slide": {"type": "string"},
+              "hospital_code": {"type": "string"}
+            }
+          },
+          "notes": {"type": "array", "items": {"type": "string"},
+                    "description": "record-quality warnings (unknown drug name, no first-year drug record, short follow-up)"}
+        }
+      }
+    },
+    "pool_summary": {
+      "type": "object",
+      "description": "counts over ALL patients passing the filters used (not only the neighbours); counts only",
+      "additionalProperties": {"type": "integer"}
+    },
+    "context_notes": {"type": "array", "items": {"type": "string"},
+                      "description": "where the DB does not fit the decision (metastatic patient, neoadjuvant plan)"},
+    "group": {
+      "type": "object",
+      "description": "clinical group of the query patient (4B_작업정리.md 3-35 plan D) and counts over all DB patients in it (same exclusions as the search); counts only",
+      "required": ["name", "rule", "patients"],
+      "properties": {"name": {"type": "string"}, "rule": {"type": "string"}},
+      "additionalProperties": {"type": "integer"}
+    },
+    "summary": {
+      "type": "object",
+      "description": "counts only (no rates or probabilities), so the result is not read as a prediction",
+      "additionalProperties": {"type": "integer"}
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["db", "data", "features", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "db": {"type": "string"},
+        "data": {"type": "string"},
+        "features": {"type": "string"},
+        "evaluation": {"type": "string"},
+        "created_at": {"type": "string"}
+      }
+    }
+  }
+}

@@ -4,4 +4,26 @@
   & .result {
     border-left: 4px solid var(--accent-predict);
   }
+  & .counts {
+    gap: var(--space-5);
+  }
+  & .count {
+    display: flex;
+    flex-direction: column;
+  }
+  & .count .num {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  & .drugs,
+  & .common {
+    font-size: var(--text-xs);
+  }
+  & .nowrap {
+    white-space: nowrap;
+  }
+  & .notes {
+    font-size: var(--text-xs);
+    color: var(--warn);
+  }
 }

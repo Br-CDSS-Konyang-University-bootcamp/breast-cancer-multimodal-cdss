@@ -1,0 +1,7 @@
+# search, screen, tests (Python 3.10+)
+numpy
+pandas
+jsonschema
+pytest
+# only to search with your own slide feature file (--h5)
+h5py

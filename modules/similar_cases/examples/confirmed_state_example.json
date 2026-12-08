@@ -1,0 +1,41 @@
+{
+  "schema_version": "0.1-draft",
+  "patient_ref": "EX-4B-001",
+  "version": 1,
+  "decision_context": "early",
+  "note": "4-B 시험용으로 지어낸 환자입니다 (실제 환자 아님). 4-B는 items.*.confirmed 값만 읽습니다.",
+  "items": {
+    "subtype": {
+      "confirmed": "HR+/HER2-",
+      "status": "confirmed"
+    },
+    "stage.t": {
+      "confirmed": "T2",
+      "status": "confirmed"
+    },
+    "stage.n": {
+      "confirmed": "positive",
+      "status": "confirmed"
+    },
+    "stage.positive_ln_count": {
+      "confirmed": 2,
+      "status": "confirmed"
+    },
+    "age_at_index": {
+      "confirmed": 58,
+      "status": "confirmed"
+    },
+    "menopausal_status": {
+      "confirmed": "postmenopausal",
+      "status": "confirmed"
+    },
+    "setting.disease": {
+      "confirmed": "early",
+      "status": "confirmed"
+    },
+    "setting.phase": {
+      "confirmed": "adjuvant",
+      "status": "confirmed"
+    }
+  }
+}

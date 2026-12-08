@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-B 비슷한 과거 환자</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6676; --line:#dde1e8; --accent:#2f5fb3;
+          --warn-bg:#fff6e0; --warn-ink:#7a5400; --yes:#1f7a4d; --no:#9aa3b2; --rec:#b3392f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  header { padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns:340px 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:0 auto; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; padding:16px; } }
+  section.panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], select, textarea { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; font-size:14px; background:#fff; }
+  textarea { height:64px; resize:vertical; }
+  .tabs { display:flex; gap:6px; margin-bottom:6px; }
+  .tabs button { flex:1; padding:7px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  button.go { width:100%; margin-top:14px; padding:10px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.go:disabled { opacity:.5; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .err { color:var(--rec); font-size:13px; margin-top:8px; white-space:pre-wrap; }
+  .warn { background:var(--warn-bg); color:var(--warn-ink); border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+  .qline { font-size:14px; margin-bottom:4px; } .qline b { font-size:15px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .card .pid { font-weight:700; } .card .sim { color:var(--muted); font-size:12px; }
+  .card .clin { font-size:13px; color:var(--muted); margin:2px 0 8px; }
+  .card dl { display:grid; grid-template-columns:52px 1fr; gap:3px 8px; margin:0; font-size:13px; }
+  .card dt { color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .chip { font-size:11px; padding:1px 7px; border-radius:10px; background:#eef1f6; color:var(--muted); }
+  .chip.on { background:#e3efe8; color:var(--yes); }
+  .rec { color:var(--rec); font-weight:600; } .norec { color:var(--yes); }
+  .summary { margin-top:14px; font-size:13px; color:var(--muted); }
+  .src { font-size:11px; color:var(--muted); margin-top:8px; word-break:break-all; }
+  .note { font-size:12px; color:var(--warn-ink); background:var(--warn-bg); border-radius:6px; padding:3px 7px; margin-top:6px; }
+  .empty { color:var(--muted); padding:40px; text-align:center; }
+</style>
+</head>
+<body>
+<header><h1>4-B 비슷한 과거 환자</h1><span id="info">불러오는 중…</span></header>
+<main>
+  <section class="panel">
+    <h2>질문 환자</h2>
+    <div class="tabs"><button id="t-conf" class="on">확정 파일</button><button id="t-pid">TCGA 환자로 시험</button></div>
+    <div id="p-conf">
+      <label>화면 1 확정 파일 (confirmed_state)</label>
+      <select id="conf"></select>
+      <label>또는 파일 경로</label>
+      <input type="text" id="confPath" placeholder="...\data\input\confirmed\VC-0103\v1.json">
+      <label>환자 슬라이드 특징 파일 (.h5, 선택)</label>
+      <input type="text" id="h5" placeholder="비우면 사진 없이 임상 조건만">
+      <label>같은 병원 다른 슬라이드 .h5 (줄마다 하나, 선택)</label>
+      <textarea id="site" placeholder="병원 차이 보정에 씀. 많을수록 정확"></textarea>
+      <label>RNA 종양 비율 (선택, 0~1)</label>
+      <input type="text" id="purity" placeholder="비우면 80%">
+    </div>
+    <div id="p-pid" hidden>
+      <label>DB 환자 번호 (그 환자의 병원은 빼고 찾음)</label>
+      <input type="text" id="pid" list="pids" placeholder="TCGA-A2-A04T">
+      <datalist id="pids"></datalist>
+      <label><input type="checkbox" id="useSlide" checked> 사진도 사용</label>
+    </div>
+    <div class="row">
+      <div><label>비교 기준</label><select id="emb"></select></div>
+      <div><label>몇 명</label><select id="k"><option>5</option><option selected>10</option><option>20</option></select></div>
+    </div>
+    <button class="go" id="go">찾기</button>
+    <div class="err" id="err"></div>
+  </section>
+  <section id="res"><div class="empty">왼쪽에서 환자를 고르고 [찾기]를 누르세요.</div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const EMB = {vec_center5: "사진 (병원 차이 보정, 기본)", vec_matched: "사진 (보정 없음)", vec_learned: "사진에서 읽은 종양 성격"};
+const FW = {subtype: "아형", pt_group: "종양 크기(pT)", pn_group: "림프절(pN)"};
+let mode = "confirmed";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function tab(m) {
+  mode = m;
+  $("t-conf").classList.toggle("on", m === "confirmed"); $("t-pid").classList.toggle("on", m === "pid");
+  $("p-conf").hidden = m !== "confirmed"; $("p-pid").hidden = m !== "pid";
+}
+$("t-conf").onclick = () => tab("confirmed"); $("t-pid").onclick = () => tab("pid");
+
+fetch("/api/info").then(r => r.json()).then(d => {
+  $("info").textContent = `DB ${d.db} · 과거 환자 ${d.patients}명 · TCGA-BRCA`;
+  $("emb").innerHTML = d.embeddings.map(e => `<option value="${e}" ${e === d.default_embedding ? "selected" : ""}>${EMB[e] || e}</option>`).join("");
+  $("pids").innerHTML = d.pids.map(p => `<option value="${p}">`).join("");
+  $("conf").innerHTML = `<option value="">— 고르기 (${d.confirmed.length}개) —</option>` + d.confirmed.map(c =>
+    `<option value="${esc(c.path)}">${esc(c.patient_ref)} v${c.version ?? ""} · ${esc(c.subtype)} · ${c.pt_group || "pT?"} ${c.pn_group || "pN?"} · ${c.kind}</option>`).join("");
+});
+
+$("go").onclick = async () => {
+  $("err").textContent = ""; $("go").disabled = true;
+  const body = {mode, k: +$("k").value, embedding: $("emb").value};
+  if (mode === "pid") { body.pid = $("pid").value; body.use_slide = $("useSlide").checked; }
+  else { body.confirmed = $("confPath").value.trim() || $("conf").value; body.h5 = $("h5").value;
+         body.site_h5 = $("site").value.split("\n"); body.purity = $("purity").value; }
+  try {
+    const r = await fetch("/api/search", {method: "POST", body: JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    show(d);
+  } catch (e) { $("err").textContent = e.message; }
+  $("go").disabled = false;
+};
+
+function show(d) {
+  const res = d.result, q = res.query;
+  const how = !q.embedding ? `임상 조건이 가장 가까운` : q.rank === "he_age" ? `종양 사진과 나이가 가장 비슷한` : `종양 사진이 가장 비슷한`;
+  let h = `<div class="warn">⚠️ ${esc(res.warning)}</div>${(res.context_notes || []).map(x => `<div class="warn">⚠️ ${esc(x)}</div>`).join("")}
+    <div class="qline"><b>${esc(q.patient_ref || "")}</b> · ${esc(q.subtype)} · ${q.pt_group || "pT 미상"} · ${q.pn_group || "pN 미상"}${res.group ? ` · <span class="chip on">군: ${esc(res.group.name)}</span>` : ""}</div>
+    <div class="sub">같은 조건의 과거 환자 ${q.candidates}명 중 ${how} ${res.neighbors.length}명 · 비교 기준: ${q.embedding ? (EMB[q.embedding] || q.embedding) : "사진 없음 (임상 조건만)"}
+    ${q.relaxed.length ? `<br>${q.relaxed.map(f => FW[f]).join(", ")} 조건은 값이 없거나 같은 환자가 부족해 뺐습니다` : ""}</div><div class="cards">`;
+  for (const n of res.neighbors) {
+    const c = n.clinical, t = n.treatment, o = n.outcome;
+    const fu = o.followup_years != null ? `${o.followup_years}년` : "기간 미상";
+    const chip = (on, w) => `<span class="chip ${on ? "on" : ""}">${w}</span>`;
+    h += `<div class="card"><div class="top"><span class="pid">${n.rank}. ${esc(n.patient_ref)}</span>
+      ${n.similarity != null ? `<span class="sim">사진 유사도 ${n.similarity.toFixed(2)}</span>` : ""}</div>
+      <div class="clin">${c.age ?? "?"}세 · ${esc(c.subtype)} · ${esc(c.pt)} ${esc(c.pn)} · ${esc(c.stage)} · ${esc(c.histology)}</div>
+      <dl><dt>치료</dt><dd>${esc(t.adjuvant)}</dd>
+      <dt>경과</dt><dd>${o.recurrence ? `<span class="rec">재발 있음</span> (${fu})` : `<span class="norec">재발 없음</span> (추적 ${fu})`}${o.alive === false ? " · 사망" : ""}</dd>
+      ${t.after_recurrence ? `<dt>재발 후</dt><dd>${esc(t.after_recurrence)}</dd>` : ""}</dl>
+      <div class="chips">${chip(t.chemo, "항암")}${chip(t.hormone, "호르몬")}${chip(t.her2_targeted, "HER2 표적")}${chip(t.radiation, "방사선")}</div>
+      <div class="chips">${n.common.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+      ${(n.notes || []).map(x => `<div class="note">⚠ ${esc(x)}</div>`).join("")}
+      <div class="src">출처: ${n.source.dataset} · ${esc(n.source.slide)} · 병원 ${esc(n.source.hospital_code)}</div></div>`;
+  }
+  h += `</div>`;
+  const s = res.summary;
+  const p = res.pool_summary;
+  if (s.neighbors) h += `<div class="summary"><b>위 ${s.neighbors}명</b>: 항암 ${s.chemo} · 호르몬 ${s.hormone} · HER2 표적 ${s.her2_targeted} · 방사선 ${s.radiation} · 재발 ${s.recurrence}명`
+    + (res.group ? `<br><b>이 환자의 군: ${esc(res.group.name)}</b> 전체 ${res.group.patients}명` + (res.group.patients ? `: 항암 ${res.group.chemo} · 호르몬 ${res.group.hormone} · HER2 표적 ${res.group.her2_targeted} · 방사선 ${res.group.radiation} · 재발 ${res.group.recurrence}명` : "") : "")
+    + (p && p.patients ? `<br><b>같은 조건 전체 ${p.patients}명</b> (사진 무관): 항암 ${p.chemo} · 호르몬 ${p.hormone} · HER2 표적 ${p.her2_targeted} · 방사선 ${p.radiation} · 재발 ${p.recurrence}명` : "")
+    + `<br>저장: ${esc(d.saved)}</div>`;
+  $("res").innerHTML = h;
+}
+</script>
+</body>
+</html>
