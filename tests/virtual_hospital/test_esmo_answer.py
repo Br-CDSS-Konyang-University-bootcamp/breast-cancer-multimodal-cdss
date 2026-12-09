@@ -42,3 +42,12 @@ def test_her2_paths_by_pathologic_stage():
     assert ea.choose(items(subtype="HR-/HER2+", stage__pt="T1c", stage__pn="negative"))[0] == ["E-H1"]
     assert ea.choose(items(subtype="HR+/HER2+", stage__pt="T2", stage__pn="negative"))[0] == ["E-H2", "E-HHR"]
     assert ea.choose(items(subtype="HR-/HER2+", stage__pt="T1c", stage__pn="positive"))[0] == ["E-H3"]
+
+
+def test_review_marks_survive_only_while_expected_chunks_stay_the_same():
+    it = items(subtype="TNBC", stage__pt="T1b", stage__pn="negative")
+    doc = ea.answer("VH-X", it, ea._rules(), ea._chunk_pages())
+    kept = {"VH-X": {"expected": ea._short(doc), "status": "reviewed", "reviewer": "C", "reviewed_on": "2026-12-10", "note": ""}}
+    assert ea.review_rows({"VH-X": doc}, {"VH-X": it}, kept)[0]["status"] == "reviewed"
+    changed = {"VH-X": kept["VH-X"] | {"expected": "tnbc-777c34"}}
+    assert ea.review_rows({"VH-X": doc}, {"VH-X": it}, changed)[0]["status"] == "draft"

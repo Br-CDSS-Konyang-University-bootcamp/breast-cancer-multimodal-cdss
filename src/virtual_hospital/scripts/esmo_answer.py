@@ -9,7 +9,9 @@ C의 ESMO 청크 파일(data/chunks/*.json)만 읽는다. 대응 규칙은 data/
 status unresolved로 두고 채점에서 뺀다. 재발(TCGA ②)·de novo(③)는 아직 만들지 않는다 (MBC 그림, 사례 29명).
 
 실행 (team_project 폴더, team_project 환경): python -m src.virtual_hospital.scripts.esmo_answer [--check]
-결과: tcga/charts/<VH-T…>/expected/guideline.json, reports/esmo_answer_summary.csv
+결과: tcga/charts/<VH-T…>/expected/guideline.json, reports/esmo_answer_summary.csv,
+검수표 reports/esmo_answer_review.csv (규칙마다 고르게 최대 5명. C가 status·reviewer·reviewed_on·note를 채우면 다시 만들어도
+남고, 그 환자의 정답 청크가 바뀌면 draft로 돌아간다. reviewed인 환자는 guideline.json에도 reviewed로 적힌다)
 """
 from __future__ import annotations
 
@@ -21,6 +23,10 @@ from collections import Counter
 from src.virtual_hospital.scripts.common import MINI, OUT, REPORTS, read_csv, write_csv
 
 RULES = OUT / "rules" / "esmo_path_rules.csv"
+REVIEW = REPORTS / "esmo_answer_review.csv"
+REVIEW_COLS = ["case", "rules", "subtype", "pt", "pn", "menopausal_status", "molecular_subtype", "high_risk_esmo",
+               "gBRCA", "expected", "status", "reviewer", "reviewed_on", "note"]
+PER_RULE = 5
 PREFIX = "esmo-ebc-2024-02-"
 FORMAT = "C guideline expected v0.1"
 
@@ -125,16 +131,53 @@ def answer(ref: str, items: dict, rules: dict, pages: dict) -> dict:
                   "note": " / ".join(f"[{i}] {rules[i]['note']}" for i in ids)}
 
 
+def _short(doc: dict) -> str:
+    return " | ".join(c.replace(PREFIX, "") for c in doc["expected_chunks"] + doc["expected_algorithm"])
+
+
+def review_rows(docs: dict, items: dict, old: dict) -> list[dict]:
+    """규칙(첫 규칙)마다 번호 순으로 고르게 PER_RULE명. 예전 검수 칸은 정답 청크가 같을 때만 남긴다."""
+    by = {}
+    for ref, doc in docs.items():
+        if doc["status"] != "unresolved":
+            by.setdefault(doc["rules"][0], []).append(ref)
+    rows = []
+    for rule in sorted(by):
+        refs = by[rule]
+        k = min(PER_RULE, len(refs))
+        for ref in [refs[int(i * len(refs) / k)] for i in range(k)]:
+            it, doc = items[ref], docs[ref]
+            row = {"case": ref, "rules": "+".join(doc["rules"]), "subtype": _get(it, "subtype"),
+                   "pt": _get(it, "stage.pt"), "pn": _get(it, "stage.pn"), "menopausal_status": _get(it, "menopausal_status"),
+                   "molecular_subtype": _get(it, "molecular_subtype"),
+                   "high_risk_esmo": (_get(it, "high_risk_early") or {}).get("esmo"), "gBRCA": _get(it, "markers.gBRCA"),
+                   "expected": _short(doc), "status": "draft", "reviewer": "", "reviewed_on": "", "note": ""}
+            prev = old.get(ref)
+            if prev and prev.get("expected") == row["expected"]:
+                row |= {k: prev.get(k) or "" for k in ("status", "reviewer", "reviewed_on", "note")}
+            rows.append(row)
+    return rows
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="쓰지 않고 저장된 답지와 같은지만 본다")
     a = ap.parse_args(argv)
     rules, pages = _rules(), _chunk_pages()
+    old = {r["case"]: r for r in read_csv(REVIEW)} if REVIEW.exists() else {}
     charts = sorted((OUT / "tcga" / "charts").iterdir())
-    count, diff = Counter(), []
+    docs, items = {}, {}
     for d in charts:
         cs = json.loads((d / "expected" / "confirmed_state.json").read_text(encoding="utf-8"))
-        doc = answer(cs["patient_ref"], cs["items"], rules, pages)
+        items[d.name] = cs["items"]
+        docs[d.name] = answer(cs["patient_ref"], cs["items"], rules, pages)
+    review = review_rows(docs, items, old)
+    for r in review:
+        if r["status"] == "reviewed":
+            docs[r["case"]] |= {"status": "reviewed", "reviewer": r["reviewer"], "reviewed_on": r["reviewed_on"]}
+    count, diff = Counter(), []
+    for d in charts:
+        doc = docs[d.name]
         count[(doc["rules"][0], doc["status"])] += 1
         path = d / "expected" / "guideline.json"
         text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
@@ -145,12 +188,15 @@ def main(argv=None) -> int:
             path.write_text(text, encoding="utf-8", newline="\n")
     rows = [{"rule_id": k[0], "status": k[1], "patients": n} for k, n in sorted(count.items())]
     if a.check:
+        if [r["case"] for r in review] != list(old):
+            diff.append("esmo_answer_review.csv")
         print(f"다른 답지 {len(diff)}건 {diff[:10]}")
         return 1 if diff else 0
     write_csv(REPORTS / "esmo_answer_summary.csv", rows)
+    write_csv(REVIEW, review, REVIEW_COLS)
     for r in rows:
         print(r)
-    print(f"답지 {len(charts)}건 (unresolved {sum(n for k, n in count.items() if k[1] == 'unresolved')})")
+    print(f"답지 {len(charts)}건 (unresolved {sum(n for k, n in count.items() if k[1] == 'unresolved')}), 검수표 {len(review)}명")
     return 0
 
 
