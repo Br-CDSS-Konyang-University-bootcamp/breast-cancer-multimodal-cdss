@@ -701,6 +701,10 @@ SCAN-B 검사 권고 코호트 (점수가 모두 있는 3,053명, 10년 원격 �
   표: `meta`(확률 고정값 · 학습 TCGA 환자 513명) · `models`(c2_report_fit joblib) · `slides`(슬라이드 1536차원 평균 벡터) · `results`(점수 · 유전자 272개, basis `tcga_cv` / `full_model`) · `figures`(그린 그림 캐시).
   TCGA 가상 환자 423명 = `tcga_cv`(교차검증 값), 학습 환자 슬라이드는 전체 모델로 계산하지 않는다. 새 환자는 화면에서 슬라이드 경로를 넣으면 특징 추출(GPU) → `slides` · `results`(`full_model`)에 저장.
   다른 컴퓨터: 코드(git) + `recurrence.db` 한 파일만 복사하면 결과 화면이 그대로 나온다 (새 슬라이드 분석만 GPU · H-optimus-0 필요). 만드는 순서는 `c2_report_db.py` 맨 위 설명.
+- **결과 정리 칸 (2026-12-09, `c2_report.py` `clinical_risk` · `conclusion`):** 화면 ③ 확률 근거 대신 임상 위험(MINDACT: N0 등급 1 ≤ 30 mm · 등급 2 ≤ 20 mm · 등급 3 ≤ 10 mm, N1 등급 1 ≤ 20 mm만 저위험) · Oncotype 검사 대상 · H&E 위험 구간 → 결론 문장.
+  "Oncotype 결과와 맞을 확률" = TCGA 423명(교차검증 H&E 값)에서 같은 위험 구간 환자가 유사 RS(RNA, Oncotype 공식, 상위 17% = 고위험)에서 같은 쪽으로 나온 비율
+  (`c2_report_db agree`, DB meta `oncotype_agreement`): 저위험 191명 중 184명(96%)이 유사 RS 고위험 아님 · 중간 168명 중 132명(79%) 고위험 아님 · 고위험 64명 중 30명(47%)이 유사 RS 고위험 (전체 고위험 비율 17%). 실제 RS가 아니라 유사 RS 기준.
+  그림은 가중치 칸 · 요약 상자를 빼고, ① 발현 차이 막대 색과 히트맵 유전자 이름 색으로 재발 위험 / 저해 유전자(가중치 부호)를 표시.
 
 - **남은 것:** ① 1,045명 P 목록 → P ∩ R → C2 → 위 평가 다시 ② 절대 확률 재보정 방법 결정 ③ H&E 점수 + NPI 결합 (HistologyHSI-BC).
 
