@@ -67,9 +67,19 @@ def evidence_key(evidence: str | None) -> tuple[int, int]:
     return (ROMAN[m.group(1)], ord(m.group(2)) - 64) if m else (9, 9)
 
 
-def ranked(options: list[dict]) -> list[dict]:
+def ranked(options: list[dict], chunk_order: list[str] | None = None) -> list[dict]:
+    """근거 수준 → 급여 구분 → C 검색 순위 → LLM이 적은 순서. C 검색 순위는 후보가 인용한 지침 청크 중 가장 앞 순위다.
+    근거·급여가 같은 후보끼리 LLM이 적은 순서로 1순위가 바뀌지 않게 한다 (2026-12-09: VC-0116은 같은 지침 청크를 받고도
+    실행마다 LLM 순서가 달라 1순위가 Anthracycline 961901 ↔ Carboplatin 015580으로 바뀌었다. 저장된 6번 실행에서
+    VC 1순위 정답 24~26/28 → 26~27/28, 잃은 사례 없음)."""
+    pos = {c: k for k, c in enumerate(chunk_order or [])}
+
+    def retrieval_rank(o):
+        hits = [pos[c] for c in o.get("citations") or [] if c in pos]
+        return min(hits) if hits else len(pos)
     order = sorted(range(len(options)), key=lambda i: (evidence_key(options[i].get("evidence")),
-                                                       REIMB_TIER.get(options[i].get("reimbursement"), 9), i))
+                                                       REIMB_TIER.get(options[i].get("reimbursement"), 9),
+                                                       retrieval_rank(options[i]), i))
     return [{**options[i], "index": i} for i in order]
 
 
@@ -172,7 +182,7 @@ class Recommender:
             if why:
                 rec["out_of_scope_reason"] = f"지침 검색 결과 없음 ({why})"
                 log.append(f"C 검색 범위 밖: {why}")
-            out = {"recommendation": rec, "ranked": ranked(rec["options"]), "shown": SHOWN, "log": log,
+            out = {"recommendation": rec, "ranked": ranked(rec["options"], [c["chunk_id"] for c in guideline]), "shown": SHOWN, "log": log,
                    "schema_errors": errors, "index_summary": index.get("summary"),
                    "chunks": {ch["chunk_id"]: chunk_card(ch) for ch in [*guideline, *reimb]},
                    "seconds": round(time.time() - job["started"])}

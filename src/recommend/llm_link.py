@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlparse
 
-from llm import LOCAL_PROVIDERS, complete_json, load_config
+from llm import LOCAL_PROVIDERS, LLMOutputError, complete_json, load_config
 
 RECOMMENDATION_SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "recommendation.json"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -73,6 +73,13 @@ def make_llm(task="recommend", config=None, complete=complete_json):
 
     def ask(prompt):
         check_local(config)
-        return complete([{"role": "user", "content": prompt}], schema, config)
+        messages = [{"role": "user", "content": prompt}]
+        try:
+            return complete(messages, schema, config)
+        except LLMOutputError:
+            # 답이 끝까지 JSON이 아니면 깨진 답을 붙이지 않고 처음 질문지로 한 번 더 묻는다 (2026-12-09 VC-0119: 같은 질문지가
+            # 어떤 실행에서는 'Unterminated string'으로 두 번 다 깨지고, 서버가 한가할 때는 8번 모두 정상이었다.
+            # complete_json의 재요청은 깨진 답을 대화에 붙여 같은 흐름을 잇는다)
+            return complete(messages, schema, config)
     ask.prompt_budget = config.num_ctx - config.max_tokens   # 질문지 + 답이 num_ctx 안에 들도록 (A 전달 2026-11-02)
     return ask

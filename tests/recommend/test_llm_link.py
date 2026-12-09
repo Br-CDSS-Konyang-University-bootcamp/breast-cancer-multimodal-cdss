@@ -79,3 +79,16 @@ def test_recommend_config_is_local_qwen():
     check_local(cfg)
     assert (cfg.provider, cfg.model, cfg.patient_data) == ("ollama", "qwen3:14b", True)
     assert cfg.num_ctx >= 16384
+
+
+def test_make_llm_asks_again_from_the_original_prompt_when_answer_never_fits():
+    """complete_json이 끝내 JSON을 못 받으면, 깨진 답을 붙이지 않은 처음 질문지로 한 번 더 묻는다 (2026-12-09 VC-0119)."""
+    calls = []
+
+    def flaky(messages, schema, config):
+        calls.append(messages)
+        if len(calls) == 1:
+            raise LLMOutputError("JSON이 아님: Unterminated string")
+        return {"options": [opt()], "tests_needed": [], "out_of_scope": False, "conflicts": []}
+    out = make_llm(config=LOCAL, complete=flaky)("질문지")
+    assert calls == [[{"role": "user", "content": "질문지"}]] * 2 and out["options"][0]["therapy"] == "fulvestrant + capivasertib"
