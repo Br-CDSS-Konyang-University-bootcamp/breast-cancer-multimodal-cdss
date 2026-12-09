@@ -3,11 +3,25 @@
 //   status ok          result: 리포트 값 (prob_10y_distant, group, cuts, conditions, clinical_risk, conclusion, top_genes, patient_status, ...)
 //   status need_slide  새 환자 (DB에 H&E 특징 · 결과 없음) → 슬라이드 경로를 넣어 ctx.run({ slide })로 분석
 //   status no_db       DB 파일 없음
-// 배치는 시안 web/design/recurrence.html: 위 세 줄(환자 정보 · 확률 | 결과 정리 | 기여 유전자 · 유전자 골라 보기), 아래 전체 너비 유전자 그림.
+// 배치: 탭 1 원격 재발 예측 (환자 정보 · 확률 | 결과 정리), 탭 2 재발 유전자 분석 (기여 유전자 · 골라 보기, 아래 전체 너비 유전자 그림).
 // 결과 정리 = 시안의 "임상 vs 모델" (임상 위험 · Oncotype 검사 대상 · 모델 → 결론). 학습 집단 분포 그림은 결과에 값이 없어 만들지 않습니다.
 export function mount(root, ctx) {
   const { el, badge } = ctx.ui;
   const out = root.querySelector('[data-slot="result"]');
+  // 화면 나누기: 1 원격 재발 예측 (환자 정보 · 확률 · 결과 정리) / 2 재발 유전자 분석 (기여 유전자 · 유전자 그림)
+  const TABS = [["predict", "1. 원격 재발 예측"], ["genes", "2. 재발 유전자 분석"]];
+  let tab = "predict";
+  const tabBtns = TABS.map(([id, label]) => {
+    const b = el("button", { type: "button", class: "rc-tab", role: "tab", "data-tab": id }, label);
+    b.addEventListener("click", () => { tab = id; showTab(); });
+    return b;
+  });
+  const tabBar = el("div", { class: "rc-tabs", role: "tablist", hidden: true }, tabBtns);
+  root.prepend(tabBar);
+  function showTab() {
+    tabBtns.forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    out.querySelectorAll("[data-pane]").forEach((x) => { x.hidden = x.dataset.pane !== tab; });
+  }
   const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
   const signed = (x, d = 2) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
   const TONE = { low: "info", intermediate: "warn", high: "danger" };
@@ -35,7 +49,6 @@ export function mount(root, ctx) {
       el("div", { class: "rc-kv" },
         kv("원격 재발 확률 (10년)", el("b", { class: `rc-kv-prob ${rec.group}` }, pct(rec.prob_10y_distant))),
         kv("위험군", el("b", { class: `rc-kv-group ${rec.group}` }, GROUP_LABEL[rec.group]))),
-      el("p", { class: "ui-muted" }, "수술 후 10년 안에 먼 장기(뼈 · 폐 · 간 · 뇌 등)로 전이될 확률"),
       el("div", { class: "rc-big" },
         el("span", { class: `rc-prob ${rec.group}` }, (rec.prob_10y_distant * 100).toFixed(1), el("small", {}, "%")),
         el("span", { class: "rc-big-sub" }, `저위험 환자 평균 ${pct(rec.low_risk_mean_prob)}`)),
@@ -91,10 +104,12 @@ export function mount(root, ctx) {
     if (!genes.length) return null;
     const max = Math.max(...genes.map((g) => Math.abs(g.contribution))) || 1;
     return cardX({ title: "점수에 크게 기여한 유전자", sub: `상위 ${genes.length}개`, id: "rc-c-gene" },
-      el("div", { class: "rc-genes" }, genes.map((g) => geneRow(g, max))),
-      el("div", { class: "rc-lg" }, el("span", {}, el("i", { class: "a" }), "점수를 올림"), el("span", {}, el("i", { class: "b" }), "점수를 낮춤")),
-      genePicker(rec, max),
-      src("유전자별 기여 = 발현 차이 × 가중치"));
+      el("div", { class: "rc-gene-body" },
+        el("div", {},
+          el("div", { class: "rc-genes" }, genes.map((g) => geneRow(g, max))),
+          el("div", { class: "rc-lg" }, el("span", {}, el("i", { class: "a" }), "점수를 올림"), el("span", {}, el("i", { class: "b" }), "점수를 낮춤")),
+          src("유전자별 기여 = 발현 차이 × 가중치")),
+        genePicker(rec, max)));
   }
 
   // 유전자 한 줄: 이름 · 막대(max 기준, 넘으면 끝까지) · 올림/낮춤 점수, 아래 type · 역할
@@ -267,6 +282,7 @@ export function mount(root, ctx) {
   function render(record) {
     const d = record.data || {};
     out.hidden = false;
+    tabBar.hidden = d.status !== "ok";
     if (d.status === "need_slide") {
       out.replaceChildren(
         el("section", { class: "ui-card rc-head" }, el("div", { class: "ui-row" }, statusBadge(d.patient_status))),
@@ -285,11 +301,11 @@ export function mount(root, ctx) {
     out.replaceChildren(
       ...(rec.patient_status.kind === "existing" ? [] : [el("div", { class: "rc-status" }, statusBadge(rec.patient_status))]),
       ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
-      el("div", { class: "rc-grid" },
+      el("div", { class: "rc-grid", "data-pane": "predict" },
         el("div", { class: "rc-col" }, infoCard(rec), probCard(rec, record.created_at)),
-        summaryCard(rec),
-        genesCard(rec),
-        figureCard(d.image)));
+        summaryCard(rec)),
+      el("div", { class: "rc-col", "data-pane": "genes" }, genesCard(rec), figureCard(d.image)));
+    showTab();
   }
 
   async function runNow(inputs, waiting = "DB에서 불러오는 중…") {

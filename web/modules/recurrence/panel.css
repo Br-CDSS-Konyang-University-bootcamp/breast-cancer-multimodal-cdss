@@ -54,7 +54,13 @@
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
   /* 시안 recurrence.html 배치: 위 세 칸, 아래 넓은 그림(두 칸) + 오른쪽 기여 유전자 · 환자 정보 */
-  & .rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  & .rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: start; }
+  & .rc-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  & .rc-tab { padding: 9px 18px; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 15px; font-weight: 700; color: var(--text-muted); cursor: pointer; margin-bottom: -1px; }
+  & .rc-tab:hover { color: var(--text); }
+  & .rc-tab.on { color: var(--primary); border-bottom-color: var(--primary); }
+  & .rc-gene-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  & .rc-gene-body > .rc-pick { margin-top: 0; padding-top: 0; border-top: 0; }
   & .rc-grid > .rc-wide { grid-column: 1 / -1; }
   & .rc-kv { display: grid; gap: 8px; font-size: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
   & .rc-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -103,7 +109,7 @@
   & .rc-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
   & .rc-info dt { color: var(--text-faint); }
   & .rc-info dd { margin: 0; overflow-wrap: anywhere; }
-  @media (max-width: 1100px) { & .rc-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 1100px) { & .rc-gene-body { grid-template-columns: 1fr; } }
   @media (max-width: 900px) { & .rc-grid { grid-template-columns: 1fr; } }
   & .rc-head { border-left: 4px solid var(--accent-predict); }
   & .rc-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
