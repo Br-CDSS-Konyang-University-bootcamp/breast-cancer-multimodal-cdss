@@ -697,6 +697,10 @@ SCAN-B 검사 권고 코호트 (점수가 모두 있는 3,053명, 10년 원격 �
 - 통합 화면(breast-cancer-multimodal-cdss, 이 저장소가 `modules/recurrence/`에 subtree): 가상 병원 TCGA 환자 결과를 미리 만들어 둔다 (`c2_report_export.py`, 로컬 · GPU 없음).
   TCGA 환자는 H&E 모델 학습 환자라서 **기관 단위 교차검증 값**(점수 파일 · `c2_gene_pred.csv`의 TCGA 행)으로 만든다. 임상은 가상 병원 차트, 가상 환자 → TCGA 연결은 mini 로컬 `source_map.csv`.
   결과 `outputs/module1/report/{VH-T…}.json · .png` → 통합 화면 `modules/recurrence/local/outputs/`에 복사 (git 제외). 통합 화면의 `module.py`는 이 결과를 읽기만 한다.
+- **DB 하나로 바꿈 (2026-12-09, `c2_report_db.py`):** 위 파일 대신 sqlite 한 개(`recurrence.db`, 통합 화면 `modules/recurrence/local/`, git 제외)에 다 넣는다.
+  표: `meta`(확률 고정값 · 학습 TCGA 환자 513명) · `models`(c2_report_fit joblib) · `slides`(슬라이드 1536차원 평균 벡터) · `results`(점수 · 유전자 272개, basis `tcga_cv` / `full_model`) · `figures`(그린 그림 캐시).
+  TCGA 가상 환자 423명 = `tcga_cv`(교차검증 값), 학습 환자 슬라이드는 전체 모델로 계산하지 않는다. 새 환자는 화면에서 슬라이드 경로를 넣으면 특징 추출(GPU) → `slides` · `results`(`full_model`)에 저장.
+  다른 컴퓨터: 코드(git) + `recurrence.db` 한 파일만 복사하면 결과 화면이 그대로 나온다 (새 슬라이드 분석만 GPU · H-optimus-0 필요). 만드는 순서는 `c2_report_db.py` 맨 위 설명.
 
 - **남은 것:** ① 1,045명 P 목록 → P ∩ R → C2 → 위 평가 다시 ② 절대 확률 재보정 방법 결정 ③ H&E 점수 + NPI 결합 (HistologyHSI-BC).
 

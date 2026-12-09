@@ -240,6 +240,7 @@ def draw(r, out):
     fig.text(0.115, 0.012, f"0 = 저위험 환자 평균 (TCGA HR+/HER2- 중 H&E 확률 < 5%인 {r['n_low']}명).  발현은 H&E 슬라이드에서 예측한 값 "
              f"(유전자별 예측 정확도 중앙값 r {r['gene_r_median']:.2f}).  가운데 그래프 = type마다 재발 점수 기여(절댓값)가 큰 유전자 {K}개, "
              f"왼쪽 히트맵 = {len(dc)}개 전체.", fontsize=10, color="#555555")
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(out, (str, Path)):   # 파일 경로가 아니면(BytesIO 등) 그대로 씀
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=110)
     plt.close(fig)

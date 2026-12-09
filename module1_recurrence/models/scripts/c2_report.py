@@ -6,7 +6,7 @@
 임상 정보는 화면의 환자 줄과 ① 실행 조건(HR+/HER2−, Oncotype 검사 권고 = N0 & 종양 > 5 mm 또는 폐경 후 림프절 1–3개)에만 쓰고,
 확률 계산에는 쓰지 않는다.
 실행 (서버, ~/team_project_final에서):
-  python -m module1_recurrence.models.scripts.c2_report --slide data/sj/hsi/01_01_Histological_Images/229/229.mrxs \\
+  python -m module1_recurrence.models.scripts.c2_report --slide data/sj/hsi/01_01_Histological_Images/229.mrxs \\
       --models data/sj/c2_report/models.joblib --out ~/scratch_c2/report_229.png \\
       --id 229 --age 83 --menopause post --size_mm 35 --grade 3 --nodes 8/12 --er pos --pr pos --her2 neg
 결과: {out}.png (그림), {out}.json (점수 · 확률 · type별 기여)
@@ -22,38 +22,50 @@ from module1_recurrence.models.scripts.c2_report_figure import draw
 from module1_recurrence.models.scripts.c2_report_params import load, probability
 
 
-def slide_vector(args, work):
-    """슬라이드 → 조직 타일 특징 평균 (1536차원). 특징 파일은 {work}/features/{이름}.h5에 남긴다."""
+def slide_mean(slide, work, device=None, fp32=False, batch_size=128, workers=8):
+    """슬라이드 → (조직 타일 특징 평균 1536차원, 타일 수). 특징 파일은 {work}/features/{이름}.h5에 남겨 다시 쓰면 재사용한다."""
+    import h5py
+    import openslide
+    import torch
+
+    from module1_recurrence.features.scripts.extract import ENCODER, encoder, extract
+    from module1_recurrence.features.scripts.thumb_tiles import process
+
+    slide, work = Path(slide), Path(work)
+    name = slide.name.split(".")[0]
+    path = work / "features" / f"{name}.h5"
+    if not path.exists():
+        (work / "tiles").mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _, n, mpp = process(slide, work / "qc", work / "tiles")
+        tiles = pd.read_csv(work / "tiles" / f"{name}.csv")
+        if tiles.empty:
+            raise ValueError(f"{slide}: 조직 타일 없음")
+        device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        print(f"tiles {n} (mpp {mpp:.3f}) -> H-optimus-0 on {device}", flush=True)
+        feats = extract(encoder(device), slide, tiles, device, batch_size, workers, half=not fp32)
+        mpp = float(openslide.OpenSlide(str(slide)).properties.get(openslide.PROPERTY_NAME_MPP_X, "nan"))
+        with h5py.File(path, "w") as f:
+            f["features"] = feats
+            f["coords"] = tiles[["x", "y"]].to_numpy(dtype=np.int64)
+            f.attrs.update(tile=int(tiles.tile.iloc[0]), mpp=mpp, encoder=ENCODER)
+    return features_mean(path)
+
+
+def features_mean(path):
+    """특징 파일(.h5) → (타일 평균 벡터, 타일 수)."""
     import h5py
 
-    if args.features:
-        path = args.features
-    else:
-        import openslide
-        import torch
-
-        from module1_recurrence.features.scripts.extract import ENCODER, encoder, extract
-        from module1_recurrence.features.scripts.thumb_tiles import process
-
-        name = args.slide.name.split(".")[0]
-        path = work / "features" / f"{name}.h5"
-        if not path.exists():
-            (work / "tiles").mkdir(parents=True, exist_ok=True)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            _, n, mpp = process(args.slide, work / "qc", work / "tiles")
-            tiles = pd.read_csv(work / "tiles" / f"{name}.csv")
-            if tiles.empty:
-                raise SystemExit(f"{args.slide}: 조직 타일 없음")
-            device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-            print(f"tiles {n} (mpp {mpp:.3f}) -> H-optimus-0 on {device}", flush=True)
-            feats = extract(encoder(device), args.slide, tiles, device, args.batch_size, args.workers, half=not args.fp32)
-            mpp = float(openslide.OpenSlide(str(args.slide)).properties.get(openslide.PROPERTY_NAME_MPP_X, "nan"))
-            with h5py.File(path, "w") as f:
-                f["features"] = feats
-                f["coords"] = tiles[["x", "y"]].to_numpy(dtype=np.int64)
-                f.attrs.update(tile=int(tiles.tile.iloc[0]), mpp=mpp, encoder=ENCODER)
     with h5py.File(path, "r") as f:
-        return f["features"][:].astype(np.float32).mean(0)
+        x = f["features"][:].astype(np.float32)
+    return x.mean(0), len(x)
+
+
+def slide_vector(args, work):
+    """명령줄 인자 → 슬라이드 평균 벡터 (--features가 있으면 그 파일을 그대로 씀)."""
+    if args.features:
+        return features_mean(args.features)[0]
+    return slide_mean(args.slide, work, args.device, args.fp32, args.batch_size, args.workers)[0]
 
 
 GROUP_KO = {"low": "저위험 (< 5%)", "intermediate": "중간 위험 (5–10%)", "high": "고위험 (≥ 10%)"}
@@ -95,8 +107,8 @@ def clinical(c):
     return title, [hr, ("H&E 수술 슬라이드", True), rec]
 
 
-def report(score, gene_z, c, out, note="", basis="", p=None):
-    """H&E 점수 · 유전자 예측(z, 272개) + 임상 → 그림 {out}.png와 결과 {out}.json. 결과 dict를 돌려준다."""
+def summarize(score, gene_z, c, note="", basis="", p=None):
+    """H&E 점수 · 유전자 예측(z, 272개) + 임상 → (결과 dict, 그림 입력 dict). 파일은 쓰지 않는다."""
     p = p or load()
     g = pd.DataFrame(p["genes"]).set_index("gene")
     prob = float(probability(score, p)[0])
@@ -104,10 +116,8 @@ def report(score, gene_z, c, out, note="", basis="", p=None):
     dc = g.weight * dz / p["gene_score_sd"]
     hr = float(np.exp(p["beta"] * p["b"] * (score - p["low"]["score_mean"])))
     title, conds = clinical(c)
-    out = Path(out)
-    draw({"title": title, "conds": conds, "prob": prob, "low_prob": p["low"]["prob_mean"], "n_low": p["low"]["n"], "hr": hr,
-          "dz": dz, "dc": dc, "w": g.weight, "typ": g.type, "gene_r_median": p["gene_cv_r_median"], "note": note},
-         out.with_suffix(".png"))
+    fig = {"title": title, "conds": conds, "prob": prob, "low_prob": p["low"]["prob_mean"], "n_low": p["low"]["n"], "hr": hr,
+           "dz": dz, "dc": dc, "w": g.weight, "typ": g.type, "gene_r_median": p["gene_cv_r_median"], "note": note}
     group = "low" if prob < p["cuts"][0] else "intermediate" if prob < p["cuts"][1] else "high"
     ts = dc.groupby(g.type).sum()
     top = dc.reindex(dc.abs().sort_values(ascending=False).index).head(10)
@@ -118,8 +128,16 @@ def report(score, gene_z, c, out, note="", basis="", p=None):
            "top_genes": [{"gene": k, "type": g.type[k], "contribution": round(float(v), 4)} for k, v in top.items()],
            "conditions": [{"label": t, "ok": ok} for t, ok in conds], "note": note,
            "model": {"name": "C2 H&E", "scores_file": p["scores_file"], "encoder": "h_optimus_0"},
-           "image": out.with_suffix(".png").name,
            "disclaimer": "H&E 기반 연구용 추정치 (Oncotype 결과 아님, 항암 이득은 판단하지 않음)"}
+    return res, fig
+
+
+def report(score, gene_z, c, out, note="", basis="", p=None):
+    """H&E 점수 · 유전자 예측(z, 272개) + 임상 → 그림 {out}.png와 결과 {out}.json. 결과 dict를 돌려준다."""
+    res, fig = summarize(score, gene_z, c, note, basis, p)
+    out = Path(out)
+    draw(fig, out.with_suffix(".png"))
+    res["image"] = out.with_suffix(".png").name
     out.with_suffix(".json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
