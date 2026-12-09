@@ -28,6 +28,7 @@ def test_nothing_run():
     s = by_module(out)
     assert out["summary"] == "아직 실행한 모듈이 없음"
     assert s["lymph_node"]["state"] == "off"
+    assert s["lymph_node"]["headline"] == "해당 없음 · 생검 단계(BCNB) 환자만"
     assert s["recurrence"]["state"] == "not_run"
     assert out["data"]["module_summaries"] == {}
 
@@ -73,3 +74,8 @@ def test_other_modules():
 def test_broken_result_does_not_break_report():
     s = by_module(report.run(BCNB, {"lymph_node": {"summary": "x", "data": {"status": "ok"}}}))["lymph_node"]
     assert s["state"] == "no_result" and s["headline"] == "결과를 읽지 못함"
+
+
+def test_disabled_module_shows_sidebar_reason():
+    s = by_module(report.run(dict(BCNB, neoadjuvant=True), {}))["recurrence"]
+    assert s["state"] == "off" and s["headline"] == "해당 없음 · 선행항암 · 비활성"

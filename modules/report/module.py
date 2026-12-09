@@ -8,7 +8,9 @@
 """
 from __future__ import annotations
 
+import importlib.util
 from datetime import datetime, timezone
+from pathlib import Path
 
 MODULE = {"id": "report", "title": "통합 리포트", "kind": "report", "stage": None, "owner": "D"}
 
@@ -32,9 +34,31 @@ def _section(module_id: str, state: str, headline: str, **kw) -> dict:
             "image": kw.get("image"), "source": kw.get("source", "")}
 
 
+MODULES_DIR = Path(__file__).resolve().parents[1]
+_checks: dict = {}
+
+
+def _check(module_id: str):
+    """그 모듈의 check() (사이드바가 버튼을 끄는 이유와 같은 함수). 못 읽으면 None."""
+    if module_id not in _checks:
+        try:
+            spec = importlib.util.spec_from_file_location(f"report_peek_{module_id}", MODULES_DIR / module_id / "module.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _checks[module_id] = mod.check
+        except Exception:   # 모듈 하나를 못 읽어도 리포트는 만든다
+            _checks[module_id] = None
+    return _checks[module_id]
+
+
 def _not_run(module_id: str, patient: dict) -> dict:
-    if module_id == "lymph_node" and patient.get("source") != "BCNB" and not str(patient.get("id", "")).startswith("VH-B"):
-        return _section(module_id, "off", "해당 없음 (수술 전 생검 단계 환자만)")
+    check_fn = _check(module_id)
+    try:
+        reason = check_fn(patient) if check_fn else None
+    except Exception:
+        reason = None
+    if reason:
+        return _section(module_id, "off", f"해당 없음 · {reason}")
     return _section(module_id, "not_run", "아직 실행하지 않음")
 
 
