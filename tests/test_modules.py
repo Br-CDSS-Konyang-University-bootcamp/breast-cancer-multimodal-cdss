@@ -54,11 +54,23 @@ def test_virtual_hospital_patients():
     assert all(MODULES["prescription"].check(p) is None for p in SAMPLES)
 
 
+def bcnb_like(patient):
+    """BCNB(생검 단계) 가상 환자 모양 (BCNB 차트는 git 밖이라 TCGA 환자 칸을 바꿔 만들어 씀)"""
+    return dict(patient, id="VH-B9999", chart_ref="VH-B9999", source="BCNB", stage="S2", stage_label="진단 · 생검")
+
+
 def test_report_reads_earlier_results():
-    patient = PATIENTS[0]
+    patient = bcnb_like(PATIENTS[0])
     registry.run(MODULES, "lymph_node", patient)
     report = registry.run(MODULES, "report", patient)
     assert list(report["data"]["module_summaries"]) == ["lymph_node"]
+
+
+def test_lymph_node_only_for_bcnb():
+    tcga = patients.get("VH-T0001")
+    listed = {m["id"]: m for m in registry.listing(MODULES, tcga)}
+    assert listed["lymph_node"]["disabled_reason"] == "생검 단계(BCNB) 환자만"
+    assert MODULES["lymph_node"].check(bcnb_like(tcga)) is None
 
 
 def test_neoadjuvant_disables_recurrence():

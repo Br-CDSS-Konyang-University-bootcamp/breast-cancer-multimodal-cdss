@@ -24,7 +24,7 @@ module_runs,format_version,문자,예,결과 형식 버전,0.1
 module_runs,created_at,날짜시각,예,실행 시각,2026-11-20T10:00:00+09:00
 predictions,run_id,문자,예,module_runs.csv의 실행 번호,M2-20261120-VH-B0125
 predictions,vp_id,문자,예,가상환자 번호 (화면에서 바로 찾기),VH-B0125
-predictions,target,문자,예,예측 대상 (모듈 2: N+ · N_group / 모듈 3: ER · PR · HER2 · HER2_IHC · Ki67 / 모듈 1: risk),N+
+predictions,target,문자,예,예측 대상 (모듈 2: N+ / 모듈 3: ER · PR · HER2 · HER2_IHC · Ki67 / 모듈 1: risk),N+
 predictions,label,문자,아니오,예측 범주,high
 predictions,prob,숫자 0~1,아니오,확률,0.42
 predictions,value,숫자,아니오,확률이 아닌 수치 (Ki-67 %·위험 점수 등),

@@ -39,11 +39,17 @@ def test_static_files(base):
     assert call(base + "/%2e%2e/server/app.py")[0] == 404
 
 
-def test_api_flow(base):
-    patients = json.loads(call(base + "/api/patients")[2])
-    pid = patients[0]["id"]
-    modules = json.loads(call(f"{base}/api/modules?patient={pid}")[2])
+def test_api_flow(base, monkeypatch):
+    listed = json.loads(call(base + "/api/patients")[2])
+    first = listed[0]["id"]
+    modules = json.loads(call(f"{base}/api/modules?patient={first}")[2])
     assert [m["id"] for m in modules] == list(registry.ORDER)
+
+    # 림프절 전이 예측은 BCNB(생검 단계) 환자만 켜진다. BCNB 차트는 git 밖이라 TCGA 환자 칸을 바꿔 만들어 씀
+    bcnb = dict(patients.get("VH-T0001"), id="VH-B9999", chart_ref="VH-B9999", source="BCNB", stage="S2")
+    real_get = patients.get
+    monkeypatch.setattr(patients, "get", lambda pid: bcnb if pid == bcnb["id"] else real_get(pid))
+    pid = bcnb["id"]
 
     status, _, body = call(f"{base}/api/modules/lymph_node/run", {"patient_id": pid})
     assert status == 200 and json.loads(body)["module"] == "lymph_node"
@@ -54,6 +60,8 @@ def test_api_flow(base):
 def test_api_errors(base, monkeypatch):
     assert call(f"{base}/api/modules?patient=NOPE")[0] == 404
     assert call(f"{base}/api/modules/nope/run", {"patient_id": "VH-T0001"})[0] == 404
+    status, _, body = call(f"{base}/api/modules/lymph_node/run", {"patient_id": "VH-T0001"})   # TCGA 환자
+    assert status == 409 and "BCNB" in json.loads(body)["error"]
     neo = dict(patients.get("VH-T0001"), neoadjuvant=True)          # 선행항암 환자 (BCNB는 git 밖이라 만들어 씀)
     monkeypatch.setattr(patients, "get", lambda pid: neo if pid == neo["id"] else None)
     status, _, body = call(f"{base}/api/modules/recurrence/run", {"patient_id": neo["id"]})

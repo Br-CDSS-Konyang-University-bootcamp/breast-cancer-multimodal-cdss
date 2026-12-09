@@ -51,7 +51,8 @@ EARLY_NOTE = """보조·선행 항HER2 치료 중이거나 끝낸 뒤 6개월 �
 
 SCOPE_NOTE = """[다시 쓰기] 앞의 답은 사유 없이 out_of_scope를 true로 했다. 범위 밖은 이 시스템이 다루지 않는 환자(예: 남성,
 상피내암)일 때만이고, 그때는 out_of_scope_reason에 이유를 적는다. 범위 밖이 아니면 out_of_scope를 false로 두고
-[지침 청크]의 권고로 후보를 쓴다."""
+[지침 청크]의 권고로 후보를 쓴다. 이 환자에게 맞는 약 권고가 하나뿐이어도 그 권고로 후보를 쓰고 options를 비워 두지 않는다.
+검사가 더 필요하다는 것(tests_needed)은 범위 밖 이유가 아니다. 쓸 수 있는 지침 청크 ID: {ids}"""
 
 
 def _answer_counts(options, guide_ids):
@@ -180,7 +181,7 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
     elif noreason[0] and not rec["options"]:
         log.append("사유 없는 범위 밖 판정이라 LLM에 한 번 다시 물음")
         noreason[0] = False
-        rec, _ = ask(prompt + "\n\n" + SCOPE_NOTE)
+        rec, _ = ask(prompt + "\n\n" + SCOPE_NOTE.format(ids=", ".join(guide_ids)))
     rec["tests_needed"] = _merge_tests(rec["tests_needed"], biomarker_record.get("tests_needed"))
     rec["clinical_notes"] = clinical_notes(patient_state, rec["options"], guideline_chunks, confirmed_state)
     result = {**base, **rec}

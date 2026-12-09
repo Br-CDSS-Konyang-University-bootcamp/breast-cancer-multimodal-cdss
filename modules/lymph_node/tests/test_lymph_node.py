@@ -38,12 +38,30 @@ def outputs(tmp_path, monkeypatch):
     for name in ("contrib_26.png", "raised_26.png", "lowered_26.png"):
         (figs / name).write_bytes(PNG)
     (tmp_path / "patient_map.csv").write_text("patient_id,bcnb_id\nBC-0427,26\n", encoding="utf-8")
+    (tmp_path / "source_map.csv").write_text("vp_id,dataset,source_id\nVH-B0026,BCNB,26\nVH-B0099,BCNB,99\n", encoding="utf-8")
     monkeypatch.setenv("LN_RESULTS_DIR", str(root))
+    monkeypatch.setenv("LN_SOURCE_MAP", str(tmp_path / "source_map.csv"))
     return root
 
 
 def test_info():
-    assert ln.MODULE["id"] == "lymph_node" and ln.check({"id": "BC-0427"}) is None
+    assert ln.MODULE["id"] == "lymph_node"
+
+
+def test_check_only_bcnb():
+    assert ln.check({"id": "VH-B0026", "source": "BCNB"}) is None
+    assert ln.check({"id": "BCNB-26"}) is None
+    assert ln.check({"id": "X", "bcnb_id": "26"}) is None
+    assert ln.check({"id": "VH-T0001", "source": "TCGA"}) == "생검 단계(BCNB) 환자만"
+    assert ln.check({"id": "VH-T0043-R", "source": "TCGA 재발"}) == "생검 단계(BCNB) 환자만"
+
+
+def test_virtual_hospital_source_map(outputs):
+    assert ln.bcnb_id({"id": "VH-B0026", "source": "BCNB"}) == "26"
+    out = ln.run({"id": "VH-B0026", "chart_ref": "VH-B0026", "source": "BCNB"}, {})
+    assert out["data"]["status"] == "ok" and out["data"]["bcnb_id"] == "BCNB-26"
+    out = ln.run({"id": "VH-B0099", "source": "BCNB"}, {})     # 연결은 됐지만 결과 파일 없음
+    assert out["data"]["status"] == "no_result" and "BCNB-99" in out["data"]["reason"]
 
 
 def test_mapped_patient_gets_result_and_images(outputs):
@@ -69,8 +87,8 @@ def test_val_patient_and_cn1_warn(outputs):
 
 
 def test_missing_result_is_not_an_error(outputs):
-    out = ln.run({"id": "BC-0512"}, {})
-    assert out["data"]["status"] == "no_result" and "연결" in out["data"]["reason"]
+    out = ln.run({"id": "VH-B0500", "source": "BCNB"}, {})
+    assert out["data"]["status"] == "no_result" and "찾지 못함" in out["data"]["reason"]
     out = ln.run({"id": "BCNB-999"}, {})
     assert out["data"]["status"] == "no_result" and "파일 없음" in out["data"]["reason"]
 

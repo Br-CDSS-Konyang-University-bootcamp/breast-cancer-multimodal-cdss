@@ -8,7 +8,11 @@
 이 파일은 모델을 돌리지 않는다. GPU 서버에서 미리 만든 결과(module2_ln/mil/export_json.py 출력)를 읽어 보여 준다.
   - 결과 폴더: 환경변수 LN_RESULTS_DIR, 없으면 modules/lymph_node/local/outputs
     (GPU 서버 outputs/ 아래 results_json/ · contribution/ · cells/ 를 그대로 복사)
-  - 환자 연결: patient["bcnb_id"] → local/patient_map.csv (patient_id,bcnb_id) → 환자 id가 "BCNB-123" 꼴이면 그대로
+  - 켜지는 환자: BCNB 가상 환자(생검 단계, source "BCNB" · ID VH-B…)만. TCGA 가상 환자는 이미 수술한 장면이라
+    실제 림프절 결과가 차트에 있고 결과 파일도 없어서 버튼을 끈다 (2026-12-09 팀 합의).
+  - 환자 연결 (먼저 찾은 것): patient["bcnb_id"] → local/patient_map.csv (patient_id,bcnb_id)
+    → 가상 병원 연결표 modules/prescription/data/virtual_hospital/local/bcnb/source_map.csv (vp_id,source_id;
+      git 제외, BCNB 가상 환자를 만들면 생김. 다른 곳이면 환경변수 LN_SOURCE_MAP) → 환자 id가 "BCNB-123" 꼴이면 그대로
 결과 · 그림은 BCNB에서 나온 것이라 git에 올리지 않는다 (local/은 이 폴더 .gitignore로 제외).
 그림은 data 안에 data URI로 넣는다 → 서버가 runs/(git 제외)에 저장하고, 공용 server/를 고치지 않아도 된다.
 GenBio AI Community License: 비상업 전용, 'Powered by GenBio AI' 표기.
@@ -28,22 +32,43 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_RESULTS = HERE / "local" / "outputs"
 SPLITS = ("test", "val")          # 시연은 테스트 세트 환자만 권장 (학습 · 검증 환자는 결과가 낙관적)
 PID = re.compile(r"^\d+$")
+SOURCE_MAP = HERE.parent / "prescription" / "data" / "virtual_hospital" / "local" / "bcnb" / "source_map.csv"
+OFF_REASON = "생검 단계(BCNB) 환자만"
 
 
 def results_dir() -> Path:
     return Path(os.environ.get("LN_RESULTS_DIR") or DEFAULT_RESULTS)
 
 
+def source_map() -> Path:
+    return Path(os.environ.get("LN_SOURCE_MAP") or SOURCE_MAP)
+
+
+def _lookup(table: Path, key_col: str, val_col: str, keys: tuple) -> str | None:
+    if not table.is_file():
+        return None
+    with table.open(encoding="utf-8-sig", newline="") as f:
+        return next((row.get(val_col) for row in csv.DictReader(f) if row.get(key_col) in keys), None)
+
+
+def is_bcnb(patient: dict) -> bool:
+    """BCNB(생검 단계) 환자인지: 출처가 BCNB이거나, BCNB 번호를 직접 받았거나, ID가 VH-B… · BCNB-… 꼴"""
+    pid = str(patient.get("id", "")).upper()
+    return (patient.get("source") == "BCNB" or patient.get("bcnb_id") is not None
+            or pid.startswith("VH-B") or pid.startswith("BCNB-"))
+
+
 def bcnb_id(patient: dict) -> str | None:
     """팀 환자 → BCNB 환자 번호(숫자 문자열). 못 찾으면 None."""
+    keys = tuple(k for k in (patient.get("id"), patient.get("chart_ref")) if k)
     pid = patient.get("bcnb_id")
     if pid is None:
         table = results_dir().parent / "patient_map.csv"
         if not table.is_file():
             table = HERE / "local" / "patient_map.csv"
-        if table.is_file():
-            with table.open(encoding="utf-8-sig", newline="") as f:
-                pid = next((row["bcnb_id"] for row in csv.DictReader(f) if row.get("patient_id") == patient.get("id")), None)
+        pid = _lookup(table, "patient_id", "bcnb_id", keys)
+    if pid is None:
+        pid = _lookup(source_map(), "vp_id", "source_id", keys)
     if pid is None and str(patient.get("id", "")).upper().startswith("BCNB-"):
         pid = str(patient["id"])[5:]
     pid = str(pid).strip().removeprefix("BCNB-") if pid is not None else None
@@ -71,14 +96,15 @@ def _image(uri: str | None) -> str | None:
 
 
 def check(patient: dict) -> str | None:
-    return None
+    # 수술 전 생검 사진으로 수술 후 림프절 전이를 미리 예측하는 모듈이라 생검 단계(BCNB) 환자에게만 켠다
+    return None if is_bcnb(patient) else OFF_REASON
 
 
 def run(patient: dict, results: dict) -> dict:
     pid = bcnb_id(patient)
     found = _find(pid) if pid else None
     if found is None:
-        reason = ("BCNB 환자 번호가 연결되지 않음 (patient_map.csv 또는 bcnb_id)" if pid is None
+        reason = (f"BCNB 환자 번호를 찾지 못함 (가상 병원 연결표 {source_map()} 또는 patient_map.csv)" if pid is None
                   else f"BCNB-{pid} 결과 파일 없음 ({results_dir()})")
         return {"summary": "예측 결과 없음", "data": {"status": "no_result", "reason": reason}}
 
