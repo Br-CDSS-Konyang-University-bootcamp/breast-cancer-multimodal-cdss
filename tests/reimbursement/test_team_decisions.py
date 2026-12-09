@@ -106,3 +106,13 @@ def test_pembrolizumab_relapse_six_months_after_adjuvant(rows):
         it = item[0]
         assert (it["field"], it["op"], it["of"]) == ("prior_drugs", "not_contains", {"setting": ["adjuvant"]})
         assert (it["unless"]["field"], it["unless"]["op"], it["unless"]["value"], it["unless"]["of"]) ==             ("days_end_to_recurrence", "gt", 183, {"setting": ["adjuvant"]})
+
+
+def test_combination_rows_subtype_from_license(rows):
+    """40장 행 아형 태그는 추가 약제의 허가사항 칸으로 (2026-12-09): ribociclib·olaparib 행은 HR+/HER2-만."""
+    for n in (26, 27, 28, 29, 31):
+        assert rows[f"combo-r{n}"]["subtype"] == ["HR+/HER2-"], n
+    for n in (21, 24, 25):
+        assert rows[f"combo-r{n}"]["subtype"] == ["TNBC"], n
+    for n in (22, 23, 30):
+        assert rows[f"combo-r{n}"]["subtype"] == ["HR+/HER2-"], n

@@ -41,7 +41,7 @@ from pathlib import Path
 from .booklet import Booklet, item_tags, load_booklet
 from .offlabel import OffLabel, load_offlabel
 from .registry import CriterionItem
-from .vocab import COMMON_WORDS, known_drugs, suggest_drug
+from .vocab import COMMON_WORDS, endocrine_drugs, known_drugs, suggest_drug
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "reimbursement"
@@ -491,6 +491,22 @@ def subtypes_from(text: str, hr_implied: bool = False) -> list[str]:
     if her2 == "neg":
         return ["HR+/HER2-"] if hr_pos else ["HR+/HER2-", "TNBC"]
     return ["HR+/HER2-", "HR+/HER2+"] if hr_pos else ["any"]
+
+
+def combo_subtypes(license_text: str, regimen: str, body: str) -> list[str]:
+    """40장 병용요법 행의 아형 태그. 행 전체 글에는 병합된 기존 요법 칸의 '가. 나.' 선택 조건과
+    다른 아형의 기존 요법이 섞여 있어(ribociclib 26~29, olaparib 31) 추가 약제의 허가사항 칸 글로 정한다.
+    허가사항의 '(hormone receptor, HR)'·'(HER2)' 같은 괄호 설명은 걷어 내고, 요법에 내분비요법(공용 사전
+    Hormone Therapy 약 또는 '내분비요법')이 있으면 HR+로 본다 (2026-12-09, B #212 이후 D 정리).
+    허가사항 칸이 없거나 거기서 아형을 못 찾으면 예전처럼 행 전체 글로 정한다."""
+    if license_text.strip():
+        t = re.sub(r"\(([^()]*?)HER2\)", " HER2", license_text)     # '수용체 2(human …, HER2)' -> ' HER2'
+        t = re.sub(r"\([^()]*\)", " ", t)                              # '(hormone receptor, HR)' 등
+        endocrine = bool(re.search(r"내분비\s*요법", regimen)) or bool(set(scan_drugs(regimen).drugs) & endocrine_drugs())
+        found = subtypes_from(t, hr_implied=endocrine)
+        if found != ["any"]:
+            return found
+    return subtypes_from(body)
 
 
 def settings_for(main: str | None, text: str) -> list[str]:
@@ -1351,7 +1367,8 @@ def booklet_chunks(b: Booklet) -> BookletChunks:
             reimb["regimens"] = build_regimens(cols["combined"], parsed, reimb["combination"], text, "combination",
                                                same_stage=same_stage)
             chunks.append(_base(chunk_id, "HIRA-booklet", ver, heading, text, "reimbursement_condition",
-                                setting, subtypes_from(body), line, scan.drugs, reimb,
+                                setting, combo_subtypes(last_license[1] if last_license else "", cols["combined"], body),
+                                line, scan.drugs, reimb,
                                 parent_id=combo_id, page_start=ps, page_end=pe))
             # 병합된 칸의 글은 위에서 청크 글(body)에 옮겨 적었다 (예전에는 급여기준 병합 행만 문맥에 위 행을 넣었음)
             contexts[chunk_id] = "\n".join([f"[{COMBO_TITLE} > 유방암]", *combo.intro])
