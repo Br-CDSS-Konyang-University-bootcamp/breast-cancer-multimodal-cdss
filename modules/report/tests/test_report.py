@@ -81,3 +81,32 @@ def test_broken_result_does_not_break_report():
 def test_disabled_module_shows_sidebar_reason():
     s = by_module(report.run(dict(BCNB, neoadjuvant=True), {}))["recurrence"]
     assert s["state"] == "off" and s["headline"] == "해당 없음 · 선행항암 · 비활성"
+
+
+def test_checks_only_patient_specific():
+    """확인 필요: 이 환자 경고 · 빈칸 · 처방 선택 전만. 늘 붙는 안내문(disclaimer · bin_note)은 넣지 않음."""
+    r = ln(0.6, "전이 의심")
+    r["data"]["warnings"] = ["이 환자는 train 세트 환자라 결과가 실제보다 좋게 나올 수 있음"]
+    presc = {"summary": "s", "data": {"confirmed_version": 1, "options": [{"rank": 1, "therapy": "A"}], "decision": None}}
+    out = report.run({**BCNB, "histology": "—"}, {"lymph_node": r, "prescription": presc})
+    texts = [(c["module"], c["text"]) for c in out["data"]["checks"]]
+    assert ("patient", "빈칸: 조직형") in texts
+    assert ("lymph_node", r["data"]["warnings"][0]) in texts
+    assert ("prescription", "의사 선택 전 (처방 추천 화면 2)") in texts
+    assert not any("연구용" in t or "전이 개수" in t for _, t in texts)
+
+
+def test_checks_empty_when_all_fine():
+    r = ln(0.2, "낮음")
+    presc = {"summary": "s", "data": {"confirmed_version": 1, "options": [{"rank": 1, "therapy": "A"}],
+                                      "decision": {"therapy": "A", "selected_rank": 1}}}
+    sc = {"summary": "s", "data": {"query": {"subtype": "HR+/HER2-", "candidates": 5}, "summary": {"neighbors": 3}}}
+    rc = {"summary": "s", "data": {"status": "ok", "result": {"prob_10y": 0.05}, "warnings": []}}
+    out = report.run({**BCNB, "histology": "IDC"}, {"lymph_node": r, "prescription": presc, "similar_cases": sc, "recurrence": rc})
+    assert out["data"]["checks"] == []
+
+
+def test_section_keeps_module_created_at():
+    s = by_module(report.run(BCNB, {"lymph_node": ln(0.62, "전이 의심")}))
+    assert s["lymph_node"]["created_at"] == "2026-12-09T10:00:00+09:00"
+    assert s["recurrence"]["created_at"] is None

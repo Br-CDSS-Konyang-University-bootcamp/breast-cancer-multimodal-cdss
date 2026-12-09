@@ -3,8 +3,12 @@
 한 칸의 모양 (화면 web/modules/report/panel.js가 그대로 그림):
   {"module": id, "title": 제목, "state": ok | no_result | not_run | off,
    "headline": 한 줄 결론, "tone": danger | warn | ok | info | neutral,
-   "lines": [핵심 문장], "cautions": [주의], "image": data URI 또는 None, "source": 출처 한 줄}
+   "lines": [핵심 문장], "cautions": [주의], "image": data URI 또는 None, "source": 출처 한 줄,
+   "created_at": 그 모듈 결과를 만든 시각 (실행 전 · 해당 없음은 None)}
 문장은 모듈 결과의 숫자만 옮기고 새 판단을 만들지 않는다 (LLM 문장 생성은 아직 연결 전).
+
+data.checks: 이 환자 자료에서 확인이 필요한 것만 모은 목록 [{"module", "title", "text"}].
+  모든 환자에게 늘 붙는 안내문(학습 대상 · 연구용 등)은 넣지 않는다. 화면 맨 위 "확인 필요" 상자와 PDF가 씀.
 """
 from __future__ import annotations
 
@@ -163,6 +167,37 @@ def prescription(r: dict) -> dict:
                     source=r.get("created_at", ""))
 
 
+PATIENT_FIELDS = {"age": "나이", "histology": "조직형", "subtype": "아형"}
+
+
+def checks(patient: dict, results: dict, sections: list[dict]) -> list[dict]:
+    """확인 필요 목록: 환자 정보 빈칸, 결과 없음 · 실행 전, 모듈이 이 환자에게만 낸 경고, 처방 확정 · 선택 전."""
+    out = []
+    add = lambda module_id, text: out.append({"module": module_id, "title": TITLES.get(module_id, "환자 정보"), "text": text})
+    empty = [label for key, label in PATIENT_FIELDS.items() if patient.get(key) in (None, "", "—")]
+    if empty:
+        add("patient", "빈칸: " + " · ".join(empty))
+    for s in sections:
+        if s["state"] in ("no_result", "not_run"):
+            add(s["module"], ("실행 전: " if s["state"] == "not_run" else "결과 없음: ") + s["headline"])
+    d = lambda module_id: (results.get(module_id) or {}).get("data") or {}
+    # 림프절 · 재발 warnings는 이 환자 조건(학습 세트, 영상 cN, 실행 조건)에서만 생김. 늘 붙는 disclaimer는 뺌
+    for module_id in ("lymph_node", "recurrence"):
+        for w in d(module_id).get("warnings") or []:
+            add(module_id, w)
+    for note in d("similar_cases").get("context_notes") or []:
+        add("similar_cases", note)
+    p = d("prescription")
+    if results.get("prescription") and p.get("confirmed_version") is not None:   # 확정 전은 위 "결과 없음"에 이미 들어감
+        if p.get("out_of_scope_reason"):
+            add("prescription", p["out_of_scope_reason"])
+        elif not p.get("options"):
+            add("prescription", "추천 후보 없음 (처방 추천 화면 2에서 만듦)")
+        elif not p.get("decision"):
+            add("prescription", "의사 선택 전 (처방 추천 화면 2)")
+    return out
+
+
 BUILDERS = {"lymph_node": lymph_node, "recurrence": recurrence, "similar_cases": similar_cases, "prescription": prescription}
 
 
@@ -172,12 +207,15 @@ def run(patient: dict, results: dict) -> dict:
     for module_id, build in BUILDERS.items():
         r = results.get(module_id)
         try:
-            sections.append(build(r) if r else _not_run(module_id, patient))
+            sec = build(r) if r else _not_run(module_id, patient)
         except (KeyError, TypeError) as err:   # 모듈 결과 모양이 바뀌면 리포트 전체가 죽지 않게
-            sections.append(_section(module_id, "no_result", "결과를 읽지 못함", lines=[f"{type(err).__name__}: {err}"]))
+            sec = _section(module_id, "no_result", "결과를 읽지 못함", lines=[f"{type(err).__name__}: {err}"])
+        sec["created_at"] = (r or {}).get("created_at")   # 요약 칸에 보일 시각 (출처 문장에서 잘라 쓰지 않음)
+        sections.append(sec)
     done = [s for s in sections if s["state"] == "ok"]
     summary = (" / ".join(f"{s['title']}: {s['headline']}" for s in done) if done else "아직 실행한 모듈이 없음")
     info = {k: patient.get(k) for k in ("id", "chart_ref", "source", "age", "histology", "subtype", "stage_label")}
     return {"summary": summary,
-            "data": {"patient": info, "sections": sections, "module_summaries": summaries,
+            "data": {"patient": info, "sections": sections, "checks": checks(patient, results, sections),
+                     "module_summaries": summaries,
                      "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")}}

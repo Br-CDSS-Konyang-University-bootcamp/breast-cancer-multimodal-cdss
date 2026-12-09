@@ -102,10 +102,6 @@ PANELS = {
                '<button class="ui-btn" type="button" data-action="pdf" disabled title="리포트를 먼저 만드세요">PDF로 저장</button>'
                '<button class="ui-btn ui-btn-primary" type="button" data-action="run">리포트 만들기</button>',
                "앞 모듈(림프절 · 재발 · 유사 환자 · 처방) 결과를 모듈마다 한 칸으로 정리합니다. 숫자는 각 모듈 결과를 그대로 옮깁니다.",
-               '  <section class="ui-card">\n'
-               '    <h3 class="ui-section-title">지금까지 실행한 모듈</h3>\n'
-               '    <div data-slot="upstream"><p class="ui-muted">불러오는 중…</p></div>\n'
-               '  </section>\n'
                '  <div class="result" data-slot="result" hidden></div>'),
 }
 
