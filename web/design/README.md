@@ -210,13 +210,15 @@ python web/design/tools/build_panels.py
 
 **② 시안의 카드마다 "어느 결과 값이 들어가나"를 적어요.** 자기 모듈 `run()`이 돌려주는 `data`(서버가 `runs/<환자>/<모듈>.json`에 저장)를 열어 놓고 짝을 지어요. 값이 없는 카드는 **만들지 않거나 빈 자리("버전", "날짜")로** 둬요. 숫자나 출처를 지어내지 않아요.
 
-예 (3 유사 환자):
+예 (3 유사 환자, **완성 예시 코드**: `web/modules/similar_cases/panel.js` · `panel.css`. 이 표대로 만들었어요):
 
 | 시안 카드 | 결과 값 (`data.…`) |
 |---|---|
 | 큰 제목 "같은 조건 5명 중 1명이 원격 재발했습니다" | `summary.neighbors`, `summary.recurrence` |
 | 임상 필터 칩 (아형 · pT · pN) | `query.subtype`, `query.pt_group`, `query.pn_group`, `filters_used` |
-| 받은 치료 막대 | `summary.chemo`, `summary.hormone`, `summary.her2_targeted`, `summary.radiation` |
+| 임상 특징 비교 막대 → **받은 치료 비교** 막대로 바꿈 (결과에 Ki-67 · ER % 값이 없어서) | `summary.*`(비슷한 10명) vs `pool_summary.*`(같은 조건 전체) |
+| 군별 경과 표 | `neighbors[].treatment`로 군을 나누고 `neighbors[].outcome.recurrence`를 셈 |
+| 추적 경과 그림 | `neighbors[].outcome.followup_years`, `outcome.recurrence` |
 | 사례 목록 표 | `neighbors[]` |
 | H&E 비교 그림 | (아직 결과에 그림 없음 → 만들지 않음) |
 

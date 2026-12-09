@@ -89,7 +89,7 @@ PANELS = {
                       '<button class="ui-btn ui-btn-primary" type="button" data-action="run">유사 환자 찾기</button>',
                       "절제 H&amp;E와 임상 정보가 비슷한 과거 환자 10명을 찾아 그들이 받은 치료와 경과를 보여 줍니다. "
                       "과거 사례이며 치료 권고가 아닙니다.",
-                      '  <section class="ui-card result" data-slot="result" hidden></section>'),
+                      '  <div class="sc-grid" data-slot="result" hidden></div>'),
     "prescription": ("공동", "처방 추천", "모듈 4 · 1단계 조건 확인 → 2단계 처방 선택",
                      "",
                      "mini 화면 1(처방 조건 확인)과 화면 2(처방 추천 · 선택)를 그대로 엽니다. "

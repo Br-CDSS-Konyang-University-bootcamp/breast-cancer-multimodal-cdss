@@ -53,29 +53,69 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
-  & .result {
-    border-left: 4px solid var(--accent-predict);
-  }
-  & .counts {
-    gap: var(--space-5);
-  }
-  & .count {
-    display: flex;
-    flex-direction: column;
-  }
-  & .count .num {
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
-  & .drugs,
-  & .common {
-    font-size: var(--text-xs);
-  }
-  & .nowrap {
-    white-space: nowrap;
-  }
-  & .notes {
-    font-size: var(--text-xs);
-    color: var(--warn);
-  }
+  /* 시안 similar-patients.html 배치: 위 필터 한 줄, 가운데 카드 두 개, 아래 사례 목록 · 추적 경과 */
+  & .sc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  & .sc-grid > .sc-wide { grid-column: 1 / -1; }
+  & .sc-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  & .sc-sub { font-size: 13px; color: var(--text-faint); }
+  & .sc-frow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  & .sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  & .sc-chip { border: 1px solid var(--border); border-radius: 3px; padding: 3px 10px; font-size: 13px; background: var(--surface); white-space: nowrap; }
+  & .sc-chip.on { border-color: var(--cx-blue); background: var(--cx-blue-soft); color: var(--cx-blue); font-weight: 700; }
+  & .sc-chip em { font-style: normal; color: var(--text-faint); font-weight: 400; margin-right: 6px; }
+  & .sc-note { margin: 0; border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 8px 12px; font-size: 13px; color: var(--text-muted); border-radius: 0 4px 4px 0; }
+  & .sc-note b { color: var(--warn); margin-right: 6px; }
+  & .sc-src { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--text-faint); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  & .sc-src span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--text-faint); margin-right: 6px; vertical-align: 2px; }
+
+  /* 받은 치료 막대: 파란 막대 = 비슷한 환자 비율, 검은 세로 선 = 같은 조건 전체 비율 */
+  & .sc-feats { display: flex; flex-direction: column; gap: 10px; }
+  & .sc-fb { display: grid; grid-template-columns: 70px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: 13px; }
+  & .sc-fb span { color: var(--text-muted); }
+  & .sc-fb i { position: relative; height: 10px; background: #dde6fb; border-radius: 2px; }
+  & .sc-fb em { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cx-blue); border-radius: 2px; }
+  & .sc-fb u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); margin-left: -1px; }
+  & .sc-fb b { text-align: right; }
+  & .sc-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-muted); }
+  & .sc-lg i { display: inline-block; width: 12px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+  & .sc-lg i.a { background: var(--cx-blue); }
+  & .sc-lg i.b { width: 2px; height: 12px; background: var(--text); border-radius: 0; }
+  & .sc-lg i.c { background: #9aa6bd; }
+  & .sc-lg i.d { background: var(--danger); }
+  & .sc-lg i.e { width: 2px; height: 12px; background: var(--text-faint); border-radius: 0; }
+
+  /* 표 · 상태 칩 */
+  & .sc-tw { overflow-x: auto; }
+  & .ui-table th, & .ui-table td { text-align: center; white-space: nowrap; }
+  & .ui-table td.l, & .ui-table th.l { text-align: left; }
+  & .ui-table td.wrap { white-space: normal; min-width: 180px; }
+  & .num { font-variant-numeric: tabular-nums; }
+  & .mono { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+  & .sc-small { font-size: 12px; color: var(--text-faint); white-space: normal; }
+  & .sc-small.warn { color: var(--warn); }
+  & .sc-st { display: inline-block; font-weight: 700; padding: 1px 8px; border-radius: 3px; white-space: nowrap; font-size: 13px; }
+  & .st-hi { background: var(--cx-blue-soft); color: var(--cx-blue); }
+  & .st-in { background: #eef0f4; color: var(--text-muted); }
+  & .st-off { background: var(--surface-muted); color: var(--text-faint); }
+  & .st-up { background: var(--danger-bg); color: var(--danger); }
+  & .sc-sim { display: inline-block; width: 46px; height: 6px; margin-right: 6px; background: #dde6fb; border-radius: 2px; vertical-align: 1px; }
+  & .sc-sim i { display: block; height: 100%; background: var(--cx-blue); border-radius: 2px; }
+
+  /* 추적 경과 그림 */
+  & .sc-fu { width: 100%; height: auto; display: block; }
+  & .sc-fu .grid { stroke: var(--border); }
+  & .sc-fu .tick, & .sc-fu .lab { font-size: 12px; fill: var(--text-faint); }
+  & .sc-fu .ln { stroke-width: 6; stroke-linecap: butt; }
+  & .sc-fu .ln.a { stroke: var(--cx-blue); }
+  & .sc-fu .ln.c { stroke: #9aa6bd; }
+  & .sc-fu .ev { fill: var(--danger); }
+  & .sc-fu .cen { stroke: var(--text-faint); stroke-width: 2; }
+
+  /* 제목줄 탭 (개요 · 사례 목록 · 추적 경과) */
+  & .sc-tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 3px; gap: 2px; flex: none; }
+  & .sc-tabs button { border: 0; background: none; font-size: 13px; color: var(--text-faint); padding: 4px 12px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+  & .sc-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 700; }
+  & .sc-meta { grid-column: 1 / -1; text-align: right; }
+
+  @media (max-width: 900px) { & .sc-grid { grid-template-columns: 1fr; } }
 }
