@@ -155,7 +155,7 @@ export async function mount(root, ctx) {
     out.hidden = false;
     const when = d.generated_at || result.created_at || "-";
     const done = d.sections.filter((s) => s.state === "ok").length;
-    root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
+    root.querySelector(".cx-title .cx-mod").textContent = `생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
     // 해당 없음(꺼진 모듈)은 아래 모듈별 결과에 그리지 않음: 위 요약 칸에 이미 보이고 스크롤만 늘어남 (2026-12-11)
     const details = d.sections.filter((s) => s.state !== "off").map(sectionCard);
     // replaceChildren은 null을 "null" 글자로 넣으므로 없는 칸은 걸러서 넣음
