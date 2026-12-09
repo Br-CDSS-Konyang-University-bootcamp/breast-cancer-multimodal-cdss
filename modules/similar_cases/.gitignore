@@ -1,4 +1,5 @@
-# 검색 DB는 git에 올리지 않음 (팀 규칙: .npz 제외). 각자 복사: README "검색 DB 준비"
-db/
+# 검색 DB는 hoptimus_v7만 git에 올림 (TCGA 공개 데이터, PROJECT.md 3-4 예외). 다른 DB는 제외
+db/*
+!db/hoptimus_v7/
 # 4-B 단독 화면·명령줄 검색 결과
 out/

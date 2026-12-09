@@ -5,9 +5,7 @@
 
 ## 0. 통합 화면에서 쓰기
 
-1. **검색 DB 준비 (처음 한 번, git에 없음).** 팀 규칙상 `.npz`는 올리지 않아서 DB는 각자 복사합니다.
-   담당자(D)에게 `hoptimus_v7` 폴더(8MB: `patients.csv`, `embeddings.npz`, `debias_proj.npz`)를 받아
-   `modules/similar_cases/db/hoptimus_v7/`에 넣습니다. 전체 DB가 있으면 `python scripts/slim_db.py <전체 DB> db/hoptimus_v7`로 만들어도 됩니다.
+1. **검색 DB는 레포에 들어 있습니다** (`db/hoptimus_v7/`, 8MB: `patients.csv`, `embeddings.npz`, `debias_proj.npz`). 따로 받을 것은 없습니다.
 2. 서버를 numpy · pandas가 있는 환경에서 켭니다 (예: `team_project`): 리포지토리 최상위에서 `python -m server.app`.
 3. 사이드바 "병리적 유사 환자 조회" → "유사 환자 찾기".
 
@@ -67,7 +65,7 @@ print(render_card(res))  # 사람이 읽는 카드 (마크다운)
 | `retrieval/` | 검색 코드. `api.py`(입구), `search.py`(필터 + 순위), `db.py`(타일 고르기, DB 읽기), `treatment.py`(치료 요약) |
 | `app/` | 4-B 화면 (표준 라이브러리 서버 + HTML 한 장) |
 | `module.py` | 통합 서버 연결 (`MODULE` · `check()` · `run()`) |
-| `db/hoptimus_v7/` | 검색 DB (git 제외, 0번 참고): TCGA-BRCA 673명. `patients.csv`(임상·치료·경과), `embeddings.npz`(사진 벡터), `debias_proj.npz`(새 슬라이드 보정값) |
+| `db/hoptimus_v7/` | 검색 DB: TCGA-BRCA 673명. `patients.csv`(임상·치료·경과), `embeddings.npz`(사진 벡터), `debias_proj.npz`(새 슬라이드 보정값) |
 | `schemas/` | 결과 JSON 형식 |
 | `examples/` | 시험용 확정 파일 (지어낸 환자) |
 | `scripts/query.py` | 명령줄 검색 |
@@ -89,10 +87,9 @@ GPU 서버와 슬라이드 약 400GB가 필요합니다.
 
 ## 6. 데이터 출처와 쓰지 않은 것
 
-- **TCGA-BRCA**: GDC 공개(open-access) 데이터. 경과(PFI)는 TCGA-CDR(Liu et al., *Cell* 2018).
+- **TCGA-BRCA**: GDC 공개(open-access) 데이터. 검색 DB도 이 공개 데이터로만 만들어서 팀 동의를 받아 레포에 넣었습니다 (`.npz` 금지 규칙의 예외, PROJECT.md 3-4). 경과(PFI)는 TCGA-CDR(Liu et al., *Cell* 2018).
 - **사진 특징**: H-optimus-0(Bioptimus, Apache-2.0), 종양 타일은 팀 모듈 1의 CellViT 결과로 골랐습니다.
 - 레포에 **넣지 않은 것**과 이유:
-  - 검색 DB `.npz`: 팀 규칙(.npz 제외)에 따라 각자 복사.
   - 슬라이드(`.svs`)와 타일 특징(`.h5`): 너무 큼(수백 GB).
   - METABRIC, BCNB 값과 벡터: 재배포가 금지된 데이터라 검증 숫자만 발표 자료에 씁니다.
   - 실험 스크립트(`exp_*` 등), 처음 계획의 ResNet50 파이프라인: 결과물에 안 쓰여서 개인 폴더에만 둡니다.
