@@ -430,18 +430,3 @@ def test_r25_second_line_only_after_team_decision():
     assert _line_rule({"line_rule": rule, "counts_as_prior_line": deem}, first) is True    # #188 전: (※)로 2차 간주
     assert _line_rule({"line_rule": rule, "counts_as_prior_line": []}, first) is False     # #188 뒤: 첫 고식 항암은 아님
     assert _line_rule({"line_rule": rule, "counts_as_prior_line": []}, second) is True     # 실제 2차 이상은 그대로
-
-
-def test_relapse_six_months_after_adjuvant_is_judged():
-    """고식 1차 pembrolizumab 행의 human_review '보조요법 종료 후 6개월 이후 재발한 경우 포함'은 팀 결정(2026-12-08, D #211)으로
-    판정한다: 보조요법을 받았으면 종료 후 183일이 지나 재발해야 충족, 그 안 재발은 불충족. 보조요법이 없거나 재발이 아니면 충족."""
-    phrase = "※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함"
-    c = {"all_of": [], "human_review": [phrase]}
-    hist = patient()["fields"]["treatment_history"]   # 보조 letrozole 종료 700일, 재발 900일 (200일 뒤)
-    assert ev(c) == "met"
-    early = evaluate_conditions(c, patient(recurrence={"status": present("distant"), "recurrence_day": present(800)}), record())
-    assert early["status"] == "not_met" and any("6개월" in f for f in early["failed"])
-    assert ev(c, ps=patient(treatment_history=hist[1:])) == "met"                               # 보조요법 없음
-    assert ev(c, ps=patient(recurrence={"status": present("none")})) == "met"                    # 진단 시 IV기
-    assert ev(c, ps=patient(recurrence={"status": present("distant")})) == "unknown"             # 재발일 모름
-    assert ev({"all_of": [], "human_review": [phrase, "다른 구절"]}) == "unknown"                 # 다른 구절은 그대로

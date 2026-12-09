@@ -164,14 +164,29 @@ def _dedupe_merged(chunks):
 REIMB_BRIEF_CHARS = 300
 
 
-def _reimb_brief(text):
+def _reimb_brief(text, chunk=None):
     """질문지에 넣을 급여 청크 글: 위치(장·투여단계)와 항암요법 줄까지만. 투여대상·조건 글은 뺀다.
     급여 분류·인용은 후처리가 받은 급여 청크 전부로 규칙(약 맞춤, conditions_checker)으로 다시 정해 LLM이 조건 글을 읽을
     필요가 없다. 조건 글이 질문지의 약 70%를 차지해 46건 중 다수가 길이 제한에 걸려 청크가 빠졌다 (2026-12-07, VC-0141
-    급여 청크 20,075토큰·청크 40개 뺌). 행이 아닌 청크(장 머리말·주석)는 앞 세 줄만"""
+    급여 청크 20,075토큰·청크 40개 뺌).
+    '투여대상' 줄이 없는 행(40장 병용요법 combo-r21~r31, Ⅳ 기타 약제 supp-*)은 표 칸이 섞여 앞 줄에 약 이름이 없다.
+    머리 줄과 청크의 요법 칸(reimbursement.regimen)을 쓰고, 요법 칸에 약 이름이 없으면(예: 'G-CSF 주사제') 약 목록을
+    붙인다 (D #214 2026-12-08: 앞 세 줄만 넣었더니 ribociclib·capivasertib·olaparib 등이 질문지에서 빠졌다).
+    그 밖의 행이 아닌 청크(장 머리말·주석)는 앞 세 줄만"""
     lines = (text or "").split("\n")
     k = next((i for i, x in enumerate(lines) if x.startswith("투여대상")), None)
-    keep = lines[:k] if k is not None and k <= 4 else lines[:3]
+    reimb = (chunk or {}).get("reimbursement") or {}
+    regimen = [r for r in reimb.get("regimen") or [] if r]
+    if k is not None and k <= 4:
+        keep = lines[:k]
+    elif regimen:
+        drugs = reimb.get("drugs") or (chunk or {}).get("drugs") or []
+        joined = " / ".join(regimen)
+        keep = [lines[0], f"항암요법: {joined}"]
+        if drugs and not any(d.lower() in joined.lower() for d in drugs):
+            keep.append(f"약: {', '.join(drugs)}")
+    else:
+        keep = lines[:3]
     out = "\n".join(keep)
     return out if len(out) <= REIMB_BRIEF_CHARS else out[:REIMB_BRIEF_CHARS] + "…"
 
@@ -217,7 +232,7 @@ def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursemen
     if parents:
         parts.append("[지침 소단원] (지침 청크의 앞뒤 문맥. 인용은 지침 청크 ID로 한다)\n" + "\n\n".join(parents))
     parts += [
-        "[급여 청크] (행마다 위치와 요법만 적었다. 급여 조건은 후처리 규칙이 판정한다)\n" + ("\n\n".join(_chunk_block(c, _reimb_brief(short[c["chunk_id"]])) for c in reimbursement_chunks or [])
+        "[급여 청크] (행마다 위치와 요법만 적었다. 급여 조건은 후처리 규칙이 판정한다)\n" + ("\n\n".join(_chunk_block(c, _reimb_brief(short[c["chunk_id"]], c)) for c in reimbursement_chunks or [])
                          or "(없음)"),
         "[출력 형식]\n" + OUTPUT_FORMAT,
     ]
