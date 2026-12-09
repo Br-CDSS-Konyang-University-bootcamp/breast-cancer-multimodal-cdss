@@ -6,7 +6,8 @@
 흐름: 화면 1이 확정 파일(v<n>.json)을 저장 → 화면 2가 그 파일로
   C retrieve_for_recommend(confirmed_state) → 지침·급여 청크
   B recommend(confirmed_state, tests_needed, 청크, 로컬 LLM, index_status) → recommendation
-    (patient_state는 B assess()의 검사 권고 tests_needed에만 쓴다. 나머지는 모두 확정값)
+    (검사 권고 tests_needed도 확정값 기준: B tests_needed_confirmed. patient_state는 차트에만 있는
+     HER2 IHC 2+·ISH 없음과 '결과 대기' 원문에만 쓴다, 2026-12-09)
   를 백그라운드로 돌린다 (CPU에서 수 분). 결과는 data/app/recommendations/<patient_ref>/c<확정 버전>.json에 두고 다시 쓴다.
 - LLM은 이 PC 주소의 Ollama만 쓴다 (B make_llm이 주소를 확인). 모델: llm/config.toml [recommend] (B 선택 qwen3:14b,
   2026-11-02, src/recommend/README.md "LLM 모델"). [recommend]가 없을 때만 --model을 쓴다.
@@ -143,6 +144,7 @@ class Recommender:
             from src.rag import retrieve_for_recommend
             from src.rag.retrieve import out_of_scope_reason
             from src.recommend.conditions_eval import make_conditions_checker
+            from src.recommend.confirmed_input import biomarker_view
             from src.recommend.llm_link import make_llm
             from src.recommend.pipeline import recommend
 
@@ -156,12 +158,12 @@ class Recommender:
                                    timeout=1800, max_tokens=4096)
             if self.host:   # GPU 서버는 SSH 터널로 이 PC 주소(127.0.0.1:11435)에 연다 (src/input/py_files.md)
                 config = replace(config, host=self.host)
-            # 검사 권고만 환자 원래 값(patient_state)으로: 검사 기록이 있는지 보는 규칙이라 차트 값이 맞다 (2026-12-07).
-            # B 입력의 나머지(아형·마커·차수·병기·이력)는 모두 확정값에서 만든다 (confirmed_input)
-            tests = self.bm.assess(patient_state).get("tests_needed") or []
+            # 검사 권고도 확정값 기준 (2026-12-09): 의사가 화면 1에서 넣은 마커 값이면 검사 권고에서 빠진다.
+            # patient_state는 차트에만 있는 HER2 IHC 2+·ISH 없음과 '결과 대기' 원문에만 쓴다 (tests_needed_confirmed)
+            tests = self.bm.tests_needed_confirmed(biomarker_view(confirmed_state), patient_state)
             with open(INDEX_STATUS, encoding="utf-8") as f:
                 index = json.load(f)
-            # B 추천·급여 판정은 확정값만 읽는다. patient_state는 검사 권고(assess의 tests_needed)에만 (2026-12-07)
+            # B 추천·급여 판정은 확정값만 읽는다 (2026-12-07)
             rec, log, errors = recommend(confirmed_state, tests, guideline, reimb, make_llm(config=config), index["index_status"],
                                          config.model, conditions_checker=make_conditions_checker(confirmed_state))
             # C가 범위 밖이라 빈 목록을 준 경우 B의 "지침 검색 결과 없음" 대신 그 이유를 보인다 (2026-12-07: 병기 범주를

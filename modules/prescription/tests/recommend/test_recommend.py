@@ -238,3 +238,15 @@ def test_validate_catches_missing_citation():
            "model": "m", "options": [opt(citations=[])], "tests_needed": [], "out_of_scope": False,
            "conflicts": [], "index_status": INDEX_STATUS}
     assert any("citations" in e for e in validate(bad))
+
+
+def test_deleted_candidate_class_note_is_dropped():
+    """계열 이름 후보를 펼치기 전에 지우면(마커 관문) '약을 정하지 못함' 안내를 확인 띠에 남기지 않는다. 검사 권고는 남는다
+    (2026-12-09, VH-B0589 'Olaparib for 1 year + Endocrine Therapy', gBRCA 미시행)."""
+    o = opt(therapy="Olaparib for 1 year + Endocrine Therapy", drugs=[],
+            rationale="생식세포 BRCA 변이에 권고된다 [g-ola].", citations=["g-ola"], reimbursement="no_criteria",
+            reimbursement_citations=[])
+    rec, log = run([o], bm(gBRCA1="not_done", gBRCA2="not_done", PALB2="not_done"))
+    assert any("계열 이름" in m for m in log) and any(m.startswith("후보 삭제: Olaparib") for m in log)
+    assert rec["options"] == [] and rec["conflicts"] == []
+    assert "gBRCA1 검사 결과 확인" in {t["test"] for t in rec["tests_needed"]}

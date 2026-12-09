@@ -1006,9 +1006,9 @@ def tests_needed_of(by, subtype, disease, fields):
         add("HER2 IHC 재판정", f"전이성인데 HER2 {her2['status']} ({her2['reason']}). "
                             "0/초저발현/저발현까지 재판정했는지 확인", "BM4-HER2-REASSESS")
     if subtype == "TNBC":
-        pdl1 = receptors.get("pdl1") or {}
-        if pdl1.get("status") == "not_done":
-            add("PD-L1 (22C3 CPS, SP142 IC)", "전이성 TNBC인데 PD-L1 미시행", "BM4-PDL1", pdl1)
+        # 칸 대신 판정 상태를 본다: 화면 1 확정값으로 부를 때(tests_needed_confirmed) 의사가 고친 값을 따르게 (2026-12-09)
+        if by.get("PD-L1", {}).get("status") == "not_done":
+            add("PD-L1 (22C3 CPS, SP142 IC)", "전이성 TNBC인데 PD-L1 미시행", "BM4-PDL1", receptors.get("pdl1"))
 
     # 유전자 (PROJECT.md 5절 검사 공백 규칙). 미시행만 권고한다. 생식세포 BRCA가 기록 없음이면
     # 권고하지 않는다 (전달 문서 4.7절, B 결정 2026-10-16)
@@ -1121,3 +1121,27 @@ def assess(patient_state):
         "setting": setting,
         "tests_needed": tests_needed_of(by, subtype, setting["disease"], fields),
     }
+
+
+HER2_ISH_RULES = ("BM2-HER2-2PLUS-NOISH", "BM2-HER2-2PLUS-RESULT-POS")   # IHC 2+인데 ISH 결과 없음
+
+
+def tests_needed_confirmed(view, patient_state):
+    """화면 1 확정값 기준 검사 권고 (2026-12-09). 규칙은 tests_needed_of 그대로, 읽는 값만 바꾼다.
+    view: 확정값으로 만든 biomarker_record 모양 (src/recommend/confirmed_input.py biomarker_view: 마커 상태, 아형,
+    setting.disease). 마커 상태·아형·병기 범주는 view를 따른다. 차트에서만 알 수 있는 두 가지는 patient_state에서 본다:
+    - HER2 IHC 2+인데 ISH 결과 없음: 의사가 HER2 값을 골라도 ISH 결과가 생기지 않으므로 ISH 권고는 남긴다.
+    - '결과 대기'·'예정' 원문: 의사가 미시행으로 둔 마커에만 '결과 확인'으로 바꾼다 (값을 확정하면 권고 자체가 빠짐).
+    확정값과 차트 판정이 같은 마커는 차트 레코드(판정 이유)를 쓴다. 화면 1이 잠가 저장하지 않은 마커는 권고하지 않는다."""
+    chart = {r["marker"]: r for r in assess(patient_state)["records"]}
+    by = {}
+    for r in (view or {}).get("records") or []:
+        c = chart.get(r["marker"])
+        by[r["marker"]] = c if c and c["status"] == r["status"] else r
+    for m in ("ER", "PR", "HER2"):
+        by.setdefault(m, {"marker": m, "status": None, "reason": "확정값 없음", "rule_id": ""})
+    her2 = chart.get("HER2") or {}
+    if her2.get("rule_id") in HER2_ISH_RULES:
+        by["HER2"] = {**by["HER2"], "rule_id": her2["rule_id"], "reason": her2["reason"]}
+    fields = (patient_state or {}).get("fields") or {}
+    return tests_needed_of(by, (view or {}).get("subtype"), ((view or {}).get("setting") or {}).get("disease"), fields)
