@@ -13,6 +13,7 @@
 - 입력: 처방 모듈에 그 환자의 확정 파일(`<차트>/expected/confirmed_state.json`)이 있으면 그 값(아형, pT, pN, 나이, 폐경, 전이 여부)을 쓰고,
   없으면 환자 정보 칸(`subtype`, `age`, 있으면 `pt` · `pn`)만 씁니다. pT · pN이 없으면 아형으로만 거릅니다.
 - 사진: 환자 칸 `slide_h5`(팀 모듈 1 형식 `.h5` 경로)가 있으면 사진까지 비교합니다. 없으면 임상 조건 + 나이로 순위를 매깁니다.
+  - 종양 타일 규칙(종양 핵 50개 이상 타일)을 통과하는 타일이 없으면 조직 전체 타일로 대신 비교하고, 결과에 주의 문구가 붙습니다 (`query.slide_tiles: "all"`). 다른 병원 슬라이드에서 흔합니다: BCNB 외부 검증 215장 중 44%가 규칙을 통과하지 못했고, 조직 전체 타일도 무작위보다는 이웃의 증식 정도가 더 비슷했습니다.
 - 결과 `data`는 `schemas/similar_patients.schema.json` 형식이고, 서버가 `runs/<환자>/similar_cases.json`에 저장합니다.
 - 서버 연결 코드는 `module.py`, 화면은 `web/modules/similar_cases/`.
 
@@ -55,7 +56,7 @@ res = find_similar(db, query_from_confirmed(confirmed_state), None)  # 사진 �
 print(render_card(res))  # 사람이 읽는 카드 (마크다운)
 ```
 
-- 결과 형식: `schemas/similar_patients.schema.json` (버전 0.4).
+- 결과 형식: `schemas/similar_patients.schema.json` (버전 0.5).
 - 사진도 쓰려면 `vec = query_vector(db, embed_h5("환자.h5"))`를 만들어 `None` 자리에 넣습니다. `.h5`는 팀 모듈 1 파이프라인(CellViT + H-optimus-0) 출력 형식입니다.
 
 ## 4. 폴더
