@@ -18,7 +18,7 @@
 | P 목록 (H&E → 유전자 발현) | TCGA **1,045명** (HR+/HER2− 513 + 다른 아형 532 중 RNA 조각 종양 비율이 있는 환자), CellViT 맞춤 타일 | 아형 무관 (SEQUOIA와 같은 조건) | 유전자 발현 (재발 아님) |
 | R 목록 · 재발 점수(C2) 학습 | METABRIC 1,251명 (재발 기록 완전) | HR+/HER2− | 원격 재발 (DR) |
 | 재발 점수 검증 (RNA) | SCAN-B 검사 권고 3,053명 | HR+/HER2− | 10년 원격 재발 (DRFi) |
-| H&E → 재발 점수 학습 | TCGA HR+/HER2− 513명, 전체 조직 (CellViT 없음) | HR+/HER2− | 측정 RNA로 계산한 C2 점수 |
+| H&E → 재발 점수 학습 | TCGA HR+/HER2− 513명 + 다른 아형 517명(학습에만, 2026-12-03), 전체 조직 (CellViT 없음) | HR+/HER2− (평가) | 측정 RNA로 계산한 C2 점수 (z-score는 HR+/HER2− 기준) |
 | **H&E → 원격 재발 평가** | TCGA HR+/HER2− (기관 단위 교차검증 점수) + **HistologyHSI-BC HR+/HER2− 33명** | HR+/HER2− | 10년 원격 재발 (TCGA는 임상 new tumor event) |
 
 - 쓰지 않는 것: TCGA PFI(국소 재발 · 새 원발암 · 진행 포함)는 원격 재발 평가에 쓰지 않음. 다른 아형(삼중음성 · HER2 양성)은 재발 평가에 쓰지 않음 (2026-11-11 한때 검증용으로 넣었다가 되돌림).
@@ -636,6 +636,39 @@ SCAN-B 검사 권고 코호트 (점수가 모두 있는 3,053명, 10년 원격 �
 - H&E 점수(HSI · TCGA)는 CTS5에 더해도 오르지 않음. H&E 점수 단독(0.61 · 0.78)이 CTS5(0.65 · 0.85)보다 낮음.
 - TCGA 평가 513명 중 등급을 채운 14명(Y-05 13명 + 직접 지정 1명)을 빼도(499명) 결과가 같음 → 채운 등급이 결과를 바꾸지 않음.
 
+**H&E 점수 재현도 개선 시험 (2026-12-02, `models/scripts/c2_he_improve.py`, 서버 `data/sj/tcga/c2_he/c2_he_improve.json`)**
+- 목적: H&E 점수가 RNA 점수를 얼마나 재현하는지(r)가 병목. 목표 r 시뮬레이션(SCAN-B, H&E = r·RNA + 잡음, METABRIC에서 점수 + CTS5 결합)에서 CTS5 대비 이득은 r에 거의 비례 (r 0.68 → +0.01, 0.72 → +0.02, RNA 자체 → +0.04)하고 넘어야 할 기준선은 없음. RNA 점수 자체도 SCAN-B 124건으로는 CTS5보다 유의하지 않음 (유의하려면 원격 재발 약 170건, r 0.72면 약 450건).
+- 평가: TCGA HR+/HER2− 513명, 기관 단위 5-fold (현재 모델과 같은 fold), 측정 RNA 점수(C2 272개)와의 r, 짝지은 부트스트랩.
+
+| 방법 | CellViT | r | 현재 대비 (95% CI) |
+|---|---|---|---|
+| 썸네일 조직 타일 평균 → Ridge (기존) | 없음 | 0.679 | — |
+| **+ 다른 아형 517명 학습에만 추가** | 없음 | **0.701** | **+0.023 (0.005–0.043)** |
+| 핵 20개 이상 타일(CellViT 핵 수) 평균 | 핵 수 | 0.703 | +0.024 (0.008–0.040) |
+| 핵 20개 이상 타일 + 다른 아형 | 핵 수 | 0.721 | +0.042 (0.021–0.066) |
+| 평균 + 표준편차 | 없음 | 0.675 | −0.004 (−0.022–0.016) |
+| ABMIL (썸네일 / 핵 20개 이상 + 다른 아형) | 없음 / 핵 수 | 0.693 / 0.699 | 같은 조건 Ridge보다 낮음 |
+| (참고) 종양 맞춤 타일 | 필요 | 0.705 | +0.026 (−0.002–0.053) |
+
+- 두 효과(다른 아형 추가 · 세포 적은 타일 빼기)는 각각 약 +0.02로 거의 더해짐. ABMIL은 이번에도 단순 평균 + Ridge를 못 넘음 (11-10 시험과 같은 결론).
+- 슬라이드 한 장당 시간 (서버 실측): CellViT 중앙값 21분 (14–28분, 589장) vs 썸네일 타일 + 특징 추출 중앙값 47초 (1,031장). 세포 필터는 사용할 때마다 CellViT가 필요해 쓰지 않음 (MRXS에서는 CellViT 실패도 있음).
+
+**적용: 다른 아형을 H&E 점수 학습에 추가 (2026-12-03, `c2_hsi_scores.py --extra data/sj/tcga_other_thumb`)** — 기존 점수는 `data/hsi/c2_validation_scores_hr_only_20261117.csv`, 기존 결과는 `outputs/module1/hr_only_20261117/`에 보관
+- 바뀐 것은 Ridge 학습 환자뿐 (HR+/HER2− 513 → + 삼중음성 · HER2 양성 517, 정답은 HR+ 평균 · 표준편차로 z-score). 입력 · 타일 · 특징 · 정답 점수 정의 · 평가 대상 · 사용 시간은 그대로. `--extra` 없이 돌리면 기존 점수와 같음 (최대 차이 5 × 10⁻⁸).
+
+| 지표 | 기존 (HR+만 학습) | 다른 아형 추가 |
+|---|---|---|
+| TCGA H&E ↔ RNA 점수 r | 0.679 | **0.701** |
+| TCGA 원격 재발 C-index (20건) | 0.607 (0.47–0.74) | 0.629 (0.49–0.77), 차이 CI −0.031–0.066 |
+| **HistologyHSI-BC HR+ C-index (14건)** | **0.780** (0.65–0.90) | **0.702** (0.55–0.84), 차이 CI −0.177–0.015 |
+| 합산 (층화) | 0.617 | 0.633 |
+| 점수 + CTS5 (TCGA / HistologyHSI-BC HR+) | 0.645 / 0.815 | 0.654 / 0.804 |
+| 재보정 RNA \| H&E | N(0.012 + 1.025·H&E, 0.469²) | N(−0.008 + 1.001·H&E, 0.455²) |
+| 시뮬레이션 C-index (SCAN-B 확인 반) | 0.639 | 0.644 |
+| TCGA H&E · RNA 위험 구간 일치 (conditional) | 57.3% | 61.0% |
+
+- 재현도(r)와 TCGA는 좋아졌지만 외부 HistologyHSI-BC는 0.78 → 0.70으로 내려감. 두 점수의 상관은 0.93이고, 재발 환자 4명(211 · 269 · 162 · 238)의 순위가 6–10칸 내려간 영향. 차이 CI가 0을 포함하지만 하한이 −0.18로 나쁜 쪽에 치우침 → 유지 여부 결정 대기.
+
 **TCGA 원격 재발 기록 대조 (2026-11-12, `data/scripts/tcga_distant_audit.py`, `outputs/module1/tcga_distant_audit.json`)** — HR+/HER2− 515명
 - TCGA C-index가 낮은 이유를 보려고, 원격 전이 기록(임상 new tumor event)을 다른 재발 관련 기록과 대조.
 
@@ -651,6 +684,23 @@ SCAN-B 검사 권고 코호트 (점수가 모두 있는 3,053명, 10년 원격 �
 - 추적 중앙값 2.1년, 31개 기관 중 5년 넘게 추적된 환자가 있는 곳은 10곳.
 - 민감도 분석 (의심 사례를 원격 재발로 넣음, 10년 안 사건): 사건 20 → 28, H&E 점수 C-index **0.607 → 0.646**, 측정 RNA 점수 0.626 → 0.623.
 - 해석: 기록 누락이 TCGA C-index를 낮추는 원인 중 하나. 의심 사례는 확정할 수 없어 본 결과는 기록된 원격 전이(20건)로 두고 위 값은 민감도 분석으로만 보고. 같은 TCGA에서 측정 RNA 점수도 0.63 수준이라, H&E 모델 개선만으로는 TCGA 수치를 크게 올리기 어려움 → 후보: 임상 정보 결합(METABRIC에서 가중치 고정), 장기 추적 H&E 코호트.
+
+**환자 리포트 한 번에 만들기 (2026-12-08, `models/scripts/c2_report*.py`)**
+- 화면: 환자 줄 · ① 실행 조건(HR+/HER2−, H&E 수술 슬라이드, Oncotype 검사 권고) · ② 10년 원격 재발 확률(저 < 5% / 중 5–10% / 고 ≥ 10%) ·
+  ③ 확률 근거(재발 점수의 저위험 평균 대비 SD · 위험비, 점수를 올리고 내린 유전자 type) + 유전자 그림(히트맵 272개, type마다 기여가 큰 4개의 발현 차이 · 가중치 · 기여, 기여 Top 10, type별 기여 합).
+- 기준 0 = TCGA HR+/HER2− 교차검증 H&E 확률 < 5% 환자 217명 평균. 확률은 HR+만 학습한 H&E 점수(`hr_only_20261117`)의 conditional 재보정. 임상 정보는 화면 표시 · 실행 조건에만 쓰고 확률에는 쓰지 않음.
+- 파일: `c2_report_params.py` (로컬, SCAN-B 재보정 · 저위험 기준 · 유전자 type → `models/c2_report_params.json`, 요약 통계만) /
+  `c2_report_fit.py` (서버, TCGA 전체로 점수 모델 · 유전자 모델 학습 → `data/sj/c2_report/models.joblib`) / `c2_report.py` (서버, 슬라이드 → 그림) / `c2_report_figure.py` (그리기).
+- 확인: HistologyHSI-BC 229를 기존 특징으로 돌리면 기존 점수 · 확률과 같음 (점수 0.6685, 13.0%, +2.47 SD, 위험비 3.8).
+- 서버 GPU: 드라이버 · NVML 버전이 맞지 않아(재부팅 전까지) fp16 자동 변환이 실패 → `--fp32`로 특징 추출. 한글 글꼴은 conda `font-ttf-noto-cjk`에서 보통 · 굵게 고정 글꼴을 `~/.cache/c2_report_fonts`에 만들어 씀.
+- 실행 (서버): `python -m module1_recurrence.models.scripts.c2_report --slide {슬라이드} --fp32 --models data/sj/c2_report/models.joblib --out {그림}.png --id 229 --age 83 --menopause post --size_mm 35 --grade 3 --nodes 8/12 --er pos --pr pos --her2 neg`
+- 통합 화면(breast-cancer-multimodal-cdss, 이 저장소가 `modules/recurrence/`에 subtree): 가상 병원 TCGA 환자 결과를 미리 만들어 둔다 (`c2_report_export.py`, 로컬 · GPU 없음).
+  TCGA 환자는 H&E 모델 학습 환자라서 **기관 단위 교차검증 값**(점수 파일 · `c2_gene_pred.csv`의 TCGA 행)으로 만든다. 임상은 가상 병원 차트, 가상 환자 → TCGA 연결은 mini 로컬 `source_map.csv`.
+  결과 `outputs/module1/report/{VH-T…}.json · .png` → 통합 화면 `modules/recurrence/local/outputs/`에 복사 (git 제외). 통합 화면의 `module.py`는 이 결과를 읽기만 한다.
+- **DB 하나로 바꿈 (2026-12-09, `c2_report_db.py`):** 위 파일 대신 sqlite 한 개(`recurrence.db`, 통합 화면 `modules/recurrence/local/`, git 제외)에 다 넣는다.
+  표: `meta`(확률 고정값 · 학습 TCGA 환자 513명) · `models`(c2_report_fit joblib) · `slides`(슬라이드 1536차원 평균 벡터) · `results`(점수 · 유전자 272개, basis `tcga_cv` / `full_model`) · `figures`(그린 그림 캐시).
+  TCGA 가상 환자 423명 = `tcga_cv`(교차검증 값), 학습 환자 슬라이드는 전체 모델로 계산하지 않는다. 새 환자는 화면에서 슬라이드 경로를 넣으면 특징 추출(GPU) → `slides` · `results`(`full_model`)에 저장.
+  다른 컴퓨터: 코드(git) + `recurrence.db` 한 파일만 복사하면 결과 화면이 그대로 나온다 (새 슬라이드 분석만 GPU · H-optimus-0 필요). 만드는 순서는 `c2_report_db.py` 맨 위 설명.
 
 - **남은 것:** ① 1,045명 P 목록 → P ∩ R → C2 → 위 평가 다시 ② 절대 확률 재보정 방법 결정 ③ H&E 점수 + NPI 결합 (HistologyHSI-BC).
 
