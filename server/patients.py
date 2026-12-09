@@ -20,7 +20,7 @@ SOURCES = (
     (VH / "tcga_recur" / "charts", "TCGA 재발", "전이", "재발 · 전이 치료"),
     (VH / "local" / "bcnb" / "charts", "BCNB", "S2", "진단 · 생검"),
 )
-HISTOLOGY = {"IDC": "침윤성 유관암", "ILC": "침윤성 소엽암"}
+HISTOLOGY = {"IDC": "침윤성 유관암(IDC)", "ILC": "침윤성 소엽암(ILC)"}
 
 
 def _read(path: Path) -> dict:

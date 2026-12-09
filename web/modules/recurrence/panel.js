@@ -1,6 +1,6 @@
 // 원격 재발 위험 예측 화면 (담당 C). mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 결과 모양은 modules/recurrence/module.py run() → data {status, result, image, warnings}
-//   status ok          result: 리포트 값 (prob_10y_distant, group, cuts, conditions, type_contribution, patient_status, ...)
+//   status ok          result: 리포트 값 (prob_10y_distant, group, cuts, conditions, clinical_risk, conclusion, top_genes, patient_status, ...)
 //   status need_slide  새 환자 (DB에 H&E 특징 · 결과 없음) → 슬라이드 경로를 넣어 ctx.run({ slide })로 분석
 //   status no_db       DB 파일 없음
 export function mount(root, ctx) {
@@ -9,6 +9,7 @@ export function mount(root, ctx) {
   const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
   const signed = (x, d = 2) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
   const TONE = { low: "info", intermediate: "warn", high: "danger" };
+  const GROUP_LABEL = { low: "저위험", intermediate: "중간 위험", high: "고위험" };
 
   const card = (num, title, ...body) =>
     el("section", { class: "ui-card" },
@@ -39,19 +40,42 @@ export function mount(root, ctx) {
       el("p", { class: "ui-muted" }, `저위험 환자 평균 ${pct(rec.low_risk_mean_prob)} · ${rec.disclaimer}`));
   }
 
-  function evidenceCard(rec) {
-    const types = Object.entries(rec.type_contribution);
-    const up = types.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const down = types.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
-    const pills = (list, tone) => (list.length ? list.map(([t, v]) => badge(`${t} ${signed(v)}`, tone)) : [el("span", { class: "ui-muted" }, "없음")]);
-    return card("3", "확률 근거: H&E로 예측한 유전자 type",
-      el("table", { class: "ui-table" }, el("tbody", {},
-        el("tr", {}, el("th", {}, "재발 점수 (저위험 평균 대비)"),
-          el("td", {}, el("span", { class: "rc-sd" }, `${signed(rec.score_vs_low_sd)} SD`), ` · 재발 위험 약 ${rec.hazard_ratio_vs_low.toFixed(1)}배`)),
-        el("tr", {}, el("th", {}, "점수를 올린 type"), el("td", {}, el("div", { class: "ui-row" }, ...pills(up, "danger")))),
-        el("tr", {}, el("th", {}, "점수를 낮춘 type"), el("td", {}, el("div", { class: "ui-row" }, ...pills(down, "info")))),
-        el("tr", {}, el("th", {}, "근거 값"), el("td", { class: "ui-muted" }, rec.basis)))),
-      el("p", { class: "ui-muted" }, "SD = 환자 간 재발 점수 차이의 표준편차. type 값을 모두 더하면 저위험 평균 대비 점수가 됩니다 (확률이 아님)."));
+  // ③ 결과 정리: 임상 위험 · Oncotype 검사 대상 · 모델 예측 → 결론 문장 + Oncotype 결과와 맞을 확률 + 기여 유전자 Top 5
+  const RISK_TONE = { low: "ok", high: "danger" };
+  const CONC_TONE = { low: "ok", intermediate: "warn", high: "danger", muted: "neutral" };
+
+  function summaryCard(rec) {
+    const cr = rec.clinical_risk;
+    const oe = rec.oncotype_eligible;
+    const cc = rec.conclusion;
+    const ag = cc.agreement;
+    const oLabel = oe.label.replace(/^Oncotype 검사 (권고 )?/, "");
+    const row = (name, sub, value) =>
+      el("div", { class: "rc-sum-row" }, el("span", {}, name, sub ? el("span", { class: "ui-muted" }, ` (${sub})`) : null), value);
+    const genes = rec.top_genes.slice(0, 5);
+    return card("3", "결과 정리",
+      el("div", { class: "rc-sum" },
+        row("임상 위험", cr.stage, badge(cr.label, RISK_TONE[cr.level] || "warn")),
+        row("Oncotype 검사", null, badge(oLabel, oe.ok ? "ok" : "neutral")),
+        row("모델 (수술 H&E)", "10년 원격 재발", badge(`${GROUP_LABEL[rec.group]} ${pct(rec.prob_10y_distant)}`, TONE[rec.group]))),
+      el("div", { class: "rc-conc-wrap" },
+        el("div", { class: `rc-conc ${CONC_TONE[cc.tone]}` },
+          el("p", { class: "rc-conc-head" }, cc.headline),
+          el("p", { class: "rc-conc-text" }, cc.text)),
+        ag ? el("div", { class: "rc-agree", title: ag.source },
+          el("span", { class: "rc-agree-label" }, "Oncotype 결과와 맞을 확률"),
+          el("span", { class: "rc-agree-pct" }, `${ag.pct}%`),
+          el("span", { class: "ui-muted" }, `같은 구간 TCGA ${ag.n}명 중 ${ag.k}명이 ${ag.side}`)) : null),
+      el("div", {},
+        el("p", { class: "rc-sub" }, "점수에 크게 기여한 유전자 Top 5"),
+        el("ol", { class: "rc-genes" }, ...genes.map((g) =>
+          el("li", {},
+            el("b", {}, g.gene),
+            el("span", { class: "rc-type" }, g.type),
+            el("span", { class: `rc-role ${g.role === "재발 위험" ? "risk" : "safe"}` }, `${g.role} 유전자`),
+            el("span", { class: g.contribution > 0 ? "rc-up" : "rc-down" },
+              `${g.contribution > 0 ? "▲ 점수 올림" : "▼ 점수 낮춤"} ${signed(g.contribution, 3)}`))))),
+      ag ? el("p", { class: "ui-muted" }, `맞을 확률: ${ag.source}. 참고값이며 실제 Oncotype 결과를 대신하지 않습니다.`) : null);
   }
 
   // 그림 크게 보기: 화면을 덮는 창에 크게(최소 1800px) 띄우고 마우스 휠로 내려 봄 (Shift+휠은 옆으로). 그림을 누르면 창 너비에 맞춤 ↔ 크게, Esc · ✕ · 바깥 클릭으로 닫음
@@ -76,8 +100,9 @@ export function mount(root, ctx) {
     img.addEventListener("click", () => openViewer(src, alt));
     return card(null, "유전자 설명 그림",
       el("figure", { class: "rc-figure" }, img,
-        el("figcaption", {}, "① 유전자 발현 차이(0 = 저위험 환자 평균) × ② 가중치 = ③ 재발 점수 기여. "
-          + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체. 유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다. "
+        el("figcaption", {}, "① 유전자 발현 차이(0 = 저위험 환자 평균, 막대 색 = 재발 위험 · 재발 저해 유전자) → ② 재발 점수 기여. "
+          + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체(유전자 이름 색 = 재발 위험 · 저해). "
+          + "유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다. "
           + "그림을 누르면 크게 볼 수 있습니다.")));
   }
 
@@ -196,11 +221,11 @@ export function mount(root, ctx) {
       el("section", { class: "ui-card rc-head" },
         el("div", { class: "ui-card-head" }, el("h3", { class: "ui-section-title" }, rec.title),
           el("span", { class: "ui-muted" }, record.created_at || "")),
-        el("div", { class: "ui-row" }, statusBadge(rec.patient_status),
+        el("div", { class: "ui-row" }, rec.patient_status.kind === "existing" ? null : statusBadge(rec.patient_status),
           el("span", { class: "ui-muted" }, `슬라이드 ${rec.patient_status.slide_id} · DB 저장 ${rec.patient_status.saved_at}`))),
       ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
       conditionsCard(rec),
-      el("div", { class: "ui-grid" }, probCard(rec), evidenceCard(rec)),
+      el("div", { class: "ui-grid" }, probCard(rec), summaryCard(rec)),
       figureCard(d.image),
       el("p", { class: "rc-foot" }, `${rec.model.name} · ${rec.model.encoder} · ${rec.model.scores_file}`));
   }

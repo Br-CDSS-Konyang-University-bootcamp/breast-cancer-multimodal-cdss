@@ -152,7 +152,8 @@ def run(patient: dict, results: dict, inputs: dict | None = None) -> dict:
         p = db.params(con)
         basis = res["basis"]
         c = _clinical(key)
-        rec, fig = c2_report.summarize(res["score"], res["gene_z"], c, db.NOTE_KO[basis], db.BASIS_KO[basis], p)
+        rec, fig = c2_report.summarize(res["score"], res["gene_z"], c, db.NOTE_KO[basis], db.BASIS_KO[basis], p,
+                                       db.get_meta(con, "oncotype_agreement"))
         # 그림은 처음 열 때만 그리고(수 초) DB에 넣어 둔다. 결과 · 고정값 · 임상 · 그림 코드가 바뀌면 다시 그림
         fkey = db.figure_key(res["created_at"], p, c, Path(c2_report.__file__).read_bytes(), Path(figure.__file__).read_bytes())
         png = db.get_figure(con, key, fkey)

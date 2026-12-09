@@ -80,7 +80,7 @@ PANELS = {
                    "생검 H&amp;E 사진으로 수술 후 겨드랑이 림프절 전이 확률과 판정(저위험 / 전이 의심)을 보여 주고, "
                    "사진의 어느 곳이 확률을 올리고 내렸는지 표시합니다. 전이 개수는 예측하지 않습니다.",
                    '  <div class="ui-stack" data-slot="result" hidden></div>'),
-    "recurrence": ("C", "원격 재발 위험 예측", "모듈 2 · 수술 H&amp;E → 10년 원격 재발",
+    "recurrence": ("C", "원격 재발 위험 예측", "수술 H&amp;E → 10년 원격 재발",
                    '<button class="ui-btn ui-btn-primary" type="button" data-action="run">예측 결과 불러오기</button>',
                    "수술 H&amp;E 사진에서 재발 관련 유전자 272개의 발현을 예측해 <b>수술 후 10년 안에 먼 장기로 전이될 확률</b>을 보여 주고, "
                    "Oncotype DX 검사가 필요한 고위험 후보를 고르는 근거를 줍니다. Oncotype 결과가 아니며 항암 이득은 판단하지 않습니다.",

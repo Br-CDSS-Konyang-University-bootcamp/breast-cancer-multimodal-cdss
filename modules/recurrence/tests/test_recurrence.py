@@ -75,6 +75,24 @@ def test_existing_patient(db):
     assert out["summary"].endswith(f"10년 원격 재발 확률 {d['result']['prob_10y_distant']:.1%}")
 
 
+def test_summary_with_oncotype_agreement(db):
+    """결과 정리 칸: 임상 위험 · Oncotype 검사 대상 · 결론 문장, DB에 일치 값이 있으면 같은 구간의 일치 비율."""
+    _, dbm, _ = rc._code()
+    con = dbm.connect(db)
+    groups = {"low": {"n": 10, "rs_high": 1}, "intermediate": {"n": 10, "rs_high": 2}, "high": {"n": 10, "rs_high": 5}}
+    dbm.set_meta(con, "oncotype_agreement", {"groups": groups, "n": 30, "rs_high_share": 0.27, "source": "test"})
+    con.commit()
+    con.close()
+    rec = rc.run(PATIENT, {})["data"]["result"]
+    cc = rec["conclusion"]
+    assert {"level", "label", "stage"} <= set(rec["clinical_risk"]) and "ok" in rec["oncotype_eligible"]
+    assert cc["headline"] and cc["text"] and len(rec["top_genes"]) >= 5
+    if rec["oncotype_eligible"]["ok"]:
+        g = groups[rec["group"]]
+        k = g["rs_high"] if rec["group"] == "high" else g["n"] - g["rs_high"]
+        assert cc["agreement"]["pct"] == round(100 * k / g["n"])
+
+
 def test_figure_cached_in_db(db):
     import sqlite3
 
