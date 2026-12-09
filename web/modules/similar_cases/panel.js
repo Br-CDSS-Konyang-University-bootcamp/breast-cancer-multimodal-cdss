@@ -185,16 +185,32 @@ function tabs(ui, root) {
   root.querySelector(".cx-title .cx-sp").after(bar);
 }
 
-export function mount(root, ctx) {
+export async function mount(root, ctx) {
   const out = root.querySelector('[data-slot="result"]');
+  const btn = root.querySelector('[data-action="run"]');
   tabs(ctx.ui, root);
-  root.querySelector('[data-action="run"]').addEventListener("click", async () => {
+  btn.addEventListener("click", async () => {
     out.hidden = false;
     out.replaceChildren(ctx.ui.el("p", { class: "ui-muted" }, "찾는 중…"));
     try {
       render(ctx.ui, root, out, await ctx.run());
+      btn.textContent = "다시 찾기";
     } catch (err) {
       ctx.ui.renderError(out, err);
     }
   });
+
+  // 이 환자의 저장된 결과(runs/<환자>/similar_cases.json)가 있으면 버튼을 누르지 않아도 바로 보여 줌.
+  // 예전 형식이라 못 그리면 조용히 넘어가고, 버튼으로 다시 찾으면 됨
+  try {
+    const saved = (await ctx.results()).similar_cases;
+    if (saved && saved.data && saved.data.summary) {
+      out.hidden = false;
+      render(ctx.ui, root, out, saved);
+      btn.textContent = "다시 찾기";
+    }
+  } catch {
+    out.hidden = true;
+    out.replaceChildren();
+  }
 }
