@@ -82,6 +82,8 @@ PD-L1 판정 (2026-10-16, 전달 문서 6.5절). 입력 `receptors.pdl1` (`assay
 
 검사 결과 대기·예정 (2026-10-19, B 결정, 전달 문서 0절 5번·schema_fields.md 2절): 미시행(`not_done`) 칸의 `raw`가 고정 표기 `"결과 대기"`(검체를 보내 결과를 기다림) 또는 `"예정"`(예약만 됨)이면, 검사 공백(`tests_needed`)을 새 검사 권고 대신 "결과 확인"으로 낸다. `test`는 `"PIK3CA 결과 확인"`처럼 끝에 "결과 확인"을 붙이고, `rule_id`는 원래 규칙 ID에 `-PENDING`(결과 대기) 또는 `-SCHEDULED`(예정)를 붙인다 (예: `BM4-PIK3CA-PENDING`). 그 밖의 `raw`(예: "시행하지 않음")는 그대로 검사 권고. 판정 레코드의 상태는 둘 다 `not_done`이고, 이유에 `(결과 대기)`를 적는다. TCGA에는 해당 환자가 없다.
 
+확정값 기준 검사 권고 (2026-12-09): `tests_needed_confirmed(view, patient_state)`는 위 규칙(`tests_needed_of`)을 화면 1 확정값으로 부른다. `view`는 확정값으로 만든 `biomarker_record` 모양(`src/recommend/confirmed_input.py` `biomarker_view`)이고 마커 상태·아형·`setting.disease`를 여기서 읽는다. 의사가 마커 값을 넣으면 그 검사 권고는 빠지고, 미시행으로 두면 권고가 남는다. 차트에서만 알 수 있는 두 가지는 `patient_state`에서 본다: HER2 IHC 2+인데 ISH 결과 없음(의사가 HER2 값을 골라도 ISH 권고는 남김)과 결과 대기·예정 원문. PD-L1 권고는 칸 대신 판정 상태(`not_done`)를 본다. 화면 2가 이 함수를 쓴다.
+
 치료 상황 `setting` (전달 문서 6.1·6.2·6.3a절, draft6, 2026-10-19):
 
 `line`은 **이번에 결정할 차수**다 (받은 차수가 아님).
