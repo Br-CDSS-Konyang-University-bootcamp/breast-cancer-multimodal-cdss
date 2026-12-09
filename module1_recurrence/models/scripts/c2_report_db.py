@@ -4,7 +4,8 @@
 값을 고칠 때는 DB만, 문구 · 그림을 고칠 때는 코드만 고치면 된다 (그림 · JSON 파일을 따로 만들지 않음).
 
 표
-  meta     key → JSON. params(확률 고정값 = c2_report_params.json), train_patients(학습에 쓴 TCGA 환자 12자리)
+  meta     key → JSON. params(확률 고정값 = c2_report_params.json), train_patients(학습에 쓴 TCGA 환자 12자리),
+           oncotype_agreement(위험 구간별 유사 RS 일치: agree 명령으로 만듦, 화면의 "Oncotype 결과와 맞을 확률")
   models   name → joblib 바이트 (c2_report_fit 결과: 재발 점수 + 유전자 272개 모델)
   slides   slide_id → patient_id, 인코더, 타일 수, 1536차원 평균 벡터 (float32)
   results  patient_id → basis, 재발 점수, 유전자 272개 예측 z (float32)
@@ -22,6 +23,7 @@ basis
 새 환자 (GPU 컴퓨터)
   python -m module1_recurrence.models.scripts.c2_report_db add --db <DB> --patient VH-X0001 --slide 슬라이드.svs [--fp32 --batch_size 16]
   python -m module1_recurrence.models.scripts.c2_report_db add --db <DB> --patient VH-X0001 --features 특징.h5
+Oncotype 일치: python -m module1_recurrence.models.scripts.c2_report_db agree --db <DB> --pseudo_rs data/tcga/pseudo_rs.csv
 확인: python -m module1_recurrence.models.scripts.c2_report_db show --db <DB> [--patient VH-T0005]
 """
 import argparse
@@ -256,6 +258,30 @@ def cmd_add(args):
     print(json.dumps({k: res[k] for k in ("patient_id", "slide_id", "basis", "score")}, ensure_ascii=False))
 
 
+def cmd_agree(args):
+    """TCGA 교차검증 결과(tcga_cv)의 위험 구간 × 유사 RS 구간 → meta oncotype_agreement.
+    유사 RS = TCGA RNA로 계산한 Oncotype 21개 유전자 공식 값(실제 RS 아님), 순위 상위 17% = high (RS > 25 상당)."""
+    import pandas as pd
+
+    from module1_recurrence.models.scripts.c2_report_params import probability
+
+    con = connect(args.db)
+    p = params(con)
+    r = pd.DataFrame(con.execute("SELECT slide_id, score FROM results WHERE basis = 'tcga_cv'").fetchall(), columns=["slide_id", "score"])
+    prob = probability(r.score.to_numpy(), p)
+    r["group"] = np.where(prob < p["cuts"][0], "low", np.where(prob < p["cuts"][1], "intermediate", "high"))
+    rs = pd.read_csv(args.pseudo_rs, index_col="patient_id").rs_group
+    r["rs_high"] = r.slide_id.str[:12].map(rs).eq("high")
+    r = r[r.slide_id.str[:12].isin(rs.index)]
+    groups = {g: {"n": int((r.group == g).sum()), "rs_high": int(r.rs_high[r.group == g].sum())} for g in ("low", "intermediate", "high")}
+    set_meta(con, "oncotype_agreement", {
+        "groups": groups, "n": len(r), "rs_high_share": round(float(r.rs_high.mean()), 4),
+        "source": f"TCGA HR+/HER2- {len(r)}명 (기관 단위 교차검증 H&E 값) · 유사 RS (RNA로 계산한 Oncotype 21개 유전자 공식, "
+                  "상위 17% = 고위험 · RS > 25 상당, 실제 RS 아님)"})
+    con.commit()
+    print(json.dumps(groups), "->", args.db)
+
+
 def cmd_show(args):
     con = connect(args.db)
     if args.patient:
@@ -275,7 +301,7 @@ def main():
     a.add_argument("--features", type=Path, required=True)
     a.add_argument("--pattern", default="TCGA-*DX1.h5")
     a.add_argument("--out", type=Path, required=True)
-    for name in ("init", "import-tcga", "add", "show"):
+    for name in ("init", "import-tcga", "add", "agree", "show"):
         sp = sub.add_parser(name)
         sp.add_argument("--db", type=Path, required=True)
         if name == "init":
@@ -284,6 +310,8 @@ def main():
         elif name == "import-tcga":
             sp.add_argument("--source_map", type=Path, required=True, help="mini local/source_map.csv (vp_id, source_id)")
             sp.add_argument("--means", type=Path, help="means 결과 npz (없으면 결과만 넣음)")
+        elif name == "agree":
+            sp.add_argument("--pseudo_rs", type=Path, required=True, help="data/tcga/pseudo_rs.csv (pseudo_rs.py 결과)")
         elif name == "add":
             sp.add_argument("--patient", required=True)
             src = sp.add_mutually_exclusive_group(required=True)
@@ -297,7 +325,7 @@ def main():
         else:
             sp.add_argument("--patient")
     args = ap.parse_args()
-    {"means": cmd_means, "init": cmd_init, "import-tcga": cmd_import_tcga, "add": cmd_add, "show": cmd_show}[args.cmd](args)
+    {"means": cmd_means, "init": cmd_init, "import-tcga": cmd_import_tcga, "add": cmd_add, "agree": cmd_agree, "show": cmd_show}[args.cmd](args)
 
 
 if __name__ == "__main__":
