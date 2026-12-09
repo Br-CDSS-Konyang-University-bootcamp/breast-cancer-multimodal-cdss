@@ -77,7 +77,7 @@ async function selectPatient(patientId) {
 
 function renderPatientBar() {
   const p = state.patient;
-  $("#patient-name").textContent = `${p.id} (가상 환자 · ${p.source}) · ${p.age}세 · ${p.histology} · ${p.subtype}`;
+  $("#patient-name").textContent = `${p.id} · ${p.age}세 · ${p.histology} · ${p.subtype}`;
   $("#patient-stage").textContent = `현재 단계 ${p.stage} ${p.stage_label}`;
 }
 

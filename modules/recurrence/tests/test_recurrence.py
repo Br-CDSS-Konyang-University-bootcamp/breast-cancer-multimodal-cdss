@@ -75,6 +75,43 @@ def test_existing_patient(db):
     assert out["summary"].endswith(f"10년 원격 재발 확률 {d['result']['prob_10y_distant']:.1%}")
 
 
+def test_summary_with_oncotype_agreement(db):
+    """결과 정리 칸: 임상 위험 · Oncotype 검사 대상 · 결론 문장, DB에 일치 값이 있으면 같은 구간의 일치 비율."""
+    _, dbm, _ = rc._code()
+    con = dbm.connect(db)
+    groups = {"low": {"n": 10, "rs_high": 1}, "intermediate": {"n": 10, "rs_high": 2}, "high": {"n": 10, "rs_high": 5}}
+    dbm.set_meta(con, "oncotype_agreement", {"groups": groups, "n": 30, "rs_high_share": 0.27, "source": "test"})
+    con.commit()
+    con.close()
+    rec = rc.run(PATIENT, {})["data"]["result"]
+    cc = rec["conclusion"]
+    assert {"level", "label", "stage"} <= set(rec["clinical_risk"]) and "ok" in rec["oncotype_eligible"]
+    assert cc["headline"] and cc["text"] and len(rec["top_genes"]) >= 5
+    genes = rec["genes"]   # 272개 전체, 기여 절댓값 큰 순 (화면에서 type별로 골라 보기)
+    assert len(genes) == 272 and genes[0]["rank"] == 1 and genes[0]["gene"] == rec["top_genes"][0]["gene"]
+    assert abs(genes[0]["contribution"]) >= abs(genes[-1]["contribution"]) and {"type", "role", "dz"} <= set(genes[0])
+    if rec["oncotype_eligible"]["ok"]:
+        g = groups[rec["group"]]
+        k = g["rs_high"] if rec["group"] == "high" else g["n"] - g["rs_high"]
+        assert cc["agreement"]["pct"] == round(100 * k / g["n"])
+        # 고위험 구간은 "Oncotype 고위험 비율"(검사 대상 평균 대비), 나머지는 "맞을 확률"
+        assert cc["agreement"]["label"] == ("Oncotype 고위험 비율" if rec["group"] == "high" else "Oncotype 결과와 맞을 확률")
+        assert ("배" in cc["agreement"]["detail"]) == (rec["group"] == "high")
+
+
+def test_discordance_only_when_clinical_and_model_disagree():
+    """임상 고위험 · 모델 저위험(또는 반대)일 때만 "다른 이유" 상자: 보는 것 차이 · 처방은 Oncotype 기준 · 같은 경우 일치 비율."""
+    c2_report, _, _ = rc._code()
+    by = {lv: {g: {"n": 10, "rs_high": k} for g, k in (("low", 1), ("intermediate", 3), ("high", 6))} for lv in ("low", "high")}
+    agree = {"by_clinical": by}
+    d = c2_report.discordance({"level": "high"}, "low", agree)
+    assert d["points"][0].startswith("임상 위험은 종양 크기") and "Oncotype DX 결과를 기준" in d["points"][1]
+    assert "10명 중 9명(90%)" in d["points"][2] and len(d["points"]) == 3
+    assert c2_report.discordance({"level": "low"}, "high", agree)["points"][2].startswith("같은 경우(임상 저위험 · 모델 고위험)")
+    for level, group in (("high", "high"), ("low", "low"), (None, "low"), ("high", "intermediate")):
+        assert c2_report.discordance({"level": level}, group, agree) is None
+
+
 def test_figure_cached_in_db(db):
     import sqlite3
 

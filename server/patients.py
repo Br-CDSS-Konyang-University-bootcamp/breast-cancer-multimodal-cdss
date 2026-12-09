@@ -20,7 +20,7 @@ SOURCES = (
     (VH / "tcga_recur" / "charts", "TCGA 재발", "전이", "재발 · 전이 치료"),
     (VH / "local" / "bcnb" / "charts", "BCNB", "S2", "진단 · 생검"),
 )
-HISTOLOGY = {"IDC": "침윤성 유관암", "ILC": "침윤성 소엽암"}
+HISTOLOGY = {"IDC": "침윤성 유관암(IDC)", "ILC": "침윤성 소엽암(ILC)"}
 
 
 def _read(path: Path) -> dict:
@@ -41,6 +41,7 @@ def _patient(folder: Path, source: str, stage: str, stage_label: str) -> dict:
         "id": state["patient_ref"],
         "chart_ref": folder.name,   # 차트 폴더 이름 (재발 장면은 ID와 다름: VH-T0043-R → VH-T0043)
         "source": source,
+        "sex": value("sex"),
         "age": value("age_at_index") or (state["fields"].get("at_index") or {}).get("age"),
         "histology": HISTOLOGY.get(histology, histology or "—"),
         "subtype": value("subtype") or "—",

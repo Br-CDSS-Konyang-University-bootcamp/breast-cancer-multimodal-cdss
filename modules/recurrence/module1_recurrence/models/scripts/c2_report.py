@@ -107,8 +107,101 @@ def clinical(c):
     return title, [hr, ("H&E 수술 슬라이드", True), rec]
 
 
-def summarize(score, gene_z, c, note="", basis="", p=None):
-    """H&E 점수 · 유전자 예측(z, 272개) + 임상 → (결과 dict, 그림 입력 dict). 파일은 쓰지 않는다."""
+# pT → 종양 크기 범위 (mm, 아래 초과 · 위 이하). 크기(size_mm)가 있으면 그것을 씀
+PT_MM = {"T1mi": (0, 1), "T1a": (1, 5), "T1b": (5, 10), "T1c": (10, 20), "T1": (0, 20), "T2": (20, 50), "T3": (50, 999), "T4": (0, 999)}
+# MINDACT 임상 위험 (modified Adjuvant! Online, HR+/HER2−): 저위험 = 이 크기(mm) 이하. 림프절 4개 이상은 고위험
+MINDACT_MM = {(0, 1): 30, (0, 2): 20, (0, 3): 10, (1, 1): 20}
+
+
+def clinical_risk(c):
+    """MINDACT 임상 위험 → {level: low/high/None, label, stage}. 크기 · 등급 · 림프절 중 모르는 값이 있으면 level None."""
+    npos, grade, size, pt = c.get("npos"), c.get("grade"), c.get("size_mm"), str(c.get("pt") or "").replace("p", "")
+    n = None if npos is None else "N0" if npos == 0 else "N1" if npos <= 3 else "N2" if npos <= 9 else "N3"
+    stage = " ".join(x for x in [f"p{pt}" if pt else f"{size:g} mm" if size else None, n] if x)
+    stage = " · ".join(x for x in [stage, f"등급 {grade}" if grade else None] if x)
+    rng = (size, size) if size else next((v for k, v in sorted(PT_MM.items(), key=lambda kv: -len(kv[0])) if pt.startswith(k)), None)
+    level = None
+    if npos is not None and None not in (grade, rng) or npos is not None and npos >= 4:
+        lim = MINDACT_MM.get((min(npos, 1), grade)) if npos < 4 else None
+        level = "high" if lim is None or rng[0] >= lim else "low" if rng[1] <= lim else None   # rng: (초과, 이하)
+    label = {"low": "저위험", "high": "고위험", None: "확인 필요"}[level]
+    return {"level": level, "label": label, "stage": stage or "임상 정보 없음", "basis": "MINDACT 임상 위험 (크기 · 등급 · 림프절)"}
+
+
+GROUP_SHORT = {"low": "저위험 (< 5%)", "intermediate": "중간 위험 (5–10%)", "high": "고위험 (≥ 10%)"}
+
+
+def conclusion(c, conds, prob, group, risk, agree=None):
+    """결과 정리: 임상 위험 · Oncotype 검사 대상 · 모델 예측 → {headline, tone, text, strong, agreement, discordance}.
+    strong: text 안에서 굵게 보일 문장 (없으면 None)."""
+    label, eligible = conds[2]
+    reason = label[label.find("(") + 1:label.rfind(")")] if "(" in label else ""
+    who = f"{c['id']} 환자는" if c.get("id") else "이 환자는"
+    pr = f"{100 * prob:.1f}%"
+    strong = None
+    if not eligible:
+        unknown = "확인 필요" in label
+        head = "Oncotype 검사 대상 확인 필요" if unknown else "Oncotype 검사 대상 아님"
+        text = (f"Oncotype DX 검사 대상인지 확인이 필요합니다 ({reason})." if unknown else
+                f"Oncotype DX 검사 권고 대상이 아닙니다 ({reason}).")
+        text += f" H&E 기반 10년 원격 재발 확률 {pr}({GROUP_SHORT[group].split(' (')[0]})는 참고용으로만 보세요."
+        tone = "muted"
+    elif group == "low":
+        head, tone = "Oncotype DX 저위험 예상", "low"
+        strong = "Oncotype DX 결과도 저위험(RS ≤ 25)으로 판단될 가능성이 높아 내분비 치료 단독이 권고될 가능성이 높습니다."
+        text = f"{who} 10년 원격 재발 확률이 {pr}로 저위험(< 5%) 구간이라, {strong}"
+        if risk["level"] == "high":
+            text += " 다만 임상 위험이 높으므로 Oncotype DX 결과로 확인하는 것이 좋습니다."
+    elif group == "high":
+        head, tone = "Oncotype DX 검사 권고", "high"
+        text = {"low": f"임상 데이터상 저위험이지만 H&E 기반 재발 위험이 높으므로(10년 원격 재발 {pr}) Oncotype DX 검사를 권고합니다.",
+                "high": f"임상 위험과 H&E 기반 재발 위험(10년 원격 재발 {pr})이 모두 높아 Oncotype DX 검사를 권고합니다."}.get(
+            risk["level"], f"H&E 기반 재발 위험이 높으므로(10년 원격 재발 {pr}) Oncotype DX 검사를 권고합니다.")
+    else:
+        head, tone = "Oncotype DX 검사로 확인", "intermediate"
+        text = f"{who} 10년 원격 재발 확률이 {pr}로 중간 위험(5–10%)이라 H&E만으로는 Oncotype 결과를 가늠하기 어렵습니다. Oncotype DX 검사로 확인하세요."
+    out = {"headline": head, "tone": tone, "text": text, "strong": strong, "agreement": None, "discordance": None}
+    if eligible and agree and agree["groups"].get(group, {}).get("n"):   # 검사 대상이 아니면 Oncotype 비교는 뺌
+        g = agree["groups"][group]
+        k = g["rs_high"] if group == "high" else g["n"] - g["rs_high"]
+        side = "Oncotype 고위험 (RS > 25 상당)" if group == "high" else "Oncotype 고위험 아님 (RS ≤ 25 상당)"
+        pct, base = round(100 * k / g["n"]), round(100 * agree["rs_high_share"])
+        # 고위험 구간은 "맞을 확률" 대신 Oncotype 고위험 비율 (검사 대상 평균과 비교)
+        label = "Oncotype 고위험 비율" if group == "high" else "Oncotype 결과와 맞을 확률"
+        detail = (f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명 · 검사 대상 평균 {base}%의 약 {k / g['n'] / agree['rs_high_share']:.1f}배"
+                  if group == "high" else f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명이 {side}")
+        out["agreement"] = {"label": label, "pct": pct, "detail": detail, "k": k, "n": g["n"], "side": side,
+                            "base_pct": base, "source": agree["source"]}
+    if eligible:
+        out["discordance"] = discordance(risk, group, agree)
+    return out
+
+
+LEVEL_KO = {"low": "저위험", "intermediate": "중간 위험", "high": "고위험"}
+
+
+def discordance(risk, group, agree=None):
+    """임상 위험과 모델 구간이 반대(임상 고 · 모델 저, 임상 저 · 모델 고)일 때 → {title, points}, 아니면 None.
+    ① 임상 위험과 모델이 보는 것 ② 처방은 Oncotype DX 기준 ③ 같은 경우의 TCGA 유사 RS 일치."""
+    lv = risk["level"]
+    if not ((lv == "high" and group == "low") or (lv == "low" and group == "high")):
+        return None
+    points = ["임상 위험은 종양 크기 · 등급 · 림프절만 보고, 모델은 Oncotype처럼 종양의 유전자 발현을 봅니다.",
+              "임상 위험은 참고 자료로 활용하고, 실제 처방은 Oncotype DX 결과를 기준으로 이뤄집니다."]
+    bc = ((agree or {}).get("by_clinical") or {}).get(lv)
+    if bc and bc[group]["n"]:
+        g = bc[group]
+        k = g["rs_high"] if group == "high" else g["n"] - g["rs_high"]
+        side = "고위험이었습니다." if group == "high" else "고위험이 아니었습니다."
+        points.append(f"같은 경우(임상 {LEVEL_KO[lv]} · 모델 {LEVEL_KO[group]})인 TCGA 검사 대상 환자 {g['n']}명 중 {k}명"
+                      f"({round(100 * k / g['n'])}%)이 Oncotype(유사 RS)에서도 {side}"
+                      + (" 다만 사례가 적습니다." if g["n"] < 10 else ""))
+    return {"title": "임상 위험과 모델 예측이 다른 이유", "points": points}
+
+
+def summarize(score, gene_z, c, note="", basis="", p=None, agree=None):
+    """H&E 점수 · 유전자 예측(z, 272개) + 임상 → (결과 dict, 그림 입력 dict). 파일은 쓰지 않는다.
+    agree: DB meta oncotype_agreement (있으면 결과 정리에 "Oncotype 결과와 맞을 확률"을 넣음)."""
     p = p or load()
     g = pd.DataFrame(p["genes"]).set_index("gene")
     prob = float(probability(score, p)[0])
@@ -116,6 +209,7 @@ def summarize(score, gene_z, c, note="", basis="", p=None):
     dc = g.weight * dz / p["gene_score_sd"]
     hr = float(np.exp(p["beta"] * p["b"] * (score - p["low"]["score_mean"])))
     title, conds = clinical(c)
+    risk = clinical_risk(c)
     fig = {"title": title, "conds": conds, "prob": prob, "low_prob": p["low"]["prob_mean"], "n_low": p["low"]["n"], "hr": hr,
            "dz": dz, "dc": dc, "w": g.weight, "typ": g.type, "gene_r_median": p["gene_cv_r_median"], "note": note}
     group = "low" if prob < p["cuts"][0] else "intermediate" if prob < p["cuts"][1] else "high"
@@ -125,7 +219,14 @@ def summarize(score, gene_z, c, note="", basis="", p=None):
            "prob_10y_distant": round(prob, 4), "group": group, "group_label": GROUP_KO[group], "cuts": p["cuts"],
            "low_risk_mean_prob": round(p["low"]["prob_mean"], 4), "score_vs_low_sd": round(float(dc.sum()), 3),
            "hazard_ratio_vs_low": round(hr, 2), "type_contribution": ts.round(3).to_dict(),
-           "top_genes": [{"gene": k, "type": g.type[k], "contribution": round(float(v), 4)} for k, v in top.items()],
+           "top_genes": [{"gene": k, "type": g.type[k], "contribution": round(float(v), 4),
+                          "role": "재발 위험" if g.weight[k] > 0 else "재발 저해"} for k, v in top.items()],
+           # 272개 전체 (기여 절댓값 큰 순): 화면에서 type별로 골라 보기
+           "genes": [{"gene": k, "type": g.type[k], "role": "재발 위험" if g.weight[k] > 0 else "재발 저해",
+                      "dz": round(float(dz[k]), 3), "contribution": round(float(dc[k]), 4), "rank": i + 1}
+                     for i, k in enumerate(dc.abs().sort_values(ascending=False).index)],
+           "clinical_risk": risk, "oncotype_eligible": {"label": conds[2][0], "ok": conds[2][1]},
+           "conclusion": conclusion(c, conds, prob, group, risk, agree),
            "conditions": [{"label": t, "ok": ok} for t, ok in conds], "note": note,
            "model": {"name": "C2 H&E", "scores_file": p["scores_file"], "encoder": "h_optimus_0"},
            "disclaimer": "H&E 기반 연구용 추정치 (Oncotype 결과 아님, 항암 이득은 판단하지 않음)"}
