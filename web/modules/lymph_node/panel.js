@@ -32,9 +32,11 @@ export function mount(root, ctx) {
     if (!slide && !raised && !lowered && !topk) {
       return card("근거 그림", el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다 (contribution/ 폴더 확인)."));
     }
+    // 왼쪽: 기여 지도, 오른쪽: 올린 조각 3장 · 내린 조각 3장을 위아래로 (저위험은 내린 조각이 위)
     const lowRisk = rec.risk_label !== "전이 의심";
-    return card("근거 그림 (설명용 · 진단 근거 아님)", slide,
-      el("div", { class: "ui-grid" }, ...(lowRisk ? [lowered, raised] : [raised, lowered]), topk));
+    const tiles = el("div", { class: "ln-tiles" }, ...(lowRisk ? [lowered, raised] : [raised, lowered]), topk);
+    return card("근거 그림 (설명용 · 진단 근거 아님)",
+      slide ? el("div", { class: "ln-evidence" }, slide, tiles) : tiles);
   }
 
   // 핵 윤곽 색 (module2_ln/wsi_pipeline/nuclei.py COLORS, HoVer-Net PanNuke 종류)
