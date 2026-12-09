@@ -12,7 +12,7 @@ recommend()·make_conditions_checker()는 patient_state를 받지 않는다. 확
 - pCR, PD-L1 점수 (markers.PD-L1.detail. 의사가 상태를 바꿨으면 확정 상태로, D #211), 재발 (recurrence_type → 재발 종류·재발 부위 근치 수술), 재발·전이일, 전이 부위
 - 기준일 나이·4주 이내 투여, 간주 차수, 이전 요법 (prior_regimens → treatment_history), anthracycline 누적 용량
 - biomarker_record 모양: 아형, 분자 아형, 병기 범주, 차수, 마커, 이전 치료 계열 모두 확정값에서 (biomarker_view).
-  B assess() 결과에서는 검사 권고(tests_needed)만 받는다 (patient_state로 검사 기록이 있는지 보는 규칙, 2026-12-07).
+  검사 권고(tests_needed)는 화면 2가 B tests_needed_confirmed(biomarker_view(확정값), patient_state)로 계산해 넘긴다 (2026-12-09).
   B 판정 이유 문장(마커 reason, 차수 이유)은 넣지 않는다
 
 영상 소견(imaging_findings)은 옮기지 않는다. 급여 '영상으로 골전이 입증'은 확정값 bone_metastasis_imaging으로 판정한다.
@@ -178,8 +178,7 @@ def state_from_confirmed(confirmed_state):
 
 def biomarker_view(confirmed_state, tests_needed=None):
     """확정값만으로 biomarker_record 모양을 만든다: 아형, 분자 아형, 병기 범주, 차수, 이전 치료 계열, 마커.
-    검사 권고(tests_needed)만 B assess()가 patient_state(환자 원래 값)로 계산한 것을 받아 붙인다 (검사 기록이 있는지 보는
-    규칙이라 차트 값이 맞음, 2026-12-07). B 판정 이유 문장은 넣지 않는다. 화면 1이 잠가 저장하지 않은 마커는 없다.
+    검사 권고(tests_needed)는 받은 목록을 붙인다 (화면 2: B tests_needed_confirmed가 이 함수 결과로 계산, 2026-12-09). B 판정 이유 문장은 넣지 않는다. 화면 1이 잠가 저장하지 않은 마커는 없다.
     gBRCA·sBRCA는 확정값 하나를 두 유전자로 편다: 화면 1 초안이 detail에 남긴 유전자별 값을 합친 값이 확정값과 같으면
     그 값을, 의사가 바꿨거나 유전자별 값이 없으면 두 유전자 모두 확정값으로 둔다."""
     if isinstance(tests_needed, dict):
@@ -214,5 +213,5 @@ def biomarker_view(confirmed_state, tests_needed=None):
 
 
 def inputs(confirmed_state, tests_needed=None):
-    """(B 읽기 함수용 상태, biomarker_record 모양) 둘 다 확정값만으로 만든다. tests_needed는 assess()의 검사 권고."""
+    """(B 읽기 함수용 상태, biomarker_record 모양) 둘 다 확정값만으로 만든다. tests_needed는 검사 권고 목록."""
     return state_from_confirmed(confirmed_state), biomarker_view(confirmed_state, tests_needed)
