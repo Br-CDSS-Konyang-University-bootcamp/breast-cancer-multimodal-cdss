@@ -54,7 +54,7 @@
 | `specimen` | `biopsy` / `resection` |
 | `split` | `train` / `val` / `test`. 모델 학습에 쓴 슬라이드인지 표시 (가상 병원은 분할로 거르지 않지만, 학습에 쓴 슬라이드의 예측은 평가에서 따로 본다) |
 | `inputs` | 모델에 넣은 것. 슬라이드만이면 `["slide"]`, 임상변수를 같이 넣었으면 그 이름 (예: `"age"`, `"tumour_size"`). **수술 뒤 정보(림프절 결과 등)를 넣지 않았는지 확인하는 데 쓴다** |
-| `predictions[]` | 대상마다 한 개. `target`은 모듈 1 `risk`, 모듈 2 `N+`·`N_group`, 모듈 3 `ER`·`PR`·`HER2`·`HER2_IHC`·`Ki67` (제안). 숫자는 `prob` 또는 `value` |
+| `predictions[]` | 대상마다 한 개. `target`은 모듈 1 `risk`, 모듈 2 `N+`, 모듈 3 `ER`·`PR`·`HER2`·`HER2_IHC`·`Ki67` (제안). 숫자는 `prob` 또는 `value` |
 | `score_kind` | 타일 점수의 뜻: `attention` (MIL 가중치) / `tile_prediction` (타일마다의 예측값, 예: 모듈 1 타일별 유전자 예측) |
 
 ### 2.2 ② 격자 파일 (`.h5`)
@@ -90,6 +90,7 @@
 |---|---|---|
 | 1 | 이 형식으로 갈지 | 위 그대로 `format_version` 0.1 |
 | 2 | 모듈 3 `target` 이름 | `ER`, `PR`, `HER2`, `HER2_IHC`, `Ki67` |
-| 3 | 모듈 2 3구간 이름 | `N0`, `N1-2`, `N3+` |
-| 4 | attention이 뚜렷하지 않은 모델 (TransMIL 등) | `score_kind`를 다르게 적고 화면에는 "위치 정보 없음" 표시 |
-| 5 | 4-B 이웃 결과 | `predictions` 대신 `neighbors: [{slide_id, distance}]` (따로 정리) |
+| 3 | attention이 뚜렷하지 않은 모델 (TransMIL 등) | `score_kind`를 다르게 적고 화면에는 "위치 정보 없음" 표시 |
+| 4 | 4-B 이웃 결과 | `predictions` 대신 `neighbors: [{slide_id, distance}]` (따로 정리) |
+
+(2026-12-09) 모듈 2 3구간(`N0` / `N1-2` / `N3+`, `target` `N_group`)은 뺐다. 전이 개수(1–2개 vs 3개 이상) 구분이 검증 · 테스트에서 되지 않아 제공하지 않기로 했다 (2026-11-17 결정). 모듈 2는 `N+` 확률과 판정만 낸다.

@@ -114,3 +114,17 @@ def test_reimbursement_chunks_keep_regimen_line_only():
     note = "[일반원칙]\n첫 줄\n둘째 줄\n셋째 줄\n넷째 줄"
     assert _reimb_brief(note) == "[일반원칙]\n첫 줄\n둘째 줄"
     assert _reimb_brief("가" * 400).endswith("…") and len(_reimb_brief("가" * 400)) == 301
+
+
+def test_combination_rows_without_target_line_use_regimen_field():
+    """40장 병용요법·기타 약제 행은 '투여대상' 줄이 없고 표 칸이 섞여 앞 줄에 약 이름이 없다. 머리 줄과 청크의 요법 칸을 쓰고,
+    요법 칸에 약 이름이 없으면 약 목록을 붙인다 (D #214 2026-12-08: 앞 세 줄만 넣어 ribociclib 등이 빠졌다). 지어낸 글."""
+    from src.recommend.prompt import _reimb_brief
+    combo = {"reimbursement": {"regimen": ["ribociclib + anastrozole"], "drugs": ["goserelin", "ribociclib", "anastrozole"]}}
+    text = "[40. 기타 항암제 병용요법 > 유방암 > 연번 26]\n(열: 항암제 병용요법 / 허가사항)\n연번 26\n허가 글"
+    assert _reimb_brief(text, combo) == "[40. 기타 항암제 병용요법 > 유방암 > 연번 26]\n항암요법: ribociclib + anastrozole"
+    supp = {"reimbursement": {"regimen": ["G-CSF 주사제"], "drugs": ["pegfilgrastim", "eflapegrastim"]}}
+    assert _reimb_brief("[Ⅳ. 기타 약제 > 1. G-CSF 주사제 > 나-1]\n긴 약 이름 줄", supp) == \
+        "[Ⅳ. 기타 약제 > 1. G-CSF 주사제 > 나-1]\n항암요법: G-CSF 주사제\n약: pegfilgrastim, eflapegrastim"
+    row = "[9. 유방암 > 3. 고식적 내분비요법 > 가. 투여단계: 1차]\n연번 6\n항암요법: ribociclib + anastrozole\n투여대상: 조건"
+    assert _reimb_brief(row, combo) == _reimb_brief(row)   # 투여대상 줄이 있으면 예전 그대로
