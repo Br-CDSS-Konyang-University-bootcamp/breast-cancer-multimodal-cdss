@@ -66,6 +66,7 @@ breast-cancer-multimodal-cdss/
 | `report/` | R 통합 리포트 | D | 앞 모듈 결과를 모아 환자 한 명의 리포트로 만듦 | 각 모듈 요약만 모음. LLM 리포트 문장은 D가 연결 |
 
 - 선행항암 환자는 원격 재발 · 유사 환자 버튼이 꺼집니다 (두 모듈 모두 치료 전 조직 기준).
+- 림프절 전이 예측은 BCNB 가상 환자(생검 단계, `VH-B…`)에게만 켜집니다. TCGA 환자는 이미 수술한 장면이라 꺼집니다.
 - 처방 추천은 그 환자의 mini 차트(`<사례>/chart.txt` + `expected/patient_state.json`)가 없으면 꺼집니다.
 - 가상 병원 데이터는 처방 모듈 안(`modules/prescription/src/virtual_hospital/`, `data/virtual_hospital/`)에 그대로 있습니다.
 
@@ -161,7 +162,7 @@ git에는 없지만 실행에 필요한 파일입니다. 원래 폴더에서 복
 | 처방 추천 | mini가 저장하는 확정 · 추천 · 의사 선택 (자동으로 생김) | `modules/prescription/data/input/confirmed/`, `data/app/recommendations/`, `data/app/decisions/` |
 | 가상 병원 BCNB | BCNB 원자료 · 차트 | `modules/prescription/data/virtual_hospital/local/` |
 | 림프절 전이 예측 | 미리 만든 결과 JSON · 기여 지도 · 조각 · 핵 윤곽 그림 (GPU 서버 모듈 2 `outputs/`의 `results_json/` · `contribution/` · `cells/`) | `modules/lymph_node/local/outputs/` 또는 환경 변수 `LN_RESULTS_DIR` (git 제외, BCNB 재배포 금지) |
-| 림프절 전이 예측 | 환자 ID → BCNB 번호 연결표 `patient_map.csv` (`patient_id,bcnb_id`) | 결과 폴더 옆 (`modules/lymph_node/local/patient_map.csv`). 없으면 "예측 결과 없음"으로 나옴 |
+| 림프절 전이 예측 | 환자 ID → BCNB 번호 연결표 | BCNB 가상 환자는 가상 병원 연결표 `modules/prescription/data/virtual_hospital/local/bcnb/source_map.csv`를 자동으로 읽음 (BCNB 가상 환자를 만들면 생김). 따로 이을 때만 `modules/lymph_node/local/patient_map.csv` (`patient_id,bcnb_id`) |
 | 원격 재발 위험 | 발현 행렬 · 슬라이드 feature | `modules/recurrence/data/` (받는 법은 `module1_recurrence/data/scripts/`) |
 
 처방 추천까지 쓰려면 GPU 서버 터널을 연 창을 둔 채로 서버를 이렇게 켭니다.
