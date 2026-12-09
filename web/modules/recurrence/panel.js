@@ -78,24 +78,39 @@ export function mount(root, ctx) {
     const oLabel = oe.label.replace(/^Oncotype 검사 (권고 )?/, "");
     const row = (name, sub, value) =>
       el("div", { class: "rc-sum-row" }, el("span", {}, name, sub ? el("span", { class: "ui-muted" }, ` (${sub})`) : null), value);
+    // 임상 연구 고위험 기준: 버튼(임상 위험 배지 위)을 누르면 열리고, 열린 창을 누르면 닫힘
+    const crit = criteriaBox(cr);
+    const critBtn = el("button", { type: "button", class: "rc-crit-btn", "aria-expanded": "false" }, "임상 연구 고위험 기준");
+    const toggle = (open) => { crit.hidden = !open; critBtn.setAttribute("aria-expanded", String(open)); };
+    critBtn.addEventListener("click", () => toggle(crit.hidden));
+    crit.addEventListener("click", () => toggle(false));
     return cardX({ title: "결과 정리", sub: "임상 위험 · Oncotype · 모델", id: "rc-c-cmp" },
       el("div", { class: "rc-sum" },
-        row("임상 위험", cr.stage, badge(cr.label, RISK_TONE[cr.level] || "warn")),
+        row("임상 위험", "MINDACT, 2016 참고",
+          el("div", { class: "rc-risk-cell" }, critBtn, badge(cr.label, RISK_TONE[cr.level] || "warn"))),
+        crit,
         row("Oncotype 검사", null, badge(oLabel, oe.ok ? "ok" : "neutral")),
-        row("모델 (수술 H&E)", "10년 원격 재발", badge(`${GROUP_LABEL[rec.group]} ${pct(rec.prob_10y_distant)}`, TONE[rec.group]))),
+        row("모델 (수술 H&E)", null, badge(`${GROUP_LABEL[rec.group]} ${pct(rec.prob_10y_distant)}`, TONE[rec.group]))),
       el("div", { class: "rc-conc-wrap" },
         el("div", { class: `rc-conc ${CONC_TONE[cc.tone]}` },
           el("p", { class: "rc-conc-head" }, cc.headline),
           el("p", { class: "rc-conc-text" }, ...strongText(cc.text, cc.strong))),
         ag ? el("div", { class: "rc-agree", title: ag.source },
           el("span", { class: "rc-agree-label" }, ag.label || "Oncotype 결과와 맞을 확률"),
-          el("span", { class: "rc-agree-pct" }, `${ag.pct}%`),
-          el("span", { class: "ui-muted" }, ag.detail || `같은 구간 TCGA ${ag.n}명 중 ${ag.k}명이 ${ag.side}`)) : null),
-      // 임상 위험과 모델이 반대일 때만: 왜 다른지 · 같은 경우의 실제 비율 · 이 환자의 근거
-      cc.discordance ? el("div", { class: "rc-disc" },
-        el("p", { class: "rc-disc-title" }, cc.discordance.title),
-        el("ul", {}, ...cc.discordance.points.map((t) => el("li", {}, t))),
-        cc.discordance.note ? el("p", { class: "ui-muted" }, cc.discordance.note) : null) : null);
+          el("span", { class: "rc-agree-pct" }, `${ag.pct}%`)) : null));
+  }
+
+  // MINDACT 임상 위험 (HR+/HER2-, Cardoso et al. NEJM 2016) — 모듈 c2_report.clinical_risk와 같은 기준
+  function criteriaBox(cr) {
+    const rows = [["림프절 0개", "등급 1 ≤ 3 cm · 등급 2 ≤ 2 cm · 등급 3 ≤ 1 cm", "그 외"],
+      ["림프절 1–3개", "등급 1 ≤ 2 cm", "그 외"], ["림프절 4개 이상", "—", "모두"]];
+    return el("div", { class: "rc-crit", hidden: true, title: "누르면 닫힘" },
+      el("p", { class: "rc-crit-title" }, "임상 연구 고위험 기준 (MINDACT, Cardoso et al. NEJM 2016)"),
+      el("table", { class: "ui-table" },
+        el("thead", {}, el("tr", {}, el("th", {}, "림프절"), el("th", {}, "임상 저위험"), el("th", {}, "임상 고위험"))),
+        el("tbody", {}, rows.map(([n, lo, hi]) => el("tr", {}, el("td", {}, n), el("td", {}, lo), el("td", {}, hi))))),
+      el("p", {}, `이 환자: ${cr.stage || "—"} → ${cr.label}`),
+      el("p", { class: "ui-muted" }, "크기는 종양 최대 지름(병리), 등급은 조직학적 등급. 크기 · 등급이 없으면 \"확인 필요\". 누르면 닫힙니다."));
   }
 
   // 점수에 크게 기여한 유전자 (결과 top_genes, 기여 절댓값이 가장 큰 것 기준으로 막대 길이)
