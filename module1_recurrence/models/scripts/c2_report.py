@@ -165,8 +165,13 @@ def conclusion(c, conds, prob, group, risk, agree=None):
         g = agree["groups"][group]
         k = g["rs_high"] if group == "high" else g["n"] - g["rs_high"]
         side = "Oncotype 고위험 (RS > 25 상당)" if group == "high" else "Oncotype 고위험 아님 (RS ≤ 25 상당)"
-        out["agreement"] = {"pct": round(100 * k / g["n"]), "k": k, "n": g["n"], "side": side,
-                            "base_pct": round(100 * agree["rs_high_share"]), "source": agree["source"]}
+        pct, base = round(100 * k / g["n"]), round(100 * agree["rs_high_share"])
+        # 고위험 구간은 "맞을 확률" 대신 Oncotype 고위험 비율 (검사 대상 평균과 비교)
+        label = "Oncotype 고위험 비율" if group == "high" else "Oncotype 결과와 맞을 확률"
+        detail = (f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명 · 검사 대상 평균 {base}%의 약 {k / g['n'] / agree['rs_high_share']:.1f}배"
+                  if group == "high" else f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명이 {side}")
+        out["agreement"] = {"label": label, "pct": pct, "detail": detail, "k": k, "n": g["n"], "side": side,
+                            "base_pct": base, "source": agree["source"]}
     if eligible:
         out["discordance"] = discordance(risk, group, agree)
     return out
