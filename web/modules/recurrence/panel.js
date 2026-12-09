@@ -66,6 +66,11 @@ export function mount(root, ctx) {
           el("span", { class: "rc-agree-label" }, "Oncotype 결과와 맞을 확률"),
           el("span", { class: "rc-agree-pct" }, `${ag.pct}%`),
           el("span", { class: "ui-muted" }, `같은 구간 TCGA ${ag.n}명 중 ${ag.k}명이 ${ag.side}`)) : null),
+      // 임상 위험과 모델이 반대일 때만: 왜 다른지 · 같은 경우의 실제 비율 · 이 환자의 근거
+      cc.discordance ? el("div", { class: "rc-disc" },
+        el("p", { class: "rc-disc-title" }, cc.discordance.title),
+        el("ul", {}, ...cc.discordance.points.map((t) => el("li", {}, t))),
+        el("p", { class: "ui-muted" }, cc.discordance.note)) : null,
       el("div", {},
         el("p", { class: "rc-sub" }, "점수에 크게 기여한 유전자 Top 5"),
         el("ol", { class: "rc-genes" }, ...genes.map((g) =>
@@ -99,11 +104,7 @@ export function mount(root, ctx) {
     const img = el("img", { src, alt, class: "rc-zoomable", title: "눌러서 크게 보기" });
     img.addEventListener("click", () => openViewer(src, alt));
     return card(null, "유전자 설명 그림",
-      el("figure", { class: "rc-figure" }, img,
-        el("figcaption", {}, "① 유전자 발현 차이(0 = 저위험 환자 평균, 막대 색 = 재발 위험 · 재발 저해 유전자) → ② 재발 점수 기여. "
-          + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체(유전자 이름 색 = 재발 위험 · 저해). "
-          + "유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다. "
-          + "그림을 누르면 크게 볼 수 있습니다.")));
+      el("figure", { class: "rc-figure" }, img));
   }
 
   // 새 환자: 수술 H&E 슬라이드를 고르거나 끌어 놓음 → 서버에 올림(ctx.upload) → 특징 추출(GPU, 약 5분) → DB 저장 → 결과
@@ -226,8 +227,7 @@ export function mount(root, ctx) {
       ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
       conditionsCard(rec),
       el("div", { class: "ui-grid" }, probCard(rec), summaryCard(rec)),
-      figureCard(d.image),
-      el("p", { class: "rc-foot" }, `${rec.model.name} · ${rec.model.encoder} · ${rec.model.scores_file}`));
+      figureCard(d.image));
   }
 
   async function runNow(inputs, waiting = "DB에서 불러오는 중…") {

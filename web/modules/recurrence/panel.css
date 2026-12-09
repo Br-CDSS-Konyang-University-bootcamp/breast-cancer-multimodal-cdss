@@ -87,6 +87,11 @@
   & .rc-agree-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
   & .rc-agree-pct { font-size: 28px; font-weight: 800; color: var(--primary); line-height: 1.1; }
   & .rc-agree .ui-muted { font-size: 12px; }
+  & .rc-disc { padding: 10px 14px; border: 1px solid #efd9ae; border-left: 4px solid var(--warn); border-radius: var(--radius); background: var(--warn-bg); }
+  & .rc-disc p { margin: 0; }
+  & .rc-disc-title { font-weight: 800; color: var(--warn); }
+  & .rc-disc ul { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--text); word-break: keep-all; }
+  & .rc-disc .ui-muted { font-size: 12px; }
   & .rc-sub { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
   & .rc-genes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
   & .rc-genes li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -99,7 +104,6 @@
   & .rc-down { color: var(--info); font-size: 12px; }
   & .rc-figure { margin: 0; }
   & .rc-figure img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
-  & .rc-figure figcaption { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2); }
   & .rc-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; text-align: center;
     border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface-muted); cursor: pointer; }
   & .rc-drop:hover, & .rc-drop:focus-visible, & .rc-drop.over { border-color: var(--accent-predict); background: var(--cx-blue-soft); outline: none; }
@@ -131,5 +135,4 @@
   & .rc-viewer-body { flex: 1; overflow: auto; background: #fff; }
   & .rc-viewer-img { display: block; width: max(100%, 1800px); max-width: none; height: auto; cursor: zoom-out; }
   & .rc-viewer-img.fit { width: 100%; cursor: zoom-in; }
-  & .rc-foot { color: var(--text-faint); font-size: var(--text-xs); }
 }
