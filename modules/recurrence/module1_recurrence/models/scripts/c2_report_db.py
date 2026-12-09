@@ -23,7 +23,8 @@ basis
 새 환자 (GPU 컴퓨터)
   python -m module1_recurrence.models.scripts.c2_report_db add --db <DB> --patient VH-X0001 --slide 슬라이드.svs [--fp32 --batch_size 16]
   python -m module1_recurrence.models.scripts.c2_report_db add --db <DB> --patient VH-X0001 --features 특징.h5
-Oncotype 일치: python -m module1_recurrence.models.scripts.c2_report_db agree --db <DB> --pseudo_rs data/tcga/pseudo_rs.csv
+Oncotype 일치: python -m module1_recurrence.models.scripts.c2_report_db agree --db <DB> --pseudo_rs data/tcga/pseudo_rs.csv \
+         [--charts <통합 화면>/modules/prescription/data/virtual_hospital/tcga/charts]
 확인: python -m module1_recurrence.models.scripts.c2_report_db show --db <DB> [--patient VH-T0005]
 """
 import argparse
@@ -260,26 +261,47 @@ def cmd_add(args):
 
 def cmd_agree(args):
     """TCGA 교차검증 결과(tcga_cv)의 위험 구간 × 유사 RS 구간 → meta oncotype_agreement.
-    유사 RS = TCGA RNA로 계산한 Oncotype 21개 유전자 공식 값(실제 RS 아님), 순위 상위 17% = high (RS > 25 상당)."""
+    유사 RS = TCGA RNA로 계산한 Oncotype 21개 유전자 공식 값(실제 RS 아님), 순위 상위 17% = high (RS > 25 상당).
+    --charts(가상 병원 tcga/charts)가 있으면 Oncotype 검사 권고 대상 환자만 센다 (groups · 비율 모두),
+    임상 위험(MINDACT) × 위험 구간으로도 센다 (by_clinical, 화면의 "임상 위험과 모델 예측이 다른 이유" 상자).
+    --charts가 없으면 검사 대상을 가릴 수 없어 전체로 센다."""
     import pandas as pd
 
     from module1_recurrence.models.scripts.c2_report_params import probability
 
     con = connect(args.db)
     p = params(con)
-    r = pd.DataFrame(con.execute("SELECT slide_id, score FROM results WHERE basis = 'tcga_cv'").fetchall(), columns=["slide_id", "score"])
+    r = pd.DataFrame(con.execute("SELECT patient_id, slide_id, score FROM results WHERE basis = 'tcga_cv'").fetchall(),
+                     columns=["patient_id", "slide_id", "score"])
     prob = probability(r.score.to_numpy(), p)
     r["group"] = np.where(prob < p["cuts"][0], "low", np.where(prob < p["cuts"][1], "intermediate", "high"))
     rs = pd.read_csv(args.pseudo_rs, index_col="patient_id").rs_group
     r["rs_high"] = r.slide_id.str[:12].map(rs).eq("high")
     r = r[r.slide_id.str[:12].isin(rs.index)]
-    groups = {g: {"n": int((r.group == g).sum()), "rs_high": int(r.rs_high[r.group == g].sum())} for g in ("low", "intermediate", "high")}
+    GROUPS = ("low", "intermediate", "high")
+    by_clinical, who = None, "TCGA HR+/HER2-"
+    if args.charts:
+        from module1_recurrence.models.scripts.c2_report import clinical, clinical_risk
+        from module1_recurrence.models.scripts.c2_report_export import chart_clinical
+
+        rows = {}
+        for pid in r.patient_id:
+            if (args.charts / pid / "expected" / "confirmed_state.json").is_file():
+                c = chart_clinical(args.charts / pid)
+                rows[pid] = (clinical_risk(c)["level"], clinical(c)[1][2][1])
+        e = r[r.patient_id.map(lambda x: x in rows and rows[x][1])].copy()
+        e["clin"] = e.patient_id.map(lambda x: rows[x][0])
+        by_clinical = {lv: {g: {"n": int(((e.clin == lv) & (e.group == g)).sum()),
+                                "rs_high": int(e.rs_high[(e.clin == lv) & (e.group == g)].sum())} for g in GROUPS}
+                       for lv in ("low", "high")}
+        r, who = e, "TCGA HR+/HER2- Oncotype 검사 권고 대상"
+    groups = {g: {"n": int((r.group == g).sum()), "rs_high": int(r.rs_high[r.group == g].sum())} for g in GROUPS}
     set_meta(con, "oncotype_agreement", {
-        "groups": groups, "n": len(r), "rs_high_share": round(float(r.rs_high.mean()), 4),
-        "source": f"TCGA HR+/HER2- {len(r)}명 (기관 단위 교차검증 H&E 값) · 유사 RS (RNA로 계산한 Oncotype 21개 유전자 공식, "
+        "groups": groups, "n": len(r), "rs_high_share": round(float(r.rs_high.mean()), 4), "by_clinical": by_clinical,
+        "source": f"{who} {len(r)}명 (기관 단위 교차검증 H&E 값) · 유사 RS (RNA로 계산한 Oncotype 21개 유전자 공식, "
                   "상위 17% = 고위험 · RS > 25 상당, 실제 RS 아님)"})
     con.commit()
-    print(json.dumps(groups), "->", args.db)
+    print(json.dumps({"groups": groups, "by_clinical": by_clinical}), "->", args.db)
 
 
 def cmd_show(args):
@@ -312,6 +334,7 @@ def main():
             sp.add_argument("--means", type=Path, help="means 결과 npz (없으면 결과만 넣음)")
         elif name == "agree":
             sp.add_argument("--pseudo_rs", type=Path, required=True, help="data/tcga/pseudo_rs.csv (pseudo_rs.py 결과)")
+            sp.add_argument("--charts", type=Path, help="가상 병원 tcga/charts (임상 위험별 일치 by_clinical)")
         elif name == "add":
             sp.add_argument("--patient", required=True)
             src = sp.add_mutually_exclusive_group(required=True)

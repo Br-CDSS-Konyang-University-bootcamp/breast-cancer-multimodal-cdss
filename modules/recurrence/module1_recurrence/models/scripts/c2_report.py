@@ -132,11 +132,13 @@ GROUP_SHORT = {"low": "저위험 (< 5%)", "intermediate": "중간 위험 (5–10
 
 
 def conclusion(c, conds, prob, group, risk, agree=None):
-    """결과 정리: 임상 위험 · Oncotype 검사 대상 · 모델 예측 → {headline, tone, text, agreement}."""
+    """결과 정리: 임상 위험 · Oncotype 검사 대상 · 모델 예측 → {headline, tone, text, strong, agreement, discordance}.
+    strong: text 안에서 굵게 보일 문장 (없으면 None)."""
     label, eligible = conds[2]
     reason = label[label.find("(") + 1:label.rfind(")")] if "(" in label else ""
     who = f"{c['id']} 환자는" if c.get("id") else "이 환자는"
     pr = f"{100 * prob:.1f}%"
+    strong = None
     if not eligible:
         unknown = "확인 필요" in label
         head = "Oncotype 검사 대상 확인 필요" if unknown else "Oncotype 검사 대상 아님"
@@ -146,8 +148,8 @@ def conclusion(c, conds, prob, group, risk, agree=None):
         tone = "muted"
     elif group == "low":
         head, tone = "Oncotype DX 저위험 예상", "low"
-        text = (f"{who} 10년 원격 재발 확률이 {pr}로 저위험(< 5%) 구간이라, Oncotype DX 결과도 저위험(RS ≤ 25)으로 "
-                "판단될 가능성이 높아 내분비 치료 단독이 권고될 가능성이 높습니다.")
+        strong = "Oncotype DX 결과도 저위험(RS ≤ 25)으로 판단될 가능성이 높아 내분비 치료 단독이 권고될 가능성이 높습니다."
+        text = f"{who} 10년 원격 재발 확률이 {pr}로 저위험(< 5%) 구간이라, {strong}"
         if risk["level"] == "high":
             text += " 다만 임상 위험이 높으므로 Oncotype DX 결과로 확인하는 것이 좋습니다."
     elif group == "high":
@@ -158,14 +160,43 @@ def conclusion(c, conds, prob, group, risk, agree=None):
     else:
         head, tone = "Oncotype DX 검사로 확인", "intermediate"
         text = f"{who} 10년 원격 재발 확률이 {pr}로 중간 위험(5–10%)이라 H&E만으로는 Oncotype 결과를 가늠하기 어렵습니다. Oncotype DX 검사로 확인하세요."
-    out = {"headline": head, "tone": tone, "text": text, "agreement": None}
+    out = {"headline": head, "tone": tone, "text": text, "strong": strong, "agreement": None, "discordance": None}
     if eligible and agree and agree["groups"].get(group, {}).get("n"):   # 검사 대상이 아니면 Oncotype 비교는 뺌
         g = agree["groups"][group]
         k = g["rs_high"] if group == "high" else g["n"] - g["rs_high"]
         side = "Oncotype 고위험 (RS > 25 상당)" if group == "high" else "Oncotype 고위험 아님 (RS ≤ 25 상당)"
-        out["agreement"] = {"pct": round(100 * k / g["n"]), "k": k, "n": g["n"], "side": side,
-                            "base_pct": round(100 * agree["rs_high_share"]), "source": agree["source"]}
+        pct, base = round(100 * k / g["n"]), round(100 * agree["rs_high_share"])
+        # 고위험 구간은 "맞을 확률" 대신 Oncotype 고위험 비율 (검사 대상 평균과 비교)
+        label = "Oncotype 고위험 비율" if group == "high" else "Oncotype 결과와 맞을 확률"
+        detail = (f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명 · 검사 대상 평균 {base}%의 약 {k / g['n'] / agree['rs_high_share']:.1f}배"
+                  if group == "high" else f"같은 구간 TCGA 검사 대상 {g['n']}명 중 {k}명이 {side}")
+        out["agreement"] = {"label": label, "pct": pct, "detail": detail, "k": k, "n": g["n"], "side": side,
+                            "base_pct": base, "source": agree["source"]}
+    if eligible:
+        out["discordance"] = discordance(risk, group, agree)
     return out
+
+
+LEVEL_KO = {"low": "저위험", "intermediate": "중간 위험", "high": "고위험"}
+
+
+def discordance(risk, group, agree=None):
+    """임상 위험과 모델 구간이 반대(임상 고 · 모델 저, 임상 저 · 모델 고)일 때 → {title, points}, 아니면 None.
+    ① 임상 위험과 모델이 보는 것 ② 처방은 Oncotype DX 기준 ③ 같은 경우의 TCGA 유사 RS 일치."""
+    lv = risk["level"]
+    if not ((lv == "high" and group == "low") or (lv == "low" and group == "high")):
+        return None
+    points = ["임상 위험은 종양 크기 · 등급 · 림프절만 보고, 모델은 Oncotype처럼 종양의 유전자 발현을 봅니다.",
+              "임상 위험은 참고 자료로 활용하고, 실제 처방은 Oncotype DX 결과를 기준으로 이뤄집니다."]
+    bc = ((agree or {}).get("by_clinical") or {}).get(lv)
+    if bc and bc[group]["n"]:
+        g = bc[group]
+        k = g["rs_high"] if group == "high" else g["n"] - g["rs_high"]
+        side = "고위험이었습니다." if group == "high" else "고위험이 아니었습니다."
+        points.append(f"같은 경우(임상 {LEVEL_KO[lv]} · 모델 {LEVEL_KO[group]})인 TCGA 검사 대상 환자 {g['n']}명 중 {k}명"
+                      f"({round(100 * k / g['n'])}%)이 Oncotype(유사 RS)에서도 {side}"
+                      + (" 다만 사례가 적습니다." if g["n"] < 10 else ""))
+    return {"title": "임상 위험과 모델 예측이 다른 이유", "points": points}
 
 
 def summarize(score, gene_z, c, note="", basis="", p=None, agree=None):
@@ -190,6 +221,10 @@ def summarize(score, gene_z, c, note="", basis="", p=None, agree=None):
            "hazard_ratio_vs_low": round(hr, 2), "type_contribution": ts.round(3).to_dict(),
            "top_genes": [{"gene": k, "type": g.type[k], "contribution": round(float(v), 4),
                           "role": "재발 위험" if g.weight[k] > 0 else "재발 저해"} for k, v in top.items()],
+           # 272개 전체 (기여 절댓값 큰 순): 화면에서 type별로 골라 보기
+           "genes": [{"gene": k, "type": g.type[k], "role": "재발 위험" if g.weight[k] > 0 else "재발 저해",
+                      "dz": round(float(dz[k]), 3), "contribution": round(float(dc[k]), 4), "rank": i + 1}
+                     for i, k in enumerate(dc.abs().sort_values(ascending=False).index)],
            "clinical_risk": risk, "oncotype_eligible": {"label": conds[2][0], "ok": conds[2][1]},
            "conclusion": conclusion(c, conds, prob, group, risk, agree),
            "conditions": [{"label": t, "ok": ok} for t, ok in conds], "note": note,
