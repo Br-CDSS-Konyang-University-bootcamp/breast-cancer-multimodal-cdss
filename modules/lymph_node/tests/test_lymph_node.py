@@ -86,6 +86,11 @@ def test_val_patient_and_cn1_warn(outputs):
     assert out["data"]["images"]["slide"] is None          # 그림 파일 없음 → None, 오류 아님
 
 
+def test_no_neoadjuvant_warning(outputs):
+    out = ln.run({"id": "BC-0427", "neoadjuvant": True}, {})   # 가상 병원 BCNB 환자는 모두 neoadjuvant로 옴
+    assert out["data"]["warnings"] == []
+
+
 def test_missing_result_is_not_an_error(outputs):
     out = ln.run({"id": "VH-B0500", "source": "BCNB"}, {})
     assert out["data"]["status"] == "no_result" and "찾지 못함" in out["data"]["reason"]

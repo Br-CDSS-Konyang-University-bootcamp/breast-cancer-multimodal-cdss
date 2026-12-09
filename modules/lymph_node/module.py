@@ -123,8 +123,8 @@ def run(patient: dict, results: dict) -> dict:
     cn = patient.get("imaging_cN")
     if cn and cn != "cN0":
         warnings.append(f"영상 {cn}: 이 모델은 영상 림프절 음성(cN0) 환자로만 학습해 이 환자에게는 맞지 않을 수 있음")
-    if patient.get("neoadjuvant"):
-        warnings.append("선행항암 환자: 예측은 선행항암 전 생검 기준이며, 선행항암 뒤 림프절 상태를 예측하지 않음")
+    # 선행항암 경고는 내지 않는다: 가상 병원은 수술 기록이 없으면 setting.phase를 neoadjuvant로 두어
+    # BCNB(수술 전 생검) 환자가 모두 neoadjuvant로 오기 때문 (2026-12-09)
 
     summary = f"{rec['risk_label']} · 전이 확률 {rec['p_node_positive']:.0%} (기준 {rec['threshold']:.0%})"
     data = {"status": "ok", "bcnb_id": f"BCNB-{pid}", "split": split, "result": rec,
