@@ -1,6 +1,7 @@
 // 통합 리포트 화면. mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 서버 report.run()이 만든 data.sections(모듈마다 한 칸)를 그대로 그립니다. 문장은 modules/report/module.py에서 만듭니다.
-// 배치는 시안 web/design/report.html: 위에 모듈마다 요약 칸(상태 · 결론 한 줄), 환자 정보, 아래 모듈별 자세한 칸.
+// 배치는 시안 web/design/report.html: 맨 위 "확인 필요"(data.checks, 없으면 숨김), 모듈마다 요약 칸(상태 · 결론 한 줄),
+// 환자 정보, 아래 모듈별 자세한 칸.
 // 시안의 S6/S3 탭 · LLM 요약 · 리포트 이력은 아직 결과에 없어 만들지 않습니다.
 const STATE_LABEL = { ok: null, no_result: "결과 없음", not_run: "실행 전", off: "해당 없음" };
 const TONE = { danger: "#c94545", warn: "#a86d14", ok: "#2f8f57", info: "#2f5bd6", neutral: "#7d8699" };
@@ -29,6 +30,8 @@ function printHtml(result) {
         ${s.source ? `<p class="source">출처 · ${esc(s.source)}</p>` : ""}
       </div>${fig}</div></section>`;
   }).join("");
+  const checks = (d.checks || []).length
+    ? `<div class="check"><b>확인 필요 ${d.checks.length}건</b><ul>${d.checks.map((c) => `<li><b>${esc(c.title)}</b> · ${esc(c.text)}</li>`).join("")}</ul></div>` : "";
   const title = `통합리포트_${p.id || "환자"}_${when.slice(0, 10)}`;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     @page { size: A4; margin: 14mm 12mm; }
@@ -50,17 +53,18 @@ function printHtml(result) {
     figure { margin: 0; max-width: 55mm; }
     figure img { max-width: 100%; max-height: 70mm; display: block; border: 1px solid #e3e7ee; }
     figcaption { font-size: 8pt; color: #465065; margin-top: 3px; }
+    .check { border: 1px solid #efc7c7; border-left: 4px solid #c94545; background: #fbeaea; border-radius: 4px; padding: 6px 12px; margin-bottom: 8px; break-inside: avoid; }
+    .check > b { color: #c94545; }
     footer { margin-top: 10px; padding: 6px 10px; background: #fbf1df; border-left: 4px solid #a86d14; font-size: 9pt; }
   </style></head><body>
     <header><h1>통합 리포트</h1><p class="patient">${esc(patientLine)}</p><p class="when">만든 시각 ${esc(when)}</p></header>
-    ${sections}
+    ${checks}${sections}
     <footer><b>연구용 참고 정보</b> · 진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</footer>
   </body></html>`;
 }
 
 export async function mount(root, ctx) {
   const { el, badge } = ctx.ui;
-  const upstream = root.querySelector('[data-slot="upstream"]');
   const out = root.querySelector('[data-slot="result"]');
   const pdfBtn = root.querySelector('[data-action="pdf"]');
   let last = null;
@@ -110,6 +114,16 @@ export async function mount(root, ctx) {
       el("dl", { class: "rp-info" }, rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
   }
 
+  // 맨 위 "확인 필요": 이 환자 자료에서 볼 것만 (서버 report.run()의 data.checks). 없으면 칸을 만들지 않음
+  function checkCard(list) {
+    if (!list || !list.length) return null;
+    return el("section", { class: "ui-card rp-check" },
+      el("h3", { class: "ui-section-title" }, `확인 필요 ${list.length}건`),
+      el("ul", { class: "rp-check-list" }, list.map((c) =>
+        el("li", {}, el("b", {}, c.title), el("span", {}, c.text),
+          c.module !== "patient" ? el("a", { href: "#", "data-go": c.module }, "자세히") : null))));
+  }
+
   function render(result) {
     const d = result.data || {};
     if (!Array.isArray(d.sections)) {
@@ -125,6 +139,7 @@ export async function mount(root, ctx) {
     root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
     const details = d.sections.map(sectionCard);
     out.replaceChildren(
+      checkCard(d.checks),
       el("div", { class: "rp-kpis" }, d.sections.map(kpiCard)),
       d.patient ? infoCard(d.patient, when) : null,
       el("h2", { class: "rp-h2" }, "모듈별 결과"),
@@ -138,17 +153,14 @@ export async function mount(root, ctx) {
     }
   }
 
-  async function showUpstream() {
+  // 저장된 리포트가 있으면 바로 그림 (앞 모듈 실행 목록은 요약 칸에 들어 있어 따로 표로 그리지 않음)
+  async function showSaved() {
     try {
       const all = await ctx.results();
-      const results = Object.values(all).filter((r) => r.module !== "report");
-      upstream.replaceChildren(results.length
-        ? el("table", { class: "ui-table" }, el("tbody", {}, results.map((r) =>
-            el("tr", {}, el("th", {}, r.module), el("td", {}, r.summary), el("td", { class: "ui-muted" }, r.created_at)))))
-        : el("p", { class: "ui-muted" }, "아직 실행한 모듈이 없습니다."));
       if (all.report) render(all.report);
     } catch (err) {
-      ctx.ui.renderError(upstream, err);
+      out.hidden = false;
+      ctx.ui.renderError(out, err);
     }
   }
 
@@ -157,7 +169,6 @@ export async function mount(root, ctx) {
     out.replaceChildren(el("p", { class: "ui-muted" }, "만드는 중…"));
     try {
       render(await ctx.run());
-      await showUpstream();
     } catch (err) {
       ctx.ui.renderError(out, err);
     }
@@ -178,5 +189,5 @@ export async function mount(root, ctx) {
     if (win.document.readyState === "complete") setTimeout(go, 200); else win.addEventListener("load", go);
   });
 
-  await showUpstream();
+  await showSaved();
 }
