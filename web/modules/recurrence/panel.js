@@ -75,9 +75,9 @@ export function mount(root, ctx) {
           el("p", { class: "rc-conc-head" }, cc.headline),
           el("p", { class: "rc-conc-text" }, ...strongText(cc.text, cc.strong))),
         ag ? el("div", { class: "rc-agree", title: ag.source },
-          el("span", { class: "rc-agree-label" }, "Oncotype 결과와 맞을 확률"),
+          el("span", { class: "rc-agree-label" }, ag.label || "Oncotype 결과와 맞을 확률"),
           el("span", { class: "rc-agree-pct" }, `${ag.pct}%`),
-          el("span", { class: "ui-muted" }, `같은 구간 TCGA ${ag.n}명 중 ${ag.k}명이 ${ag.side}`)) : null),
+          el("span", { class: "ui-muted" }, ag.detail || `같은 구간 TCGA ${ag.n}명 중 ${ag.k}명이 ${ag.side}`)) : null),
       // 임상 위험과 모델이 반대일 때만: 왜 다른지 · 같은 경우의 실제 비율 · 이 환자의 근거
       cc.discordance ? el("div", { class: "rc-disc" },
         el("p", { class: "rc-disc-title" }, cc.discordance.title),

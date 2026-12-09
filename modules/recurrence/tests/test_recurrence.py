@@ -94,6 +94,9 @@ def test_summary_with_oncotype_agreement(db):
         g = groups[rec["group"]]
         k = g["rs_high"] if rec["group"] == "high" else g["n"] - g["rs_high"]
         assert cc["agreement"]["pct"] == round(100 * k / g["n"])
+        # 고위험 구간은 "Oncotype 고위험 비율"(검사 대상 평균 대비), 나머지는 "맞을 확률"
+        assert cc["agreement"]["label"] == ("Oncotype 고위험 비율" if rec["group"] == "high" else "Oncotype 결과와 맞을 확률")
+        assert ("배" in cc["agreement"]["detail"]) == (rec["group"] == "high")
 
 
 def test_discordance_only_when_clinical_and_model_disagree():
