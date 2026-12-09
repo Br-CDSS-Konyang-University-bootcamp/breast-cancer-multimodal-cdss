@@ -104,3 +104,9 @@ def test_checks_empty_when_all_fine():
     rc = {"summary": "s", "data": {"status": "ok", "result": {"prob_10y": 0.05}, "warnings": []}}
     out = report.run({**BCNB, "histology": "IDC"}, {"lymph_node": r, "prescription": presc, "similar_cases": sc, "recurrence": rc})
     assert out["data"]["checks"] == []
+
+
+def test_section_keeps_module_created_at():
+    s = by_module(report.run(BCNB, {"lymph_node": ln(0.62, "전이 의심")}))
+    assert s["lymph_node"]["created_at"] == "2026-12-09T10:00:00+09:00"
+    assert s["recurrence"]["created_at"] is None
