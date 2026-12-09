@@ -150,6 +150,7 @@
   & .rc-agree { flex: 1 1 140px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 12px;
     border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
   & .rc-agree-label { font-size: 14px; font-weight: 700; color: var(--text-muted); }
+  & .rc-agree-base { font-size: 13px; color: var(--text-muted); }
   & .rc-agree-pct { font-size: 34px; font-weight: 800; color: var(--primary); line-height: 1.1; }
   & .rc-type { white-space: nowrap; padding: 0 8px; border-radius: 3px; background: var(--neutral-bg); color: var(--neutral); font-size: 12px; }
   & .rc-role { white-space: nowrap; font-size: 12px; font-weight: 700; }
