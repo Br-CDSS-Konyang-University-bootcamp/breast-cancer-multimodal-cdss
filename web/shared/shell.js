@@ -77,7 +77,9 @@ async function selectPatient(patientId) {
 
 function renderPatientBar() {
   const p = state.patient;
-  $("#patient-name").textContent = `${p.id} · ${p.age}세 · ${p.histology} · ${p.subtype}`;
+  // 빈 값("—" 또는 없음)은 빼고 이어 붙임
+  $("#patient-name").textContent = [p.id, p.age != null ? `${p.age}세` : null, p.histology, p.subtype]
+    .filter((v) => v && v !== "—").join(" · ");
   $("#patient-stage").textContent = `현재 단계 ${p.stage} ${p.stage_label}`;
 }
 

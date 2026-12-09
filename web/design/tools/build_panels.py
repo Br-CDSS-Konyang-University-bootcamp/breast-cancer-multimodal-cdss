@@ -75,22 +75,22 @@ FOOT = ('<footer class="cx-foot"><b>연구용 참고 정보</b>'
 
 # 모듈별 panel.html. 담당 · 연결 이름(data-action, data-slot)은 원래 파일과 같다.
 PANELS = {
-    "lymph_node": ("A", "림프절 전이 예측", "모듈 1 · 생검 H&amp;E → 수술 후 림프절 전이",
+    "lymph_node": ("A", "림프절 전이 예측", "생검 H&amp;E → 수술 후 림프절 전이",
                    '<button class="ui-btn ui-btn-primary" type="button" data-action="run">예측 결과 불러오기</button>',
                    "생검 H&amp;E 사진으로 수술 후 겨드랑이 림프절 전이 확률과 판정(저위험 / 전이 의심)을 보여 주고, "
                    "사진의 어느 곳이 확률을 올리고 내렸는지 표시합니다. 전이 개수는 예측하지 않습니다.",
                    '  <div class="ui-stack" data-slot="result" hidden></div>'),
-    "recurrence": ("C", "원격 재발 위험 예측", "",
+    "recurrence": ("C", "원격 재발 위험 예측", "수술 H&amp;E → 10년 원격 재발",
                    '<button class="ui-btn ui-btn-primary" type="button" data-action="run">다시 불러오기</button>',
                    "수술 H&amp;E 사진에서 재발 관련 유전자 272개의 발현을 예측해 <b>수술 후 10년 안에 먼 장기로 전이될 확률</b>을 보여 주고, "
                    "Oncotype DX 검사가 필요한 고위험 후보를 고르는 근거를 줍니다. Oncotype 결과가 아니며 항암 이득은 판단하지 않습니다.",
                    '  <div class="ui-stack" data-slot="result" hidden></div>'),
-    "similar_cases": ("D", "병리적 유사 환자 조회", "모듈 3 · 절제 H&amp;E + 임상 · TCGA-BRCA 673명",
+    "similar_cases": ("D", "병리적 유사 환자 조회", "절제 H&amp;E + 임상 · TCGA-BRCA 673명",
                       '<button class="ui-btn ui-btn-primary" type="button" data-action="run">유사 환자 찾기</button>',
                       "절제 H&amp;E와 임상 정보가 비슷한 과거 환자 10명을 찾아 그들이 받은 치료와 경과를 보여 줍니다. "
                       "과거 사례이며 치료 권고가 아닙니다.",
                       '  <div class="sc-grid" data-slot="result" hidden></div>'),
-    "prescription": ("공동", "처방 추천", "모듈 4 · 1단계 조건 확인 → 2단계 처방 선택",
+    "prescription": ("공동", "처방 추천", "1단계 조건 확인 → 2단계 처방 선택",
                      "",
                      "mini 화면 1(처방 조건 확인)과 화면 2(처방 추천 · 선택)를 그대로 엽니다. "
                      "추천마다 근거 지침과 급여 기준 원문이 붙습니다.",
@@ -98,7 +98,7 @@ PANELS = {
                      '    <div data-slot="error" hidden></div>\n'
                      '    <iframe class="mini-frame" data-slot="frame" title="mini 처방 화면"></iframe>\n'
                      '  </section>'),
-    "report": ("D", "통합 리포트", "R · 앞 모듈 결과 모음",
+    "report": ("D", "통합 리포트", "앞 모듈 결과 모음",
                '<button class="ui-btn" type="button" data-action="pdf" disabled title="리포트를 먼저 만드세요">PDF로 저장</button>'
                '<button class="ui-btn ui-btn-primary" type="button" data-action="run">리포트 만들기</button>',
                "앞 모듈(림프절 · 재발 · 유사 환자 · 처방) 결과를 모듈마다 한 칸으로 정리합니다. 숫자는 각 모듈 결과를 그대로 옮깁니다.",

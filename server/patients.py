@@ -20,7 +20,9 @@ SOURCES = (
     (VH / "tcga_recur" / "charts", "TCGA 재발", "전이", "재발 · 전이 치료"),
     (VH / "local" / "bcnb" / "charts", "BCNB", "S2", "진단 · 생검"),
 )
-HISTOLOGY = {"IDC": "침윤성 유관암(IDC)", "ILC": "침윤성 소엽암(ILC)"}
+# 화면에 보이는 조직형 이름 (한국어(원어)). 코드는 팀 사전 field_vocab.csv의 diagnosis.histology 값 5개
+HISTOLOGY = {"IDC": "침윤성 유관암(IDC)", "ILC": "침윤성 소엽암(ILC)", "invasive_NOS": "침윤성 유방암(NOS)",
+             "mucinous": "점액암(mucinous)", "metaplastic": "화생암(metaplastic)"}
 
 
 def _read(path: Path) -> dict:

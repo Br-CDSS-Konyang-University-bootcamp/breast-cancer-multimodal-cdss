@@ -136,7 +136,7 @@ export async function mount(root, ctx) {
     out.hidden = false;
     const when = d.generated_at || result.created_at || "-";
     const done = d.sections.filter((s) => s.state === "ok").length;
-    root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
+    root.querySelector(".cx-title .cx-mod").textContent = `생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
     const details = d.sections.map(sectionCard);
     // replaceChildren은 null을 "null" 글자로 넣으므로 없는 칸은 걸러서 넣음
     out.replaceChildren(...[
