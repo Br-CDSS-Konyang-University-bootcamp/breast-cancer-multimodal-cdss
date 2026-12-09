@@ -130,8 +130,9 @@ async function openModule(moduleId) {
       patient,
       module,
       ui,
-      run: () => api.run(moduleId, patient.id),
+      run: (inputs) => api.run(moduleId, patient.id, inputs),
       results: () => api.results(patient.id),
+      upload: (file, onProgress) => api.upload(patient.id, file, onProgress),
     };
     const cleanup = await panel.mount(root, ctx);
     if (state.openId === moduleId && typeof cleanup === "function") state.unmount = cleanup;

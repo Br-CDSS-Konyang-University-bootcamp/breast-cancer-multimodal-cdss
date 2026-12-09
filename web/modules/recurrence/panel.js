@@ -1,6 +1,8 @@
 // 원격 재발 위험 예측 화면 (담당 C). mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 결과 모양은 modules/recurrence/module.py run() → data {status, result, image, warnings}
-// result: c2_report_export.py가 만든 JSON (prob_10y_distant, group, cuts, conditions, type_contribution, top_genes, ...)
+//   status ok          result: 리포트 값 (prob_10y_distant, group, cuts, conditions, type_contribution, patient_status, ...)
+//   status need_slide  새 환자 (DB에 H&E 특징 · 결과 없음) → 슬라이드 경로를 넣어 ctx.run({ slide })로 분석
+//   status no_db       DB 파일 없음
 export function mount(root, ctx) {
   const { el, badge } = ctx.ui;
   const out = root.querySelector('[data-slot="result"]');
@@ -52,17 +54,137 @@ export function mount(root, ctx) {
       el("p", { class: "ui-muted" }, "SD = 환자 간 재발 점수 차이의 표준편차. type 값을 모두 더하면 저위험 평균 대비 점수가 됩니다 (확률이 아님)."));
   }
 
+  // 그림 크게 보기: 화면을 덮는 창에 크게(최소 1800px) 띄우고 마우스 휠로 내려 봄 (Shift+휠은 옆으로). 그림을 누르면 창 너비에 맞춤 ↔ 크게, Esc · ✕ · 바깥 클릭으로 닫음
+  function openViewer(src, alt) {
+    const img = el("img", { src, alt, class: "rc-viewer-img", title: "누르면 창 너비에 맞춤 / 크게" });
+    img.addEventListener("click", () => img.classList.toggle("fit"));
+    const close = el("button", { class: "ui-btn rc-viewer-close", type: "button", "aria-label": "닫기" }, "✕ 닫기");
+    const dlg = el("dialog", { class: "rc-viewer" },
+      el("div", { class: "rc-viewer-bar" }, el("span", {}, "마우스 휠로 내려 보기 · Shift+휠로 옆으로 · 그림을 누르면 창에 맞춤"), close),
+      el("div", { class: "rc-viewer-body" }, img));
+    close.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => dlg.remove());
+    root.append(dlg);
+    dlg.showModal();
+  }
+
   function figureCard(src) {
     if (!src) return card(null, "유전자 설명 그림", el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다."));
+    const alt = "유전자 type별 발현 차이 · 가중치 · 재발 점수 기여";
+    const img = el("img", { src, alt, class: "rc-zoomable", title: "눌러서 크게 보기" });
+    img.addEventListener("click", () => openViewer(src, alt));
     return card(null, "유전자 설명 그림",
-      el("figure", { class: "rc-figure" }, el("img", { src, alt: "유전자 type별 발현 차이 · 가중치 · 재발 점수 기여" }),
+      el("figure", { class: "rc-figure" }, img,
         el("figcaption", {}, "① 유전자 발현 차이(0 = 저위험 환자 평균) × ② 가중치 = ③ 재발 점수 기여. "
-          + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체. 유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다.")));
+          + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체. 유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다. "
+          + "그림을 누르면 크게 볼 수 있습니다.")));
+  }
+
+  // 새 환자: 수술 H&E 슬라이드를 고르거나 끌어 놓음 → 서버에 올림(ctx.upload) → 특징 추출(GPU, 약 5분) → DB 저장 → 결과
+  // .mrxs · .vms는 파일 여러 개(폴더)로 된 형식이라 올릴 수 없어 서버 경로로 넣는다
+  const ONE_FILE = [".svs", ".ndpi", ".tif", ".tiff", ".scn", ".bif"];
+  const ext = (name) => (name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
+  const size = (n) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} GB` : `${(n / 1024 ** 2).toFixed(1)} MB`);
+
+  function slideCard(d) {
+    let chosen = null;
+    const picker = el("input", { type: "file", accept: ONE_FILE.join(","), hidden: true });
+    const findBtn = el("button", { class: "ui-btn", type: "button" }, "파일 찾기…");
+    const fileLine = el("p", { class: "rc-drop-file" }, "선택한 파일 없음");
+    const drop = el("div", { class: "rc-drop", tabindex: "0", role: "button", "aria-label": "H&E 슬라이드 파일 끌어 놓기 또는 찾기" },
+      el("div", { class: "rc-drop-icon", "aria-hidden": "true" }, "⇪"),
+      el("p", { class: "rc-drop-main" }, "H&E 슬라이드 파일을 여기로 끌어 놓거나"),
+      findBtn, fileLine,
+      el("p", { class: "ui-muted" }, `한 파일 형식: ${ONE_FILE.join(" ")} (사진 · PNG · JPG는 배율 정보가 없어 쓸 수 없음)`));
+    const startBtn = el("button", { class: "ui-btn ui-btn-primary", type: "button", disabled: true }, "H&E 분석 시작");
+    // 분석 가능: 예상 시간 (GPU 약 5분 / GPU 없으면 몇 시간), 불가능: 이유
+    const cpu = d.extract_device === "cpu";
+    const why = el("p", { class: d.extract_ready ? (cpu ? "rc-why warn" : "rc-why") : "rc-why bad" },
+      d.extract_ready ? `파일을 고르면 시작할 수 있습니다 · ${d.extract_note}` : `이 컴퓨터에서는 분석할 수 없음: ${d.extract_note}`);
+    const waiting = cpu ? `H&E 특징 추출 · 분석 중… (${d.extract_note}. 창을 닫지 마세요)`
+      : "H&E 특징 추출 · 분석 중… (GPU 약 5분, 창을 닫지 마세요)";
+
+    function choose(file) {
+      if (!file) return;
+      const e = ext(file.name);
+      if (!ONE_FILE.includes(e)) {
+        chosen = null;
+        fileLine.textContent = [".mrxs", ".vms"].includes(e)
+          ? `${file.name}: 파일 여러 개로 된 형식이라 올릴 수 없음 → 아래 "서버에 있는 파일 경로로 넣기"`
+          : `${file.name}: 전체 슬라이드 파일(${ONE_FILE.join(" ")})이 아님`;
+        fileLine.className = "rc-drop-file bad";
+      } else {
+        chosen = file;
+        fileLine.textContent = `${file.name} · ${size(file.size)}`;
+        fileLine.className = "rc-drop-file ok";
+      }
+      startBtn.disabled = !(chosen && d.extract_ready);
+    }
+
+    findBtn.addEventListener("click", (e) => { e.stopPropagation(); picker.click(); });
+    drop.addEventListener("click", () => picker.click());
+    drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } });
+    picker.addEventListener("change", () => choose(picker.files[0]));
+    for (const t of ["dragenter", "dragover"]) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); });
+    for (const t of ["dragleave", "drop"]) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+    drop.addEventListener("drop", (e) => choose(e.dataTransfer.files[0]));
+
+    startBtn.addEventListener("click", async () => {
+      if (!chosen) return;
+      out.replaceChildren(el("p", { class: "ui-muted" }, `${chosen.name} 올리는 중… 0%`));
+      try {
+        const up = await ctx.upload(chosen, (f) => { out.firstChild.textContent = `${chosen.name} 올리는 중… ${Math.round(f * 100)}%`; });
+        runNow({ slide: up.path, uploaded: true }, waiting);
+      } catch (err) {
+        ctx.ui.renderError(out, err);
+      }
+    });
+
+    // 앱 서버 컴퓨터에 이미 있는 파일 (.mrxs처럼 폴더째인 형식, 또는 큰 파일을 다시 올리지 않을 때)
+    const pathInput = el("input", { class: "rc-input", type: "text", placeholder: "예: D:\\slides\\229.mrxs  또는  /home/사용자/slides/229.mrxs",
+      "aria-label": "서버 컴퓨터의 H&E 슬라이드 경로" });
+    const pathBtn = el("button", { class: "ui-btn", type: "button", disabled: !d.extract_ready }, "이 경로로 분석");
+    pathBtn.addEventListener("click", () => {
+      const slide = pathInput.value.trim();
+      if (!slide) return pathInput.focus();
+      runNow({ slide }, waiting);
+    });
+
+    return card(null, "새 환자 · H&E 슬라이드 넣기",
+      el("p", {}, d.reason),
+      drop, picker,
+      el("div", { class: "rc-start" }, startBtn, why),
+      // 파일 경로로 넣기: 입력칸은 늘 보이고, 사용법은 처음에 펼쳐져 있다가 "사용법"을 누르면 접힘
+      el("div", { class: "rc-path" },
+        el("p", { class: "rc-path-title" }, "파일 경로로 넣기 (.mrxs 등)"),
+        el("div", { class: "rc-input-row" }, pathInput, pathBtn),
+        el("details", { class: "rc-help", open: true }, el("summary", {}, "사용법"),
+          el("ol", { class: "rc-howto" },
+            el("li", {}, el("b", {}, "언제 쓰나: "), ".mrxs처럼 파일 여러 개(.mrxs 파일 + 같은 이름 폴더)로 된 슬라이드, "
+              + "또는 수 GB 파일을 다시 올리지 않고 바로 분석할 때."),
+            el("li", {}, el("b", {}, "어느 컴퓨터 기준인가: "), "이 화면의 서버(python -m server.app)를 켠 컴퓨터입니다. "
+              + "내 PC에서 켰으면 내 PC 경로, GPU 서버에서 켰으면 GPU 서버 경로(/home/…)를 적습니다."),
+            el("li", {}, el("b", {}, "경로 복사 (Windows): "), "파일 탐색기에서 슬라이드 파일을 오른쪽 클릭 → ",
+              el("b", {}, "경로로 복사"), " (또는 Ctrl+Shift+C) → 위 칸에 붙여넣기. 앞뒤 따옴표는 그대로 둬도 됩니다."),
+            el("li", {}, el("b", {}, ".mrxs: "), ".mrxs 파일의 경로를 적습니다. 같은 폴더에 같은 이름의 데이터 폴더(예: 229.mrxs 옆 229/)가 있어야 합니다."),
+            el("li", {}, el("b", {}, "확인: "), "\"이 경로로 분석\"을 누르면 파일이 있는지 · 형식이 맞는지 먼저 확인하고, 틀리면 이유가 바로 나옵니다.")))),
+      el("p", { class: "ui-muted" }, "특징 추출은 GPU에서 약 5분. 한 번 넣으면 DB에 남아 다음부터는 바로 보입니다."));
+  }
+
+  function statusBadge(st) {
+    return badge(st.label, st.kind === "existing" ? "info" : st.kind === "new" ? "ok" : "warn");
   }
 
   function render(record) {
     const d = record.data || {};
     out.hidden = false;
+    if (d.status === "need_slide") {
+      out.replaceChildren(
+        el("section", { class: "ui-card rc-head" }, el("div", { class: "ui-row" }, statusBadge(d.patient_status))),
+        slideCard(d));
+      return;
+    }
     if (d.status !== "ok") {
       out.replaceChildren(el("section", { class: "ui-card" },
         el("h3", { class: "ui-section-title" }, record.summary),
@@ -73,7 +195,9 @@ export function mount(root, ctx) {
     out.replaceChildren(
       el("section", { class: "ui-card rc-head" },
         el("div", { class: "ui-card-head" }, el("h3", { class: "ui-section-title" }, rec.title),
-          el("span", { class: "ui-muted" }, record.created_at || ""))),
+          el("span", { class: "ui-muted" }, record.created_at || "")),
+        el("div", { class: "ui-row" }, statusBadge(rec.patient_status),
+          el("span", { class: "ui-muted" }, `슬라이드 ${rec.patient_status.slide_id} · DB 저장 ${rec.patient_status.saved_at}`))),
       ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
       conditionsCard(rec),
       el("div", { class: "ui-grid" }, probCard(rec), evidenceCard(rec)),
@@ -81,17 +205,17 @@ export function mount(root, ctx) {
       el("p", { class: "rc-foot" }, `${rec.model.name} · ${rec.model.encoder} · ${rec.model.scores_file}`));
   }
 
-  async function runNow() {
+  async function runNow(inputs, waiting = "DB에서 불러오는 중…") {
     out.hidden = false;
-    out.replaceChildren(el("p", { class: "ui-muted" }, "불러오는 중…"));
+    out.replaceChildren(el("p", { class: "ui-muted" }, waiting));
     try {
-      render(await ctx.run());
+      render(await ctx.run(inputs));
     } catch (err) {
       ctx.ui.renderError(out, err);
     }
   }
 
-  root.querySelector('[data-action="run"]').addEventListener("click", runNow);
-  // 이 환자로 이미 실행한 결과가 있으면 바로 보여 줌
-  Promise.resolve(ctx.results?.()).then((all) => { if (all && all.recurrence) render(all.recurrence); }).catch(() => {});
+  root.querySelector('[data-action="run"]').addEventListener("click", () => runNow());
+  // 열면 바로 DB에서 읽음 → 기존 환자(결과 있음)인지 새 환자(H&E 필요)인지 곧바로 보임
+  runNow();
 }

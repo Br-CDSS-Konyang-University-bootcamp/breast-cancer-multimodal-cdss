@@ -68,7 +68,9 @@ web/
      // ctx.module    사이드바 정보 (id, title, kind, stage, owner)
      // ctx.ui        공용 도구 (shared/ui.js)
      // ctx.run()     서버에서 이 모듈 실행 → {module, patient_id, created_at, summary, data}
+     //               ctx.run({...})처럼 추가 입력을 주면 module.py의 run(patient, results, inputs)로 감
      // ctx.results() 이 환자로 실행한 모든 모듈 결과 {모듈 id: 결과}
+     // ctx.upload(file, onProgress)  파일을 서버(runs/<환자>/uploads/)에 올림 → {path, size}
      const timer = setInterval(() => {}, 1000);
      return () => clearInterval(timer);   // 정리 함수 (없으면 안 돌려줘도 됨)
    }

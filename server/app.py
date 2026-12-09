@@ -7,7 +7,10 @@ web/ 파일을 그대로 보여 주고, /api/ 아래로 환자 · 모듈 · 결�
     GET  /api/patients                    환자 명단
     GET  /api/modules?patient=<id>        사이드바 목록 (실행 못 하면 disabled_reason)
     GET  /api/results?patient=<id>        그 환자로 실행한 모듈 결과
-    POST /api/modules/<모듈>/run          {"patient_id": "<id>"} → 실행 결과 (runs/에 저장)
+    POST /api/modules/<모듈>/run          {"patient_id": "<id>", "inputs": {...}?} → 실행 결과 (runs/에 저장)
+                                          inputs는 화면이 주는 추가 입력 (예: 새 슬라이드 경로). 받는 모듈만 씀
+    POST /api/upload?patient=<id>&name=<파일 이름>   본문 = 파일 바이트 그대로 → runs/<환자>/uploads/에 저장, {"path"}
+                                          (예: 화면에서 고르거나 끌어 놓은 H&E 슬라이드. 저장 경로를 inputs로 다시 넘김)
 """
 from __future__ import annotations
 
@@ -63,12 +66,20 @@ def make_handler(modules: dict[str, ModuleType]) -> type[BaseHTTPRequestHandler]
                     return self._json(200, registry.listing(modules, self._patient(query.get("patient", [""])[0])))
                 if method == "GET" and parts == ["api", "results"]:
                     return self._json(200, registry.results(self._patient(query.get("patient", [""])[0])["id"]))
+                if method == "POST" and parts == ["api", "upload"]:
+                    patient = self._patient(query.get("patient", [""])[0])
+                    size = int(self.headers.get("Content-Length") or 0)
+                    path = registry.save_upload(patient["id"], query.get("name", [""])[0], self.rfile, size)
+                    return self._json(200, {"path": str(path), "size": size})
                 if method == "POST" and len(parts) == 4 and parts[1] == "modules" and parts[3] == "run" and parts[2] in modules:
-                    patient = self._patient(str(self._body().get("patient_id", "")))
-                    return self._json(200, registry.run(modules, parts[2], patient))
+                    body = self._body()
+                    patient = self._patient(str(body.get("patient_id", "")))
+                    return self._json(200, registry.run(modules, parts[2], patient, body.get("inputs")))
                 raise NotFound("없는 주소")
             except NotFound as e:
                 self._json(404, {"error": str(e)})
+            except ValueError as e:      # 잘못된 업로드 이름 · 크기 등
+                self._json(400, {"error": str(e)})
             except registry.NotRunnable as e:
                 self._json(409, {"error": str(e)})
             except Exception as e:  # 모듈 오류가 서버를 멈추지 않게 화면으로 돌려준다

@@ -74,5 +74,36 @@
   & .rc-figure { margin: 0; }
   & .rc-figure img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
   & .rc-figure figcaption { color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2); }
+  & .rc-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; text-align: center;
+    border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface-muted); cursor: pointer; }
+  & .rc-drop:hover, & .rc-drop:focus-visible, & .rc-drop.over { border-color: var(--accent-predict); background: var(--cx-blue-soft); outline: none; }
+  & .rc-drop p { margin: 0; }
+  & .rc-drop-icon { font-size: 26px; line-height: 1; color: var(--accent-predict); }
+  & .rc-drop-main { font-weight: 700; }
+  & .rc-drop-file { font-size: 13px; color: var(--text-muted); }
+  & .rc-drop-file.ok { color: var(--ok); font-weight: 700; }
+  & .rc-drop-file.bad { color: var(--danger); font-weight: 700; }
+  & .rc-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  & .rc-why { margin: 0; font-size: 13px; color: var(--text-muted); }
+  & .rc-why.warn { color: var(--warn); font-weight: 700; }
+  & .rc-why.bad { color: var(--danger); }
+  & .rc-howto { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--text-muted); display: grid; gap: 4px; }
+  & .rc-howto b { color: var(--text); }
+  & .rc-path { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+  & .rc-path-title { margin: 0; font-weight: 700; font-size: 14px; }
+  & .rc-help summary { cursor: pointer; font-size: 13px; color: var(--text-muted); width: fit-content; }
+  & .rc-input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  & .rc-input { flex: 1; min-width: 240px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font: inherit; }
+  & .rc-input:disabled { background: var(--surface-muted); }
+  & .rc-zoomable { cursor: zoom-in; }
+  & .rc-viewer { width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 0; border: none; border-radius: var(--radius);
+    display: flex; flex-direction: column; }
+  & .rc-viewer:not([open]) { display: none; }
+  & .rc-viewer::backdrop { background: rgb(10 15 30 / .6); }
+  & .rc-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px;
+    border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 13px; }
+  & .rc-viewer-body { flex: 1; overflow: auto; background: #fff; }
+  & .rc-viewer-img { display: block; width: max(100%, 1800px); max-width: none; height: auto; cursor: zoom-out; }
+  & .rc-viewer-img.fit { width: 100%; cursor: zoom-in; }
   & .rc-foot { color: var(--text-faint); font-size: var(--text-xs); }
 }
