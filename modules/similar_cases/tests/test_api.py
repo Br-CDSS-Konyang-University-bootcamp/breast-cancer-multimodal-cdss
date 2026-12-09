@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import jsonschema
+import pytest
 import numpy as np
 import pandas as pd
 
@@ -170,3 +171,43 @@ def test_rank_label_survives_neighbour_loop():
     q = {"subtype": "HR+/HER2-", "pt_group": "T2", "pn_group": "N1", "age": 60}
     res = find_similar(db, q, db.emb["vec_matched"][0], k=3, exclude_pids=["TCGA-XX-0000"])
     assert res["query"]["rank"] == "he_age" and [n["rank"] for n in res["neighbors"]] == [1, 2, 3]
+
+
+def _write_h5(path, tumor_ratio, n_cells, d=8, seed=1):
+    h5py = pytest.importorskip("h5py")
+    rng = np.random.default_rng(seed)
+    with h5py.File(path, "w") as f:
+        f["features"] = rng.normal(size=(len(n_cells), d)).astype(np.float32)
+        f["tumor_ratio"] = np.asarray(tumor_ratio, np.float32)
+        f["n_cells"] = np.asarray(n_cells, np.int64)
+    return path
+
+
+def test_embed_h5_falls_back_to_all_tiles(tmp_path):
+    from retrieval.api import embed_h5, embed_h5_info, site_vectors
+    good = _write_h5(tmp_path / "good.h5", [0.9, 0.8, 0.1], [100, 100, 100])
+    bad = _write_h5(tmp_path / "bad.h5", [0.05, 0.1, 0.0], [100, 100, 100])  # no tile with >= 50 tumour nuclei
+    g = embed_h5_info(good)
+    assert g["tiles"] == "matched" and g["n_tiles"] >= 1
+    b = embed_h5_info(bad)
+    assert b["tiles"] == "all" and b["n_tiles"] == 3
+    assert abs(float((b["vector"] ** 2).sum()) - 1) < 1e-5
+    with pytest.raises(ValueError):
+        embed_h5(bad, fallback=False)
+    assert len(site_vectors([good, bad], tiles="matched")) == 1  # same kind of tiles as the query only
+    assert len(site_vectors([good, bad], tiles="all")) == 2
+
+
+def test_all_tile_fallback_is_shown():
+    db = tiny_db()
+    q = {"patient_ref": "new", "subtype": "HR+/HER2-", "pt_group": "T2", "pn_group": "N1", "age": 52,
+         "slide_tiles": "all"}
+    res = find_similar(db, q, db.emb["vec_matched"][0], k=3)
+    jsonschema.validate(res, SCHEMA)
+    assert res["query"]["slide_tiles"] == "all"
+    assert any("조직 전체 타일" in x for x in res["context_notes"])
+    assert "조직 전체 타일" in render_card(res)
+    plain = find_similar(db, {**q, "slide_tiles": "matched"}, db.emb["vec_matched"][0], k=3)
+    assert plain["query"]["slide_tiles"] == "matched" and not plain["context_notes"]
+    no_slide = find_similar(db, q, None, k=3)
+    assert no_slide["query"]["slide_tiles"] is None and not no_slide["context_notes"]

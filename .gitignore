@@ -12,6 +12,8 @@
 *.pt
 *.pth
 *.part
+# 예외: 유사 환자 검색 DB (TCGA 공개 데이터에서 만든 8MB, 팀 동의 12/9). PROJECT.md 3-4
+!modules/similar_cases/db/hoptimus_v7/*.npz
 
 # 파이썬 · 시험 캐시, 가상환경
 __pycache__/

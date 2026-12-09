@@ -7,6 +7,8 @@
   병기 상황)을 쓰고, 없으면 환자 정보 칸(subtype, age, 있으면 pt · pn)만 쓴다. pT · pN을 모르면 아형만으로 거른다.
   확정 파일은 형식(items.*.confirmed)만 읽고 처방 모듈 코드는 불러오지 않는다.
 - 사진: 환자 칸 `slide_h5`(팀 모듈 1 형식 .h5 경로)가 있으면 사진까지 비교하고, 없으면 임상 조건과 나이로 순위를 매긴다.
+  4-B 종양 타일 규칙을 통과하는 타일이 없으면 조직 전체 타일로 대신하고 결과에 주의 문구를 붙인다
+  (다른 병원 슬라이드에서 흔함: BCNB 외부 검증에서 44%).
 - 필요한 것 (git에 없음): db/hoptimus_v7/ 검색 DB, 파이썬 패키지 numpy · pandas (h5 검색은 h5py).
 """
 from __future__ import annotations
@@ -53,7 +55,9 @@ def run(patient: dict, results: dict) -> dict:
     query, source = make_query(patient, api)
     vec = None
     if patient.get("slide_h5"):
-        vec = api.query_vector(_db, api.embed_h5(patient["slide_h5"]))
+        info = api.embed_h5_info(patient["slide_h5"])  # 종양 타일이 없으면 조직 전체 타일 (주의 문구가 붙음)
+        query["slide_tiles"] = info["tiles"]
+        vec = api.query_vector(_db, info["vector"])
     res = api.find_similar(_db, query, vec, K)
     s = res["summary"]
     q = res["query"]
