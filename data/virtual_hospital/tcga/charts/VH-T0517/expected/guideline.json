@@ -1,0 +1,40 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0517",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-LAL"
+  ],
+  "expected_chunks": [
+    "esmo-ebc-2024-02-hrpos-5d1b15",
+    "esmo-ebc-2024-02-hrpos-941c55",
+    "esmo-ebc-2024-02-hrpos-6308eb"
+  ],
+  "expected_algorithm": [
+    "esmo-ebc-2024-02-fig4-a14908"
+  ],
+  "not_expected": [
+    "esmo-ebc-2024-02-hrpos-ca0c8d"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "HR-positive, HER2-negative EBC",
+      "page": 172
+    },
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "Figure 4. Role of adjuvant endocrine therapy in HR-positive EBC.",
+      "page": 165
+    }
+  ],
+  "status": "draft",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "[E-LAL] Luminal A-like 저위험 → ET만 (941c55 'ChT 필요 없음'). 그림 4 폐경별 경로. Ki-67은 합성값(Y-04)"
+}

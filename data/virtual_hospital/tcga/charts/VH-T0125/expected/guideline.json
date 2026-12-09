@@ -1,0 +1,44 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0125",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-TN2",
+    "E-TNB"
+  ],
+  "expected_chunks": [
+    "esmo-ebc-2024-02-tnbc-725b0b",
+    "esmo-ebc-2024-02-tnbc-4b300b",
+    "esmo-ebc-2024-02-tnbc-83cc1d"
+  ],
+  "expected_algorithm": [
+    "esmo-ebc-2024-02-fig7-304a0f"
+  ],
+  "not_expected": [
+    "esmo-ebc-2024-02-tnbc-777c34",
+    "esmo-ebc-2024-02-tnbc-d13ffd",
+    "esmo-ebc-2024-02-tnbc-cd090b",
+    "esmo-ebc-2024-02-tnbc-2b961c"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "TNBC",
+      "page": 173
+    },
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "Figure 7. Management of early TNBC.",
+      "page": 170
+    }
+  ],
+  "status": "draft",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "[E-TN2] C 확인 필요: 그림 7은 cT1c 이상·N+를 선행요법 경로로 그린다. 수술을 먼저 한 환자는 그림 7의 수술 먼저 갈래 잎 '>pT1b any pN → 6-8 cycles systemic ChT'(304a0f)로 봄. 선행 pembrolizumab 경로(777c34·d13ffd)와 선행 뒤 잔존암 capecitabine(cd090b)은 받지 않은 선행요법이 전제라 아님 / [E-TNB] 1년 보조 olaparib (83cc1d, 그림 7 304a0f의 gBRCA1/2m 갈래)"
+}

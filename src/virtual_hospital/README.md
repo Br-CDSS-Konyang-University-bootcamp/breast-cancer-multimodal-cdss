@@ -85,6 +85,7 @@ tests/virtual_hospital/               ← git
 | 2 | `python -m src.virtual_hospital.scripts.tcga_recur` | 1단계와 같은 원본 (TCGA ①을 다시 계산해 씀) | `tcga_recur/` | 1단계 뒤 |
 | 3 | `python -m src.virtual_hospital.scripts.bcnb` | `local/bcnb_raw/`, `source/`(Allred·폐경 분포) | `local/bcnb/`, `local/reports/` | BCNB 원자료를 받은 사람만 |
 | 4 | `python -m src.virtual_hospital.scripts.confirmed` | 1~3단계의 `charts/*/expected/` | 차트마다 `expected/confirmed_state.json`, `reports/confirmed.md` | **마지막에** (1·2단계가 차트 폴더를 새로 만들어서) |
+| 4-1 | `python -m src.virtual_hospital.scripts.esmo_answer` (`--check`) | `tcga/charts/*/expected/confirmed_state.json`, `rules/esmo_path_rules.csv`, C의 ESMO 청크 파일 | TCGA ① 차트마다 `expected/guideline.json` (ESMO 경로 답지, C 형식, C 검수 전 `draft`; 경로를 정할 수 없는 환자는 `unresolved`), `reports/esmo_answer_summary.csv` | 4단계 뒤 (1단계가 차트 폴더를 새로 만들어서). 추천·검색 코드를 불러 쓰지 않는다 |
 | 5 | `python -m pytest tests/virtual_hospital` | 위 결과 | — | 만들 때마다 |
 | 6 | `python scripts/embed_slides.py <h5 폴더> <출력.npz>` (GPU 서버에 파일만 복사해 실행) | 타일 벡터 `.h5` (GPU 서버의 `tcga_all/features`, `bcnb-ln-module2/outputs/features_hoptimus0`) | `local/features/<묶음>_hoptimus0.npz` | 타일 벡터가 바뀔 때. 저장소 없이 파일 하나만 서버에 복사해 돌림 |
 | 7 | `python -m src.virtual_hospital.scripts.db build` | 1~4단계 결과, `local/features/` | `local/virtual_hospital.db` | 1~6단계 뒤. 매번 새로 만듦. 확인: `python -m src.virtual_hospital.scripts.db info` |

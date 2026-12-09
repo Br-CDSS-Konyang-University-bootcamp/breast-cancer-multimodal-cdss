@@ -1,0 +1,42 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0667",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-TN1"
+  ],
+  "expected_chunks": [
+    "esmo-ebc-2024-02-tnbc-725b0b",
+    "esmo-ebc-2024-02-tnbc-4b300b"
+  ],
+  "expected_algorithm": [
+    "esmo-ebc-2024-02-fig7-8ccb0b"
+  ],
+  "not_expected": [
+    "esmo-ebc-2024-02-tnbc-777c34",
+    "esmo-ebc-2024-02-tnbc-d13ffd",
+    "esmo-ebc-2024-02-tnbc-cd090b",
+    "esmo-ebc-2024-02-tnbc-2b961c"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "TNBC",
+      "page": 173
+    },
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "Figure 7. Management of early TNBC.",
+      "page": 170
+    }
+  ],
+  "status": "draft",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "[E-TN1] 그림 7 cT1a-b N0 → 수술 → pT1b pN0 → 6-8주기 ChT. 수술 뒤 보조 ICI 단독은 권하지 않음(2b961c [V, D])"
+}
