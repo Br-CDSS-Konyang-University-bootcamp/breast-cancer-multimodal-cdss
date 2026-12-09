@@ -4,13 +4,13 @@
 
 ```
 web/
-├─ index.html              화면 껍데기 (사이드바 · 환자 바 · 작업 영역)  ← 공용
+├─ index.html              화면 껍데기 (위 막대 · 사이드바 · 경로 줄 · 작업 영역, 시안 뼈대)  ← 공용
 ├─ shared/                 ← 공용: 고치기 전에 팀과 합의
 │  ├─ tokens.css           디자인 값: 색 · 글꼴 · 글자 크기 · 간격 · 모서리
 │  ├─ base.css             껍데기 배치(shell-) + 공용 부품(ui-): 카드 · 버튼 · 배지 · 표 · 알림
 │  ├─ ui.js                공용 도구: el() · badge() · keyValue() · renderResult() · renderError()
 │  ├─ api.js               서버 호출
-│  └─ shell.js             환자 고르기 · 사이드바 · 모듈 화면 열기
+│  └─ shell.js             환자 고르기 · 단계 묶음 · 사이드바 상태 표시 · 모듈 화면 열기
 ├─ modules/<id>/           ← 모듈 담당자가 자유롭게 편집
 │  ├─ panel.html           배치 (조각 HTML)
 │  ├─ panel.css            이 화면만의 스타일

@@ -2,6 +2,8 @@
 
 통합 화면의 **모양 기준**이에요. 화면 7개를 한 가지 모양으로 맞춘 시안과, 그 모양을 모듈 화면(`web/modules/<id>/`)에 입히는 도구가 있어요. (2026-12-09, 디자인 틀 담당 D)
 
+통합 화면의 **뼈대**(위 남색 막대 · 흰 사이드바 · 경로 줄)는 이미 이 시안대로 바뀌었어요 (`web/index.html`, `web/shared/`). 각 모듈 담당자는 **12절 순서대로** 자기 화면 안쪽만 시안에 맞추면 돼요.
+
 이 폴더에서 두 가지를 해요.
 1. **시안 보기:** 서버를 켜고 `http://127.0.0.1:8000/design/index.html`을 열어요. 예시 데이터로 만든 완성 모양이에요.
 2. **모듈 화면에 모양 입히기:** `tools/build_panels.py`가 시안의 색 · 카드 · 제목줄 · 주의 상자를 다섯 모듈 화면에 넣어요. 결과를 불러오는 `panel.js`는 건드리지 않아요 (11절).
@@ -149,7 +151,8 @@ python web/design/tools/build_console.py
 시안은 예시 데이터예요. 실제 결과는 각 모듈 화면(`web/modules/<id>/panel.js`)이 서버에서 불러와요. 그래서 이렇게 나눠요.
 
 - **모양**(색, 카드, 제목줄, 주의 상자)은 11절 도구로 모듈 화면에 넣어요.
-- **구성**(어떤 카드를 어디에, 어떤 숫자를 크게)은 각 담당자가 시안을 보고 자기 `panel.js` · `panel.html`에서 맞춰요.
+- **뼈대**(위 막대, 사이드바, 경로 줄, 환자 고르기)는 공용 껍데기(`web/index.html`, `web/shared/`)가 시안대로 그려요. 담당자는 손대지 않아요.
+- **구성**(어떤 카드를 어디에, 어떤 숫자를 크게)은 각 담당자가 시안을 보고 자기 `panel.js` · `panel.html`에서 맞춰요. 순서는 12절에 있어요.
 - 시안 안의 저장(8절)과 환자 고르기는 보기용이에요. 통합 화면에서는 껍데기(`shell.js`)의 환자 고르기와 서버 저장(`runs/`)을 써요.
 
 ## 10. 하지 말 것
@@ -175,7 +178,85 @@ python web/design/tools/build_panels.py
 | `panel.html` | 큰 제목 · 모듈 설명 · 실행 버튼 한 줄, 설명 한 줄, 아래 "연구용 참고 정보" 상자 | `panel.js`가 찾는 `data-action` · `data-slot` 이름 |
 | `panel.js` | 안 바뀜 | 결과 불러오기 · 그리기 전부 |
 
-- 색은 `shared/tokens.css` 값을 **각 모듈 상자 안에서만** 덮어써요. 사이드바와 공용 파일은 바뀌지 않아요.
+- 색은 `shared/tokens.css` 값을 **각 모듈 상자 안에서만** 덮어써요. 공용 파일(`shared/`)은 이 도구가 바꾸지 않아요. `shared/tokens.css`도 같은 시안 값이라 결과는 같아요.
 - 처방 추천은 mini 화면을 안에 띄우는 구조(iframe)라 바깥 틀만 바뀌어요. 안쪽 모양은 mini 저장소에서 바꿔야 해요.
 - 담당자가 제목 · 설명 문구를 바꾸고 싶으면 `build_panels.py`의 `PANELS` 표를 고치거나, 도구를 다시 돌리지 않고 자기 `panel.html`을 직접 고쳐도 돼요. 직접 고친 뒤 도구를 돌리면 `panel.html`은 덮어써지니 주의해요.
 - 바꾼 뒤에는 `python -m pytest`로 화면 파일 규칙을 확인해요.
+
+## 12. 실제 화면에 시안 적용하기 (모듈 담당자용)
+
+시안(`design/*.html`)은 **예시 값으로 그린 그림**이고, 실제 화면은 각 모듈의 `panel.js`가 서버 결과로 그려요. 시안의 HTML을 그대로 복사하면 안 돼요. 시안 전용 모양(`console.css`의 `.card`, `.chip`, `.grid` 등)은 통합 화면에 불러오지 않기 때문에 모양이 깨져요. 대신 **같은 자리에 공용 부품(`ui-`)을 놓는다**고 생각하면 돼요.
+
+### 12-1. 이미 된 것 (손대지 않아요)
+
+| 부분 | 파일 | 누가 |
+|---|---|---|
+| 위 남색 막대 (판독 · 처방 · 리포트), 흰 사이드바, 환자 고르기 · 찾기, 경로 줄(묶음 › 모듈 · 환자 배지 · 현재 단계) | `web/index.html`, `web/shared/shell.js`, `web/shared/base.css` | 공용 껍데기 |
+| 사이드바 오른쪽 상태 표시: **결과**(이 환자로 실행한 적 있음) · **실행 전** · **꺼짐**(`check()`가 이유를 돌려줌, 이유는 그 아래 작은 글씨) | `web/shared/shell.js` | 자동. `ctx.run()`이 끝나면 바로 "결과"로 바뀜 |
+| 색 · 글꼴 · 모서리 값 | `web/shared/tokens.css` | 시안 값과 같음 |
+| 제목줄(큰 제목 · 모듈 설명 · 실행 버튼), 설명 한 줄, 아래 "연구용 참고 정보" 상자, 카드 · 버튼 · 배지 · 알림 · 표 모양 | 모듈마다 `panel.html`, `panel.css` 맨 앞 "시안 껍데기" 블록 | `tools/build_panels.py` (11절) |
+
+### 12-2. 담당자가 하는 일: 순서
+
+**① 자기 시안 열기.** 서버를 켜고(`python -m server.app`) `http://127.0.0.1:8000/design/<파일>`을 열어요. 실제 화면은 같은 서버의 `http://127.0.0.1:8000/`에서 옆 탭으로 열어 두고 비교해요.
+
+| 모듈 | 시안 | 고칠 폴더 |
+|---|---|---|
+| 1 림프절 전이 예측 | `lymph-node.html` | `web/modules/lymph_node/` |
+| 2 원격 재발 위험 | `recurrence.html` | `web/modules/recurrence/` |
+| 3 병리적 유사 환자 | `similar-patients.html` | `web/modules/similar_cases/` |
+| 4 처방 추천 | `rx-confirm.html`, `rx-select.html` | 바깥 틀만 `web/modules/prescription/`. 안쪽은 mini 화면이라 mini 저장소에서 |
+| R 통합 리포트 | `report.html` | `web/modules/report/` |
+
+**② 시안의 카드마다 "어느 결과 값이 들어가나"를 적어요.** 자기 모듈 `run()`이 돌려주는 `data`(서버가 `runs/<환자>/<모듈>.json`에 저장)를 열어 놓고 짝을 지어요. 값이 없는 카드는 **만들지 않거나 빈 자리("버전", "날짜")로** 둬요. 숫자나 출처를 지어내지 않아요.
+
+예 (3 유사 환자):
+
+| 시안 카드 | 결과 값 (`data.…`) |
+|---|---|
+| 큰 제목 "같은 조건 5명 중 1명이 원격 재발했습니다" | `summary.neighbors`, `summary.recurrence` |
+| 임상 필터 칩 (아형 · pT · pN) | `query.subtype`, `query.pt_group`, `query.pn_group`, `filters_used` |
+| 받은 치료 막대 | `summary.chemo`, `summary.hormone`, `summary.her2_targeted`, `summary.radiation` |
+| 사례 목록 표 | `neighbors[]` |
+| H&E 비교 그림 | (아직 결과에 그림 없음 → 만들지 않음) |
+
+**③ 시안 조각을 공용 부품으로 바꿔요.** `panel.js`에서 `ctx.ui.el(...)`로 만들어요.
+
+| 시안에서 보이는 것 | 시안 class | 통합 화면에서 쓸 것 |
+|---|---|---|
+| 큰 제목 (결론 한 문장) | `.title h1` | `panel.html`의 `.cx-title h1`. 결과를 받은 뒤 글자만 바꿔요: `root.querySelector(".cx-title h1").textContent = "같은 조건 10명 중 1명이 재발했습니다"` |
+| 카드 + 아이콘 달린 카드 제목 | `.card` + `.ch h2` | `el("section", { class: "ui-card" }, el("h3", { class: "ui-section-title" }, "제목"), …)` (제목 앞 파란 네모는 자동) |
+| 카드 여러 개 나란히 | `.grid` | `el("div", { class: "ui-grid" }, 카드들)` |
+| 위아래로 쌓기 | — | `el("div", { class: "ui-stack" }, …)` |
+| 칩 · 상태 표시 | `.chip`, `.b-ok` 등 | `ui.badge("글자", "ok" \| "warn" \| "danger" \| "info")` |
+| "과거 사례 · 권고 아님" 같은 안내 | `.note` | `el("div", { class: "ui-alert ui-alert-warn" }, "…")` |
+| 표 | `table` | `el("table", { class: "ui-table" }, …)` |
+| 카드 아래 출처 줄 | `.src` | `el("p", { class: "ui-muted" }, "출처 · 모델 버전 · 날짜")` |
+| 버튼 | `.btn`, `.btn.p` | `ui-btn`, `ui-btn ui-btn-primary` |
+| 큰 숫자, 막대, 게이지 | 화면마다 다름 | 자기 `panel.css`에 직접 (④) |
+
+색은 이름으로 써요: 결과 강조 `var(--info)`(파랑), 고위험 `var(--danger)`, 정상 `var(--ok)`, 확인 필요 `var(--warn)`, 누르는 것 `var(--primary)`(남색).
+
+**④ 시안에만 있는 모양(큰 숫자 · 막대 · 게이지)은 자기 `panel.css`에 써요.** "시안 껍데기 끝" 줄 **아래**에, 파일 전체를 감싼 `[data-module="<id>"] { }` 안에 `& .이름 { … }`으로 써요. 시안의 `console.css`에서 비슷한 규칙을 찾아 옮겨 와도 돼요(값은 `var(--…)`로 바꿔서).
+
+```css
+/* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
+  & .big { font-size: 28px; font-weight: 800; color: var(--info); font-variant-numeric: tabular-nums; }
+  & .bar { height: 8px; background: var(--surface-muted); border-radius: 2px; }
+  & .bar > i { display: block; height: 100%; background: var(--info); }
+```
+
+**⑤ 확인해요.**
+- 브라우저에서 실제 환자 2–3명(켜지는 환자 · 꺼지는 환자)으로 열어 보고, 결과 없음 · 오류일 때도 화면이 깨지지 않는지 봐요.
+- 화면 폭을 900px보다 좁혀도 읽히는지 봐요(사이드바는 위로 올라가요).
+- 저장소 맨 위에서 `python -m pytest`를 돌려요.
+
+**⑥ 올려요.** 브랜치 `<모듈>/<내용>`(예: `lymph_node/console-layout`)에서 자기 `web/modules/<id>/`만 고치고 PR을 올려요. 공용 파일(`web/shared/`, `web/index.html`)을 고쳐야 하면 따로 PR로 팀 리뷰를 받아요.
+
+### 12-3. 하지 말 것
+
+- `panel.html`이나 `panel.js`에서 `design/console.css`를 불러오지 않아요. 사이드바와 다른 모듈 모양까지 바뀌어요.
+- 시안의 예시 숫자, 약 이름, 조직 그림을 실제 화면에 남기지 않아요.
+- `panel.css` 맨 앞 "시안 껍데기" 블록은 고치지 않아요 (11절).
+- `panel.js`가 찾는 `data-action` · `data-slot` 이름을 바꾸면 `panel.html`도 같이 바꿔요.
+

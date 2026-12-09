@@ -1,53 +1,56 @@
 /* 공용 디자인 값: 색 · 글꼴 · 글자 크기 · 간격 · 모서리.
-   모든 화면이 이 값을 var(--이름)으로 가져다 씁니다. 바꾸려면 팀과 합의한 뒤 여기서만 바꿉니다. */
+   모든 화면이 이 값을 var(--이름)으로 가져다 씁니다. 바꾸려면 팀과 합의한 뒤 여기서만 바꿉니다.
+   값의 기준은 design/ 시안(console)입니다: 남색 위 막대 · 흰 사이드바 · 거의 직각 모서리 · 그림자 대신 1px 선. */
 :root {
-  --font-sans: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-sans: "Noto Sans KR", "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
   /* 바탕 · 글자 */
-  --bg: #f4f5f8;
+  --bg: #f2f4f8;
   --surface: #ffffff;
-  --surface-muted: #f3f4f7;
-  --border: #dcdfe7;
-  --border-strong: #b9bdca;
-  --text: #1d1f2b;
-  --text-muted: #5d6273;
-  --text-faint: #8a8fa0;
+  --surface-muted: #f5f7fb;
+  --border: #e3e7ee;
+  --border-strong: #0e1d44;
+  --text: #1a2233;
+  --text-muted: #465065;
+  --text-faint: #7d8699;
 
-  /* 사이드바 */
-  --sidebar-bg: #2a2a3b;
-  --sidebar-item: #34344a;
-  --sidebar-item-hover: #3e3e57;
-  --sidebar-item-active: #47476a;
-  --sidebar-text: #f3f3f8;
-  --sidebar-muted: #a3a3b8;
+  /* 위 막대 · 사이드바 (시안: 남색 위 막대, 흰 사이드바, 고른 항목은 남색) */
+  --top-bg: #0e1d44;
+  --top-text: #c9d2e8;
+  --sidebar-bg: #ffffff;
+  --sidebar-item: transparent;
+  --sidebar-item-hover: #f5f7fb;
+  --sidebar-item-active: #0e1d44;
+  --sidebar-text: #1a2233;
+  --sidebar-muted: #7d8699;
 
-  /* 모듈 종류별 색 (사이드바 번호 · 결과 테두리) */
-  --accent-predict: #3b3f99;
-  --accent-recommend: #8a5a1c;
-  --accent-report: #55556b;
-  --primary: #3b3f99;
-  --primary-hover: #30347f;
+  /* 누르는 것은 남색, 결과는 파랑 (design/README.md 5절) */
+  --accent-predict: #2f5bd6;
+  --accent-recommend: #2f5bd6;
+  --accent-report: #0e1d44;
+  --primary: #0e1d44;
+  --primary-hover: #1f3266;
   --primary-text: #ffffff;
 
-  /* 상태 색 (배지 · 알림) */
-  --ok: #1f7a4d;
-  --ok-bg: #e3f4ea;
-  --warn: #9a6400;
-  --warn-bg: #fdf1dc;
-  --danger: #b42318;
-  --danger-bg: #fde8e6;
-  --info: #2f5aa8;
-  --info-bg: #e5edfa;
-  --neutral: #4b4f60;
-  --neutral-bg: #ececf2;
+  /* 상태 색 (배지 · 알림): 빨강 고위험 · 초록 정상 · 주황 확인 필요 · 회색 대기 */
+  --ok: #2f8f57;
+  --ok-bg: #e5f4ec;
+  --warn: #a86d14;
+  --warn-bg: #fbf1df;
+  --danger: #c94545;
+  --danger-bg: #fbeaea;
+  --info: #2f5bd6;
+  --info-bg: #e8eefc;
+  --neutral: #465065;
+  --neutral-bg: #eef0f4;
 
   /* 글자 크기 */
   --text-xs: 12px;
   --text-sm: 13px;
-  --text-md: 15px;
-  --text-lg: 18px;
-  --text-xl: 22px;
+  --text-md: 14px;
+  --text-lg: 17px;
+  --text-xl: 23px;
 
   /* 간격 · 모서리 · 그림자 */
   --space-1: 4px;
@@ -56,10 +59,11 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
-  --shadow: 0 1px 2px rgba(20, 20, 40, 0.06), 0 2px 8px rgba(20, 20, 40, 0.05);
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --shadow: none;
 
-  --sidebar-width: 260px;
+  --top-height: 58px;
+  --sidebar-width: 230px;
 }
