@@ -7,7 +7,10 @@
   병기 상황)을 쓰고, 없으면 환자 정보 칸(subtype, age, 있으면 pt · pn)만 쓴다. pT · pN을 모르면 아형만으로 거른다.
   확정 파일은 형식(items.*.confirmed)만 읽고 처방 모듈 코드는 불러오지 않는다.
 - 사진: 환자 칸 `slide_h5`(팀 모듈 1 형식 .h5 경로)가 있으면 사진까지 비교하고, 없으면 임상 조건과 나이로 순위를 매긴다.
-- 필요한 것 (git에 없음): db/hoptimus_v7/ 검색 DB, 파이썬 패키지 numpy · pandas (h5 검색은 h5py).
+  4-B 종양 타일 규칙을 통과하는 타일이 없으면 조직 전체 타일로 대신하고 결과에 주의 문구를 붙인다
+  (다른 병원 슬라이드에서 흔함: BCNB 외부 검증에서 44%).
+- 필요한 것: db/hoptimus_v7/ 검색 DB (레포에 있음), 파이썬 패키지 numpy · pandas (h5 검색은 h5py).
+- 끄는 환자: 선행항암 환자, 생검 단계(BCNB) 환자. 둘 다 검색 기준(수술 전 치료 없이 절제한 조직의 pT · pN)과 맞지 않는다.
 """
 from __future__ import annotations
 
@@ -26,16 +29,25 @@ CHART_DIRS = (  # 처방 모듈(mini)의 차트 폴더. 확정 파일만 읽는�
     HERE.parent / "prescription" / "tests" / "fixtures" / "virtual_charts",
 )
 K = 10
+BIOPSY_REASON = "수술 후 환자만 (생검 단계 · 비활성)"
 
 MODULE = {"id": "similar_cases", "title": "병리적 유사 환자 조회", "kind": "predict", "stage": None, "owner": "D"}
 
 _db = None
 
 
+def is_biopsy_stage(patient: dict) -> bool:
+    """수술 전 생검 단계(BCNB) 환자인지: 출처가 BCNB이거나 ID가 VH-B… · BCNB-… 꼴. pT · pN이 아직 없다"""
+    pid = str(patient.get("id", "")).upper()
+    return patient.get("source") == "BCNB" or pid.startswith(("VH-B", "BCNB-"))
+
+
 def check(patient: dict) -> str | None:
     # 검색 기준이 치료 전 절제 조직이라 선행항암 환자는 쓰지 않는다 (계획서 2-6)
     if patient.get("neoadjuvant"):
         return "선행항암 · 비활성"
+    if is_biopsy_stage(patient):
+        return BIOPSY_REASON
     if not all((DB_DIR / f).is_file() for f in DB_FILES):
         return "검색 DB 없음 · README 참고"
     if not all(importlib.util.find_spec(m) for m in ("numpy", "pandas")):
@@ -53,7 +65,9 @@ def run(patient: dict, results: dict) -> dict:
     query, source = make_query(patient, api)
     vec = None
     if patient.get("slide_h5"):
-        vec = api.query_vector(_db, api.embed_h5(patient["slide_h5"]))
+        info = api.embed_h5_info(patient["slide_h5"])  # 종양 타일이 없으면 조직 전체 타일 (주의 문구가 붙음)
+        query["slide_tiles"] = info["tiles"]
+        vec = api.query_vector(_db, info["vector"])
     res = api.find_similar(_db, query, vec, K)
     s = res["summary"]
     q = res["query"]

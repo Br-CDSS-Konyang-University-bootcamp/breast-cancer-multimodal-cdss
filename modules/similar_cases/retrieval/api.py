@@ -25,7 +25,7 @@ import pandas as pd
 from . import db as dbm
 from .search import FILTER_SETS, candidates, search
 
-VERSION = "0.4"  # 0.4: clinical group of the query patient (4B_작업정리.md 3-35)
+VERSION = "0.5"  # 0.5: query.slide_tiles, all-tile fallback (3-43); 0.4: clinical group (3-35)
 DEFAULT_EMBEDDING = "vec_center5"
 DEFAULT_K = 10  # 3-26: H&E + age ranking with 10 neighbours, chosen on TCGA, confirmed on METABRIC
 CENTER_LAMBDA = 5
@@ -51,13 +51,40 @@ def load(path) -> DB:
     return DB(path, pts, emb)
 
 
-def embed_h5(h5_path, purity=None, mode: str = "matched") -> np.ndarray:
-    """Matched-tile vector of a slide (team .h5 with features, tumor_ratio, n_cells), L2-normalised."""
+def embed_h5_info(h5_path, purity=None, fallback: bool = True) -> dict:
+    """Slide vector of a team .h5 (features, tumor_ratio, n_cells), L2-normalised, and which tiles made it.
+
+    Tumour tiles by the 4-B rule ('matched') first. If no tile passes (no tile with >= 50 tumour nuclei) and
+    `fallback` is on, all tissue tiles are used instead: on other hospitals' slides CellViT often finds few
+    tumour nuclei (BCNB external check, 44% failed; all tiles still beat random, 4B_작업정리.md 3-43).
+    Returns {"vector", "tiles": "matched" | "all", "n_tiles"}.
+    """
     vecs = dbm.slide_vectors(Path(h5_path), purity)
-    v = vecs[mode][0]
+    mode = "matched"
+    if vecs["matched"][0] is None:
+        if not fallback:
+            raise ValueError(f"no tile passes the 'matched' rule (no tile with >= {dbm.MIN_NEOPLASTIC} tumour nuclei)")
+        mode = "all"
+    v, n = vecs[mode]
     if v is None:
-        raise ValueError(f"no tile passes the '{mode}' rule (no tile with >= {dbm.MIN_NEOPLASTIC} tumour nuclei)")
-    return dbm.l2(v[None])[0]
+        raise ValueError("the .h5 has no tiles")
+    return {"vector": dbm.l2(v[None])[0], "tiles": mode, "n_tiles": int(n)}
+
+
+def embed_h5(h5_path, purity=None, fallback: bool = True) -> np.ndarray:
+    """Slide vector only (see embed_h5_info)."""
+    return embed_h5_info(h5_path, purity, fallback)["vector"]
+
+
+def site_vectors(paths, purity=None, tiles: str = "matched") -> list:
+    """Vectors of other slides from the query's hospital, made from the same kind of tiles as the query
+    (used to remove the hospital mean). Slides with no such tile are skipped."""
+    out = []
+    for p in paths:
+        v = dbm.slide_vectors(Path(p), purity)[tiles][0]
+        if v is not None:
+            out.append(dbm.l2(v[None])[0])
+    return out
 
 
 def _l2(v):
@@ -121,6 +148,9 @@ def context_notes(query: dict) -> list[str]:
                    "이웃이 재발한 뒤 받은 치료는 '재발 후' 칸에만 있고, 재발한 이웃은 적습니다.")
     if query.get("phase") == "neoadjuvant":
         out.append("수술 전 항암 예정 환자입니다. TCGA는 수술 후 치료 기록이라 수술 전 항암 반응(pCR)은 알 수 없습니다.")
+    if query.get("slide_tiles") == "all":
+        out.append("이 슬라이드에서 종양 타일을 고르지 못해(종양 핵 50개 이상인 타일 없음) 조직 전체 타일로 사진을 비교했습니다. "
+                   "다른 병원 슬라이드에서 흔한 일이며, 이때 사진 순위는 종양 타일보다 덜 정확합니다.")
     return out
 
 
@@ -275,13 +305,14 @@ def find_similar(db: DB, query: dict, query_vec: np.ndarray | None, k: int = DEF
                   "filters_requested": list(asked), "filters_used": used,
                   "relaxed": [f for f in asked if f not in used], "candidates": int(mask.sum()),
                   "embedding": embedding,
+                  "slide_tiles": None if embedding is None else query.get("slide_tiles", "matched"),
                   "rank": None if embedding is None else ("he_age" if rank == "he_age" and query.get("age") is not None
                                                           else "he")},
         "neighbors": neighbors,
         "summary": summary,
         "pool_summary": _counts(pts[mask]),
         "group": group,
-        "context_notes": context_notes(query),
+        "context_notes": context_notes(query if embedding else {**query, "slide_tiles": None}),
         "provenance": {"db": db.path.name, "data": "TCGA-BRCA (GDC), outcomes TCGA-CDR PFI",
                        "features": "H-optimus-0 tiles, CellViT tumour tiles (team module 1 pipeline)",
                        "evaluation": "hospital-grouped 5-fold, METABRIC check; see 4B_작업정리.md 3-19 to 3-26",

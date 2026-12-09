@@ -12,7 +12,7 @@ TCGA = {"id": "VH-T0001", "source": "TCGA", "age": 60, "subtype": "HR+/HER2-"}
 
 def ln(p, label):
     rec = {"p_node_positive": p, "risk_label": label, "threshold": 0.353, "alert": "영상 N0이지만 전이 의심",
-           "bin_note": "전이 개수는 구분하지 못함", "slide_image": {"note": "빨강 = 올린 곳"},
+           "bin_note": "전이 개수는 구분하지 못함", "slide_image": {"note": "빨강 = 전이 확률을 올린 곳, 파랑 = 내린 곳 (설명용 · 진단 근거 아님). 색 진하기는 이 슬라이드 안에서만 비교"},
            "model_version": "m2", "disclaimer": "연구용", "powered_by": "Powered by GenBio AI"}
     return {"summary": "s", "created_at": "2026-12-09T10:00:00+09:00",
             "data": {"status": "ok", "bcnb_id": "BCNB-26", "result": rec, "images": {"slide": "data:image/png;base64,AA=="},
@@ -28,6 +28,7 @@ def test_nothing_run():
     s = by_module(out)
     assert out["summary"] == "아직 실행한 모듈이 없음"
     assert s["lymph_node"]["state"] == "off"
+    assert s["lymph_node"]["headline"] == "해당 없음 · 생검 단계(BCNB) 환자만"
     assert s["recurrence"]["state"] == "not_run"
     assert out["data"]["module_summaries"] == {}
 
@@ -39,6 +40,8 @@ def test_lymph_node_high():
     assert "영상 N0이지만 전이 의심" in s["lines"][1]
     assert "Powered by GenBio AI" in s["source"]
     assert s["image"]["uri"].startswith("data:image/png")
+    assert s["image"]["caption"] == ["빨강 = 전이 확률을 올린 곳", "파랑 = 내린 곳 (설명용 · 진단 근거 아님)",
+                                     "색 진하기는 이 슬라이드 안에서만 비교"]
 
 
 def test_lymph_node_low_keeps_sentinel_caution():
@@ -73,3 +76,8 @@ def test_other_modules():
 def test_broken_result_does_not_break_report():
     s = by_module(report.run(BCNB, {"lymph_node": {"summary": "x", "data": {"status": "ok"}}}))["lymph_node"]
     assert s["state"] == "no_result" and s["headline"] == "결과를 읽지 못함"
+
+
+def test_disabled_module_shows_sidebar_reason():
+    s = by_module(report.run(dict(BCNB, neoadjuvant=True), {}))["recurrence"]
+    assert s["state"] == "off" and s["headline"] == "해당 없음 · 선행항암 · 비활성"
