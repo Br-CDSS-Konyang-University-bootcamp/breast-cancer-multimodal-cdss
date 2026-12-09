@@ -31,6 +31,9 @@ def check(patient: dict) -> str | None:
 def run(patient: dict, results: dict) -> dict:
     """결과를 {"summary": str, "data": dict}로 돌려줌.
     results = 그 환자로 앞서 실행한 모듈 결과 {모듈 id: 결과} (처방 · 리포트가 앞 결과를 읽을 때 씀)."""
+
+# 선택: 화면에서 추가 입력을 받는 모듈 (화면이 ctx.run({...})으로 줄 때만 세 번째 인자로 옴)
+def run(patient: dict, results: dict, inputs: dict | None = None) -> dict: ...
 ```
 
 - `patient` 칸은 루트 [README.md](../README.md)의 "환자 정보" 표를 따릅니다.

@@ -64,12 +64,13 @@ def done_with_encoder(path):
 
 
 @torch.no_grad()
-def extract(net, svs, tiles, device, batch_size, workers):
+def extract(net, svs, tiles, device, batch_size, workers, half=True):
+    """half=False: fp16 자동 변환 없이 fp32로 계산 (드라이버 문제로 fp16이 실패하는 GPU용)."""
     loader = DataLoader(Tiles(svs, tiles[["x", "y"]].to_numpy(), tiles.tile.iloc[0]),
                         batch_size=batch_size, num_workers=workers)
     out = []
     for batch in loader:
-        with torch.autocast(device_type=device.split(":")[0], dtype=torch.float16, enabled=device != "cpu"):
+        with torch.autocast(device_type=device.split(":")[0], dtype=torch.float16, enabled=half and device != "cpu"):
             out.append(net(batch.to(device, non_blocking=True)).float().cpu().numpy())
     return np.concatenate(out).astype(np.float16)
 

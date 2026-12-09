@@ -1,36 +1,20 @@
-"""원격 재발 위험 module.py 시험 (가짜 결과 폴더로, 실제 결과 없이). 실행: python -m pytest modules/recurrence/tests"""
-import base64
+"""원격 재발 위험 module.py 시험 (임시 DB로, 진짜 DB 없이). 실행: python -m pytest modules/recurrence/tests
+
+필요 패키지: numpy · pandas · matplotlib · scikit-learn · joblib (없으면 DB 시험은 건너뜀).
+"""
 import importlib.util
-import json
+import io
 from pathlib import Path
 
 import pytest
 
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
-spec = importlib.util.spec_from_file_location("recur_module", Path(__file__).resolve().parents[1] / "module.py")
+HERE = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("recur_module", HERE / "module.py")
 rc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rc)
 
 PATIENT = {"id": "VH-T0005", "chart_ref": "VH-T0005", "subtype": "HR+/HER2−", "stage": "S5", "neoadjuvant": False}
-
-
-def fake_record(vp, ok=True):
-    return {"id": vp, "title": f"환자 {vp} · 56세", "basis": "TCGA 기관 단위 교차검증", "score": -0.4,
-            "prob_10y_distant": 0.034, "group": "low", "group_label": "저위험 (< 5%)", "cuts": [0.05, 0.1],
-            "low_risk_mean_prob": 0.038, "score_vs_low_sd": -0.17, "hazard_ratio_vs_low": 0.92,
-            "type_contribution": {"증식": -0.27, "기질": 0.14}, "top_genes": [],
-            "conditions": [{"label": "HR+/HER2-", "ok": True}, {"label": "Oncotype 검사 권고 대상 (N0)", "ok": ok}],
-            "model": {"name": "C2 H&E", "scores_file": "x.csv", "encoder": "h_optimus_0"},
-            "image": f"{vp}.png", "disclaimer": "연구용"}
-
-
-@pytest.fixture
-def outputs(tmp_path, monkeypatch):
-    (tmp_path / "VH-T0005.json").write_text(json.dumps(fake_record("VH-T0005"), ensure_ascii=False), encoding="utf-8")
-    (tmp_path / "VH-T0005.png").write_bytes(PNG)
-    (tmp_path / "VH-T0006.json").write_text(json.dumps(fake_record("VH-T0006", ok=False), ensure_ascii=False), encoding="utf-8")
-    monkeypatch.setenv("RECUR_RESULTS_DIR", str(tmp_path))
-    return tmp_path
+NEW = {"id": "VH-X0001", "chart_ref": "VH-X0001", "subtype": "HR+/HER2−", "stage": "S5", "neoadjuvant": False}
 
 
 def test_check():
@@ -40,25 +24,85 @@ def test_check():
     assert rc.check(dict(PATIENT, subtype="TNBC")) == "HR+/HER2− 환자만"
 
 
-def test_run_reads_result(outputs):
+def test_no_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECUR_DB", str(tmp_path / "none.db"))
     out = rc.run(PATIENT, {})
-    assert out["summary"] == "저위험 (< 5%) · 10년 원격 재발 확률 3.4%"
-    assert out["data"]["status"] == "ok" and out["data"]["image"].startswith("data:image/png;base64,")
-    assert out["data"]["warnings"] == []
+    assert out["data"]["status"] == "no_db" and not (tmp_path / "none.db").exists()
 
 
-def test_run_warns_failed_condition(outputs):
-    out = rc.run(dict(PATIENT, id="VH-T0006", chart_ref="VH-T0006"), {})
-    assert "Oncotype 검사 권고 대상 (N0)" in out["data"]["warnings"][0]
+@pytest.fixture
+def db(tmp_path, monkeypatch):
+    """params(진짜 고정값) + 작은 가짜 모델 + 기존 환자 결과 1명 + 새 환자 특징 1장 + 학습 환자 특징 1장."""
+    for name in ("numpy", "pandas", "matplotlib", "sklearn", "joblib"):
+        pytest.importorskip(name)
+    import joblib
+    import numpy as np
+    from sklearn.linear_model import Ridge
+
+    c2_report, dbm, _ = rc._code()
+    if not (Path(c2_report.__file__).parents[1] / "c2_report_params.json").is_file():
+        pytest.skip("c2_report_params.json 없음 (subtree pull 필요)")
+    from module1_recurrence.models.scripts.c2_report_params import load
+
+    p = load()
+    genes = [g["gene"] for g in p["genes"]]
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(20, 1536)).astype("float32")
+    model = {"score_model": Ridge().fit(x, rng.normal(size=20)), "gene_model": Ridge().fit(x, rng.normal(size=(20, len(genes)))),
+             "genes": genes, "extra": None, "n_train": 20, "n_gene_train": 20}
+    buf = io.BytesIO()
+    joblib.dump(model, buf)
+
+    path = tmp_path / "recurrence.db"
+    con = dbm.connect(path)
+    dbm.set_meta(con, "params", p)
+    dbm.set_meta(con, "train_patients", ["TCGA-AA-0001"])
+    dbm.put_model(con, buf.getvalue())
+    dbm.put_result(con, "VH-T0005", "TCGA-AA-0001", "tcga_cv", 0.1, np.zeros(len(genes)))
+    dbm.put_slide(con, "NEW-SLIDE-1", "VH-X0001", x[0], 100)
+    dbm.put_slide(con, "TCGA-AA-0001-01Z-00-DX1", "VH-T0099", x[1], 100)   # 학습 환자 → 전체 모델로 계산하면 안 됨
+    con.commit()
+    con.close()
+    monkeypatch.setenv("RECUR_DB", str(path))
+    return path
 
 
-def test_run_without_result(outputs):
-    out = rc.run(dict(PATIENT, id="VH-T9999", chart_ref="VH-T9999"), {})
-    assert out["summary"] == "예측 결과 없음" and out["data"]["status"] == "no_result"
+def test_existing_patient(db):
+    out = rc.run(PATIENT, {})
+    d = out["data"]
+    assert d["status"] == "ok" and d["image"].startswith("data:image/png;base64,")
+    assert d["result"]["patient_status"]["kind"] == "existing"
+    assert out["summary"].endswith(f"10년 원격 재발 확률 {d['result']['prob_10y_distant']:.1%}")
 
 
-def test_image_outside_folder_ignored(outputs):
-    rec = fake_record("VH-T0005")
-    rec["image"] = "../secret.png"
-    (outputs / "VH-T0005.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    assert rc.run(PATIENT, {})["data"]["image"] is None
+def test_figure_cached_in_db(db):
+    import sqlite3
+
+    first = rc.run(PATIENT, {})["data"]["image"]
+    assert sqlite3.connect(db).execute("SELECT COUNT(*) FROM figures").fetchone()[0] == 1
+    assert rc.run(PATIENT, {})["data"]["image"] == first
+
+
+def test_new_patient_from_db_features(db):
+    out = rc.run(NEW, {})
+    assert out["data"]["status"] == "ok"
+    assert out["data"]["result"]["patient_status"]["kind"] == "new"
+    assert "전체로 학습" in out["data"]["result"]["basis"]
+
+
+def test_training_slide_never_uses_full_model(db):
+    out = rc.run(dict(NEW, id="VH-T0099", chart_ref="VH-T0099"), {})
+    assert out["data"]["status"] == "need_slide"
+
+
+def test_unknown_patient_needs_slide(db):
+    d = rc.run(dict(NEW, id="VH-X0002", chart_ref="VH-X0002"), {})["data"]
+    assert d["status"] == "need_slide" and d["patient_status"]["kind"] == "need_slide"
+    assert isinstance(d["extract_ready"], bool)
+
+
+def test_bad_slide_input_rejected(db, tmp_path):
+    with pytest.raises(ValueError, match="형식"):
+        rc.run(NEW, {}, {"slide": str(tmp_path / "x.txt")})
+    with pytest.raises(ValueError, match="없음"):
+        rc.run(NEW, {}, {"slide": str(tmp_path / "missing.svs")})

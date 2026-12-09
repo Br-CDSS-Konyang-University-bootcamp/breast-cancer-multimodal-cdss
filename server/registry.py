@@ -56,13 +56,16 @@ def results(patient_id: str) -> dict[str, dict]:
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))}
 
 
-def run(modules: dict[str, ModuleType], module_id: str, patient: dict) -> dict:
-    """모듈을 실행하고 runs/<환자>/<모듈>.json에 저장한다. 처방 · 리포트는 앞 결과를 results로 받는다."""
+def run(modules: dict[str, ModuleType], module_id: str, patient: dict, inputs: dict | None = None) -> dict:
+    """모듈을 실행하고 runs/<환자>/<모듈>.json에 저장한다. 처방 · 리포트는 앞 결과를 results로 받는다.
+    inputs(화면이 준 추가 입력)가 있으면 run(patient, results, inputs)로 넘긴다 (받는 모듈만, 없으면 예전 그대로)."""
     mod = modules[module_id]
     reason = mod.check(patient)
     if reason:
         raise NotRunnable(reason)
-    out = mod.run(patient, results(patient["id"]))
+    if inputs is not None and not isinstance(inputs, dict):
+        raise TypeError("inputs는 JSON 객체여야 한다")
+    out = mod.run(patient, results(patient["id"]), inputs) if inputs else mod.run(patient, results(patient["id"]))
     if not (isinstance(out, dict) and isinstance(out.get("summary"), str) and isinstance(out.get("data"), dict)):
         raise TypeError(f"{module_id}.run()은 {{'summary': str, 'data': dict}}를 돌려줘야 한다")
     record = {
@@ -76,6 +79,35 @@ def run(modules: dict[str, ModuleType], module_id: str, patient: dict) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{module_id}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     return record
+
+
+UPLOAD_MAX = 20 * 1024 ** 3       # 20 GB (전체 슬라이드 한 장)
+UPLOAD_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def save_upload(patient_id: str, name: str, stream, size: int) -> Path:
+    """화면에서 올린 파일을 runs/<환자>/uploads/<이름>에 조금씩 받아 저장한다 (큰 파일도 메모리에 다 올리지 않음)."""
+    safe = UPLOAD_NAME.sub("_", Path(name).name).lstrip(".")
+    if not safe or "." not in safe:
+        raise ValueError(f"파일 이름이 이상함: {name!r}")
+    if not 0 < size <= UPLOAD_MAX:
+        raise ValueError(f"파일 크기가 0이거나 너무 큼 ({size} 바이트, 최대 {UPLOAD_MAX // 1024 ** 3} GB)")
+    folder = _run_dir(patient_id) / "uploads"
+    folder.mkdir(parents=True, exist_ok=True)
+    target, part = folder / safe, folder / (safe + ".part")
+    left = size
+    with part.open("wb") as f:
+        while left:
+            chunk = stream.read(min(left, 1024 * 1024))
+            if not chunk:
+                break
+            f.write(chunk)
+            left -= len(chunk)
+    if left:
+        part.unlink(missing_ok=True)
+        raise ValueError("업로드가 중간에 끊김")
+    part.replace(target)
+    return target.resolve()
 
 
 def _run_dir(patient_id: str) -> Path:

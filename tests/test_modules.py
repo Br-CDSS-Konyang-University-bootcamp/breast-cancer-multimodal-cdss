@@ -111,3 +111,18 @@ def test_prescription_follows_mini_screens():
 def test_bad_patient_id_rejected():
     with pytest.raises(ValueError):
         registry.results("../etc")
+
+
+def test_run_passes_inputs_only_when_given():
+    """화면이 준 추가 입력(ctx.run({...}))은 세 번째 인자로, 없으면 예전처럼 두 인자로 부른다."""
+    from types import SimpleNamespace
+
+    calls = []
+    old = SimpleNamespace(check=lambda p: None, run=lambda p, r: calls.append("old") or {"summary": "", "data": {}})
+    new = SimpleNamespace(check=lambda p: None, run=lambda p, r, i=None: calls.append(i) or {"summary": "", "data": {}})
+    patient = {"id": "VH-T0001"}
+    registry.run({"old": old}, "old", patient)
+    registry.run({"new": new}, "new", patient, {"slide": "a.svs"})
+    assert calls == ["old", {"slide": "a.svs"}]
+    with pytest.raises(TypeError):
+        registry.run({"new": new}, "new", patient, ["not", "dict"])

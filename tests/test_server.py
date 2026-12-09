@@ -66,3 +66,15 @@ def test_api_errors(base, monkeypatch):
     monkeypatch.setattr(patients, "get", lambda pid: neo if pid == neo["id"] else None)
     status, _, body = call(f"{base}/api/modules/recurrence/run", {"patient_id": neo["id"]})
     assert status == 409 and "선행항암" in json.loads(body)["error"]
+
+
+def test_upload(base, tmp_path):
+    req = urllib.request.Request(f"{base}/api/upload?patient=VH-T0001&name=..%2F..%2Fa%20b.svs", data=b"x" * 3000000, method="POST")
+    with urllib.request.urlopen(req) as res:
+        path = json.loads(res.read())["path"]
+    assert path.endswith("a_b.svs") and (tmp_path / "runs" / "VH-T0001" / "uploads" / "a_b.svs").stat().st_size == 3000000
+    bad = urllib.request.Request(f"{base}/api/upload?patient=VH-T0001&name=noext", data=b"x", method="POST")
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(bad)
+    assert e.value.code == 400
+    assert call(f"{base}/api/upload?patient=NOPE&name=a.svs", {})[0] == 404
