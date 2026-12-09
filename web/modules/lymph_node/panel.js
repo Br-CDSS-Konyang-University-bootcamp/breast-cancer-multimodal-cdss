@@ -37,6 +37,12 @@ export function mount(root, ctx) {
       el("div", { class: "ui-grid" }, ...(lowRisk ? [lowered, raised] : [raised, lowered]), topk));
   }
 
+  // 핵 윤곽 색 (module2_ln/wsi_pipeline/nuclei.py COLORS, HoVer-Net PanNuke 종류)
+  const NUCLEI = [["neo", "종양세포"], ["epi", "정상 상피세포"], ["con", "결합조직 세포"],
+    ["inf", "염증세포"], ["dead", "죽은 세포"], ["none", "종류를 정하지 못한 핵"]];
+  const nucleusLegend = () => el("ul", { class: "ln-legend", "aria-label": "핵 윤곽 색" },
+    NUCLEI.map(([key, name]) => el("li", {}, el("span", { class: `sw ${key}`, "aria-hidden": "true" }), name)));
+
   function cellCard(cell, img) {
     if (!cell) return null;
     if (!cell.available) return card("AI가 본 곳의 세포 구성", el("p", { class: "ui-muted" }, cell.reason));
@@ -50,6 +56,7 @@ export function mount(root, ctx) {
         el("thead", {}, el("tr", {}, el("th", {}, "세포"), el("th", {}, "AI가 본 곳"), el("th", {}, "같은 슬라이드 무작위"))),
         el("tbody", {}, rows)),
       figure(img.cells, cell.image_note || "핵 윤곽"),
+      img.cells ? nucleusLegend() : null,
       el("p", { class: "ui-muted" }, `조각 ${cell.n_patches}장 · 핵 ${cell.n_nuclei}개. ${cell.note}`));
   }
 
