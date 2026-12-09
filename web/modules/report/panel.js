@@ -1,5 +1,7 @@
 // 통합 리포트 화면. mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 서버 report.run()이 만든 data.sections(모듈마다 한 칸)를 그대로 그립니다. 문장은 modules/report/module.py에서 만듭니다.
+// 배치는 시안 web/design/report.html: 위에 모듈마다 요약 칸(상태 · 결론 한 줄), 환자 정보, 아래 모듈별 자세한 칸.
+// 시안의 S6/S3 탭 · LLM 요약 · 리포트 이력은 아직 결과에 없어 만들지 않습니다.
 const STATE_LABEL = { ok: null, no_result: "결과 없음", not_run: "실행 전", off: "해당 없음" };
 const TONE = { danger: "#c94545", warn: "#a86d14", ok: "#2f8f57", info: "#2f5bd6", neutral: "#7d8699" };
 
@@ -88,6 +90,26 @@ export async function mount(root, ctx) {
       head, el("div", { class: fig ? "rp-grid" : "" }, body, fig));
   }
 
+  // 위 요약 칸: 모듈마다 상태 배지 · 결론 한 줄 · 첫 문장 · 출처
+  function kpiCard(s, i) {
+    const muted = s.state !== "ok";
+    return el("section", { class: `ui-card rp-kpi${muted ? " rp-muted" : ""} rp-tone-${muted ? "neutral" : s.tone}` },
+      el("div", { class: "rp-kpi-head" }, el("span", { class: "rp-n" }, String(i + 1)), el("h3", {}, s.title),
+        el("span", { class: "rp-side" }, muted ? badge(STATE_LABEL[s.state] || s.state) : badge(s.tone === "danger" ? "주의" : "결과", s.tone))),
+      el("p", { class: "rp-kpi-main" }, s.headline),
+      !muted && s.lines.length ? el("p", { class: "rp-kpi-sub" }, s.lines[0]) : null,
+      el("div", { class: "rp-src" }, el("span", {}, s.source ? s.source.split(" · ").slice(-1)[0] : "결과 없음"),
+        el("a", { href: "#", "data-go": s.module }, "자세히")));
+  }
+
+  function infoCard(p, when) {
+    const rows = [["가명 ID", p.id], ["출처", p.source], ["나이", p.age != null ? `${p.age}세` : null], ["조직형", p.histology],
+      ["아형", p.subtype], ["현재 단계", p.stage_label], ["만든 시각", when]].filter(([, v]) => v);
+    return el("section", { class: "ui-card" },
+      el("div", { class: "rp-kpi-head" }, el("h3", { class: "ui-section-title" }, "환자 정보")),
+      el("dl", { class: "rp-info" }, rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
+  }
+
   function render(result) {
     const d = result.data || {};
     if (!Array.isArray(d.sections)) {
@@ -98,10 +120,22 @@ export async function mount(root, ctx) {
     pdfBtn.disabled = false;
     pdfBtn.title = "브라우저 인쇄 창에서 대상(프린터)을 'PDF로 저장'으로 고르세요";
     out.hidden = false;
+    const when = d.generated_at || result.created_at || "-";
+    const done = d.sections.filter((s) => s.state === "ok").length;
+    root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
+    const details = d.sections.map(sectionCard);
     out.replaceChildren(
-      el("div", { class: "rp-top" }, el("h2", {}, "환자 요약"), d.patient ? patientLine(d.patient) : null,
-        el("p", { class: "ui-muted" }, `만든 시각 ${d.generated_at || result.created_at || "-"}`)),
-      ...d.sections.map(sectionCard));
+      el("div", { class: "rp-kpis" }, d.sections.map(kpiCard)),
+      d.patient ? infoCard(d.patient, when) : null,
+      el("h2", { class: "rp-h2" }, "모듈별 결과"),
+      ...details);
+    // 요약 칸의 "자세히"를 누르면 아래 그 모듈 칸으로
+    for (const a of out.querySelectorAll("[data-go]")) {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        out.querySelector(`[data-section="${a.dataset.go}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   }
 
   async function showUpstream() {
