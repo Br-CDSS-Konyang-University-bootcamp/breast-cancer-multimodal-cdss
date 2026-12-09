@@ -270,6 +270,7 @@ def test_out_of_scope_without_reason_retried():
                 "tests_needed": [], "out_of_scope": False, "conflicts": []}
     rec, log, errors = recommend_state({}, RECORD, [KID1, KID2], [], llm, INDEX_STATUS, "fake", TODAY)
     assert errors == [] and len(seen) == 2 and "out_of_scope를 true로 했다" in seen[1]
+    assert "options를 비워 두지 않는다" in seen[1] and KID2["chunk_id"] in seen[1].split("[다시 쓰기]")[1]
     assert rec["out_of_scope"] is False and [o["therapy"] for o in rec["options"]] == ["letrozole"]
     # 다시 물어도 사유 없이 범위 밖이면 이유를 '확인 필요'로 남긴다
     rec, log, errors = recommend_state({}, RECORD, [KID1], [], lambda p: {"options": [], "tests_needed": [], "out_of_scope": True,
