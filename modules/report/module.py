@@ -1,16 +1,152 @@
-"""통합 리포트 (담당 D). 앞 모듈 결과를 모아 환자 한 명의 리포트로 만든다.
+"""통합 리포트: 앞 모듈 결과(runs/<환자>/<모듈>.json)를 모듈마다 한 칸(section)으로 정리한다.
 
-지금은 각 모듈의 summary만 모은다. LLM 리포트 문장을 붙일 때 run()을 바꾼다 (약속: modules/README.md).
+한 칸의 모양 (화면 web/modules/report/panel.js가 그대로 그림):
+  {"module": id, "title": 제목, "state": ok | no_result | not_run | off,
+   "headline": 한 줄 결론, "tone": danger | warn | ok | info | neutral,
+   "lines": [핵심 문장], "cautions": [주의], "image": data URI 또는 None, "source": 출처 한 줄}
+문장은 모듈 결과의 숫자만 옮기고 새 판단을 만들지 않는다 (LLM 문장 생성은 아직 연결 전).
 """
+from __future__ import annotations
+
+from datetime import datetime, timezone
 
 MODULE = {"id": "report", "title": "통합 리포트", "kind": "report", "stage": None, "owner": "D"}
+
+# 림프절 모델 성능 (BCNB 테스트 세트 · 기준 0.353 고정). 모델을 바꾸면 여기도 고친다
+LN_METRICS = {"auc": 0.874, "sensitivity": 0.905, "specificity": 0.687, "npv": 0.920, "tcga_auc": 0.605}
+TITLES = {"lymph_node": "림프절 전이 예측", "recurrence": "원격 재발 위험",
+          "similar_cases": "유사 환자", "prescription": "처방 후보"}
 
 
 def check(patient: dict) -> str | None:
     return None
 
 
+def _pct(x, digits: int = 0) -> str:
+    return f"{x:.{digits}%}" if isinstance(x, (int, float)) else "-"
+
+
+def _section(module_id: str, state: str, headline: str, **kw) -> dict:
+    return {"module": module_id, "title": TITLES.get(module_id, module_id), "state": state, "headline": headline,
+            "tone": kw.get("tone", "neutral"), "lines": kw.get("lines", []), "cautions": kw.get("cautions", []),
+            "image": kw.get("image"), "source": kw.get("source", "")}
+
+
+def _not_run(module_id: str, patient: dict) -> dict:
+    if module_id == "lymph_node" and patient.get("source") != "BCNB" and not str(patient.get("id", "")).startswith("VH-B"):
+        return _section(module_id, "off", "해당 없음 (수술 전 생검 단계 환자만)")
+    return _section(module_id, "not_run", "아직 실행하지 않음")
+
+
+def lymph_node(r: dict) -> dict:
+    d = r["data"]
+    if d.get("status") != "ok":
+        return _section("lymph_node", "no_result", "예측 결과 없음", lines=[d.get("reason", "")])
+    rec = d["result"]
+    p, thr = rec["p_node_positive"], rec["threshold"]
+    high = rec["risk_label"] == "전이 의심"
+    m = LN_METRICS
+    if high:
+        meaning = rec.get("alert") or "전이 의심: 겨드랑이 초음파 재확인 권고 · 수술 범위 계획 참고"
+    else:
+        meaning = (f"전이 가능성 낮음. 다만 이 판정 환자 100명 중 약 {round((1 - m['npv']) * 100)}명은 실제 전이가 있었으므로 "
+                   "감시림프절 생검을 생략하는 근거로 쓰지 않습니다.")
+    lines = [
+        f"수술 전 생검 H&E로 예측한 겨드랑이 림프절 전이 확률 {_pct(p)} (판정 기준 {_pct(thr)})",
+        meaning,
+        f"모델 성능 (BCNB 테스트 세트): AUC {m['auc']:.3f} · 민감도 {_pct(m['sensitivity'], 1)} · "
+        f"특이도 {_pct(m['specificity'], 1)} · 음성 예측도 {_pct(m['npv'], 1)}",
+    ]
+    cautions = list(d.get("warnings", []))
+    cautions.append("영상 림프절 음성(cN0) 생검 환자로만 학습 · 다른 병원 자료(TCGA)에서는 AUC "
+                    f"{m['tcga_auc']:.3f}로 낮아 다시 맞추기 전에는 참고용")
+    if rec.get("bin_note"):
+        cautions.append(rec["bin_note"])
+    note = (rec.get("slide_image") or {}).get("note", "")
+    source = " · ".join(x for x in (rec.get("model_version"), d.get("bcnb_id"), r.get("created_at"),
+                                    rec.get("disclaimer"), rec.get("powered_by")) if x)
+    return _section("lymph_node", "ok", f"{rec['risk_label']} · 전이 확률 {_pct(p)}",
+                    tone="danger" if high else "ok", lines=lines, cautions=cautions,
+                    image={"uri": (d.get("images") or {}).get("slide"), "caption": note} if (d.get("images") or {}).get("slide") else None,
+                    source=source)
+
+
+def recurrence(r: dict) -> dict:
+    d = r["data"]
+    if d.get("status") != "ok":
+        return _section("recurrence", "no_result", r["summary"], lines=[d.get("reason", "")])
+    rec = d["result"]
+    tone = {"high": "danger", "intermediate": "warn", "low": "ok"}.get(rec.get("group"), "neutral")
+    lines = [f"수술 H&E로 추정한 10년 원격 재발 확률 {_pct(rec.get('prob_10y_distant'), 1)} → {rec.get('group_label')}"]
+    if rec.get("hazard_ratio_vs_low"):
+        lines.append(f"저위험군 대비 위험비 {rec['hazard_ratio_vs_low']:.1f}배")
+    genes = [g["gene"] for g in rec.get("top_genes", [])[:3]]
+    if genes:
+        lines.append("점수에 크게 기여한 유전자: " + ", ".join(genes))
+    cautions = list(d.get("warnings", []))
+    if rec.get("disclaimer"):
+        cautions.append(rec["disclaimer"])
+    source = " · ".join(x for x in ((rec.get("model") or {}).get("name"), (rec.get("patient_status") or {}).get("label"),
+                                    r.get("created_at")) if x)
+    return _section("recurrence", "ok", f"{rec.get('group_label')} · 10년 원격 재발 {_pct(rec.get('prob_10y_distant'), 1)}",
+                    tone=tone, lines=lines, cautions=cautions, source=source)
+
+
+def similar_cases(r: dict) -> dict:
+    d = r["data"]
+    q, s = d.get("query") or {}, d.get("summary") or {}
+    n = s.get("neighbors", 0)
+    if not n:
+        return _section("similar_cases", "no_result", r["summary"])
+    count = lambda key: f"{s.get(key, 0)}/{n}명"
+    lines = [f"{q.get('subtype')} 과거 환자 {q.get('candidates')}명 중 가장 비슷한 {n}명 "
+             f"(비교 기준 {(d.get('input') or {}).get('basis', '-')})",
+             f"받은 치료: 항암 {count('chemo')} · 호르몬 {count('hormone')} · HER2 표적 {count('her2_targeted')} · 방사선 {count('radiation')}",
+             f"이후 재발 {count('recurrence')}"]
+    cautions = [x for x in [d.get("warning"), *(d.get("context_notes") or [])] if x]
+    prov = d.get("provenance")
+    source = prov if isinstance(prov, str) else r.get("created_at", "")
+    return _section("similar_cases", "ok", f"비슷한 과거 환자 {n}명 · 재발 {s.get('recurrence', 0)}명",
+                    tone="info", lines=lines, cautions=cautions, source=source)
+
+
+def prescription(r: dict) -> dict:
+    d = r["data"]
+    if d.get("confirmed_version") is None:
+        return _section("prescription", "no_result", "처방 조건 확정 전 (화면 1)")
+    lines = [f"확정한 처방 조건 v{d['confirmed_version']} 기준"]
+    for o in d.get("options", [])[:3]:
+        lines.append(f"{o['rank']}안 {o.get('therapy')} · 근거 {o.get('evidence') or '-'} · {o.get('reimbursement') or '급여 정보 없음'}")
+    dec = d.get("decision")
+    if dec:
+        headline = f"의사 선택: {dec.get('therapy') or dec.get('action')}"
+        lines.append(f"의사 선택 {dec.get('therapy') or dec.get('action')}"
+                     + (f" ({dec['selected_rank']}안)" if dec.get("selected_rank") else "")
+                     + (f" · {dec['decided_at']}" if dec.get("decided_at") else ""))
+    elif d.get("options"):
+        headline = f"후보 {len(d['options'])}안 · 1안 {d['options'][0].get('therapy')} (의사 선택 전)"
+    else:
+        headline = d.get("out_of_scope_reason") or "추천 전 (화면 2에서 만듦)"
+    cautions = [d["out_of_scope_reason"]] if d.get("out_of_scope_reason") else []
+    return _section("prescription", "ok", headline, tone="info", lines=lines, cautions=cautions,
+                    source=r.get("created_at", ""))
+
+
+BUILDERS = {"lymph_node": lymph_node, "recurrence": recurrence, "similar_cases": similar_cases, "prescription": prescription}
+
+
 def run(patient: dict, results: dict) -> dict:
     summaries = {module_id: r["summary"] for module_id, r in results.items() if module_id != "report"}
-    summary = f"모듈 결과 {len(summaries)}개를 모음 (리포트 문장 생성은 연결 전)" if summaries else "아직 실행한 모듈이 없음"
-    return {"summary": summary, "data": {"module_summaries": summaries}}
+    sections = []
+    for module_id, build in BUILDERS.items():
+        r = results.get(module_id)
+        try:
+            sections.append(build(r) if r else _not_run(module_id, patient))
+        except (KeyError, TypeError) as err:   # 모듈 결과 모양이 바뀌면 리포트 전체가 죽지 않게
+            sections.append(_section(module_id, "no_result", "결과를 읽지 못함", lines=[f"{type(err).__name__}: {err}"]))
+    done = [s for s in sections if s["state"] == "ok"]
+    summary = (" / ".join(f"{s['title']}: {s['headline']}" for s in done) if done else "아직 실행한 모듈이 없음")
+    info = {k: patient.get(k) for k in ("id", "chart_ref", "source", "age", "histology", "subtype", "stage_label")}
+    return {"summary": summary,
+            "data": {"patient": info, "sections": sections, "module_summaries": summaries,
+                     "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")}}
