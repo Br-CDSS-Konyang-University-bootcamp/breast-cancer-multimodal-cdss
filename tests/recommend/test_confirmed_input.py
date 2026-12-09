@@ -13,7 +13,7 @@ import pytest
 
 from src.recommend import conditions_eval as ce
 from src.recommend import postprocess as pp
-from src.recommend.confirmed_input import inputs, state_from_confirmed
+from src.recommend.confirmed_input import biomarker_view, inputs, state_from_confirmed
 from src.recommend.pipeline import _neoadjuvant_drugs, recommend
 from src.recommend.prompt import patient_summary
 
@@ -259,3 +259,49 @@ def test_pdl1_changed_status_is_judged_by_status():
     tests, cs = load("VC-0115")   # 22C3 CPS 2, negative
     assert judge("pdl1_22c3_cps", "gte", 10, tests, cs) is False
     assert judge("pdl1_22c3_cps", "gte", 10, tests, change(cs, "PD-L1", "positive", marker=True)) is True
+
+
+# ---------- 검사 권고도 확정값 기준 (B tests_needed_confirmed, 2026-12-09)
+def chart_and_confirmed(case):
+    base = CHARTS / case / "expected"
+    return (json.loads((base / "patient_state.json").read_text(encoding="utf-8")),
+            json.loads((base / "confirmed_state.json").read_text(encoding="utf-8")))
+
+
+def confirmed_tests(ps, cs):
+    return [t["rule_id"] for t in BM.tests_needed_confirmed(biomarker_view(cs), ps)]
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_confirmed_tests_same_as_chart_when_unchanged(case):
+    """화면 1에서 바꾸지 않은 정답 확정값이면 차트 기준(assess)과 검사 권고가 같다."""
+    ps, cs = chart_and_confirmed(case)
+    assert BM.tests_needed_confirmed(biomarker_view(cs), ps) == BM.assess(ps)["tests_needed"]
+
+
+def test_confirmed_marker_value_removes_test():
+    """차트엔 gBRCA 미시행이지만 의사가 결과를 넣으면 검사 권고에서 빠진다. 미시행으로 바꾸면 권고가 생긴다."""
+    ps, cs = chart_and_confirmed("VC-0104")   # 전이성 TNBC, gBRCA1·2 미시행, PD-L1 CPS 12
+    assert confirmed_tests(ps, cs) == ["BM4-GBRCA1", "BM4-GBRCA2"]
+    assert confirmed_tests(ps, change(cs, "gBRCA", "negative", marker=True)) == []
+    assert "BM4-PDL1" in confirmed_tests(ps, change(cs, "PD-L1", "not_done", marker=True))
+
+
+def test_confirmed_subtype_drives_gene_tests():
+    """아형을 HR+/HER2-로 확정하고 PIK3CA를 미시행으로 두면 PIK3CA 권고, 기록 없음이면 권고하지 않는다."""
+    ps, cs = chart_and_confirmed("VC-0104")
+    hr = change(change(cs, "subtype", "HR+/HER2-"), "PIK3CA", "not_done", marker=True)
+    assert "BM4-PIK3CA" in confirmed_tests(ps, hr)
+    assert "BM4-PIK3CA" not in confirmed_tests(ps, change(hr, "PIK3CA", "not_recorded", marker=True))
+
+
+def test_chart_only_findings_stay():
+    """HER2 IHC 2+·ISH 없음은 의사가 HER2 값을 골라도 ISH 권고가 남는다. '결과 대기' 원문은 미시행일 때만 '결과 확인'."""
+    ps, cs = chart_and_confirmed("VC-0104")
+    ps = copy.deepcopy(ps)
+    ps["fields"]["receptors"]["her2_ihc"] = {"status": "present", "value": {"score": "2+"}, "raw": "HER2 2+"}
+    assert "BM4-HER2-ISH" in confirmed_tests(ps, change(cs, "HER2", "low", marker=True))
+    for gene in ("BRCA1", "BRCA2"):
+        ps["fields"]["molecular"]["germline"][gene] = {"status": "not_done", "raw": "결과 대기"}
+    assert confirmed_tests(ps, cs)[-2:] == ["BM4-GBRCA1-PENDING", "BM4-GBRCA2-PENDING"]
+    assert not any(r.startswith("BM4-GBRCA") for r in confirmed_tests(ps, change(cs, "gBRCA", "negative", marker=True)))

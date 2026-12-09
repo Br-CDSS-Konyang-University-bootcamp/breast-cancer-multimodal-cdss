@@ -1640,4 +1640,22 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if o.get("candidates") and len(LHRH_DRUGS & {d.lower() for d in o.get("drugs") or []}) > 1:
             o["drugs"] = []
     rec["options"], rec["supportive_options"] = main, support
+    rec["conflicts"] = _drop_deleted_class_notes(rec["conflicts"], main + support, log)
     return rec, log
+
+
+CLASS_NOTES = ("요법 이름에 계열 이름", "계열 이름이라 약 조합")   # 7번 규칙의 계열 이름 안내 (약을 정하지 못함·조합을 고를 것)
+
+
+def _drop_deleted_class_notes(conflicts, kept, log):
+    """지운 후보의 계열 이름 안내는 확인 띠에서 뺀다. 펼치기 전에 지운 후보(마커 관문, 단계 규칙 등)는 고를 조합이 없다
+    (2026-12-09, VH-B0589: 'Olaparib for 1 year + Endocrine Therapy'를 gBRCA 미시행으로 지웠는데 '약을 정하지 못함'이 남음).
+    마커 불일치 문구와 검사 권고는 지운 이유라 남긴다. 이름을 바꿔 남긴 후보는 지운 기록이 없어 그대로 둔다."""
+    alive = {o.get("therapy") for o in kept}
+    out = []
+    for c in conflicts:
+        name, _, note = c.partition(": ")
+        if note.startswith(CLASS_NOTES) and name not in alive and any(l.startswith(f"후보 삭제: {name} (") for l in log):
+            continue
+        out.append(c)
+    return out

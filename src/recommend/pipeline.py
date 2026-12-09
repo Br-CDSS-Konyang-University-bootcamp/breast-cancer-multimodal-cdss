@@ -107,7 +107,7 @@ def recommend(confirmed_state, tests_needed, guideline_chunks, reimbursement_chu
               model_name, today=None, conditions_checker=None):
     """화면 1 확정값(confirmed_state) 한 명 -> (recommendation, 후처리 로그, 형식 오류 목록). patient_state는 받지 않는다.
     질문지·마커 관문·후처리·안전 확인·참고란은 확정값만으로 만든 입력을 읽는다 (confirmed_input.inputs, 2026-12-03·07).
-    tests_needed는 B assess()가 patient_state로 계산한 검사 권고 목록이다 (B 입력 중 확정값이 아닌 것은 이것뿐)."""
+    tests_needed는 검사 권고 목록이다 (화면 2는 B tests_needed_confirmed로 확정값 기준 계산, 2026-12-09)."""
     state, record = inputs(confirmed_state, tests_needed)
     return recommend_state(state, record, guideline_chunks, reimbursement_chunks, llm, index_status, model_name, today,
                            conditions_checker, confirmed_state)
