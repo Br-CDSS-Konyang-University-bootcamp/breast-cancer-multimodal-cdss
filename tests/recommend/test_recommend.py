@@ -250,3 +250,62 @@ def test_deleted_candidate_class_note_is_dropped():
     assert any("계열 이름" in m for m in log) and any(m.startswith("후보 삭제: Olaparib") for m in log)
     assert rec["options"] == [] and rec["conflicts"] == []
     assert "gBRCA1 검사 결과 확인" in {t["test"] for t in rec["tests_needed"]}
+
+
+def _row(cid, drugs, regimens, stage, added=None, base=None, line_stage=None):
+    """지어낸 급여 행 (D chunk.json reimbursement 모양)."""
+    rb = {"source_type": "baseline", "notice_no": "제2026-1호", "effective_from": "2026-01-01", "stage": stage,
+          "regimens": [{"drugs": r, "optional": []} for r in regimens], "conditions": {"all_of": []}}
+    if added:
+        rb["combination"] = {"added_drug": added, "added_drug_coverage": "100/100", "base_regimen": base}
+    if line_stage:
+        rb["line_rule"] = {"stage": line_stage, "line": None}
+    return {"chunk_id": cid, "doc_type": "reimbursement", "source": "HIRA-booklet", "text": "지어낸 급여 행", "drugs": drugs,
+            "reimbursement": rb}
+
+
+def test_paren_alternatives_become_combos():
+    """계열 이름 뒤 괄호에 'or'로 적은 대안 요법은 조합으로 펼친다. 약 5개를 한 요법으로 보면 맞는 급여 행이 없다
+    (2026-12-09 VC-0104, D #220 참고)."""
+    g = {"chunk_id": "g-pem", "doc_type": "guideline", "source": "ESMO-MBC", "version": "2026-05", "section": "TNBC first-line",
+         "page_start": 1, "evidence": {"loe": "I", "gor": "A"},
+         "drugs": ["pembrolizumab", "paclitaxel", "nab-paclitaxel", "carboplatin", "gemcitabine"],
+         "text": "TEST CHUNK (made up): pembrolizumab with paclitaxel, nab-paclitaxel or carboplatin-gemcitabine."}
+    rows = [_row("r-pp", ["pembrolizumab", "paclitaxel"], [["pembrolizumab", "paclitaxel"]], "palliative"),
+            _row("r-pgc", ["pembrolizumab", "carboplatin", "gemcitabine"], [["pembrolizumab", "carboplatin", "gemcitabine"]],
+                 "palliative")]
+    o = opt(therapy="Pembrolizumab—ChT (paclitaxel, nab-paclitaxel or carboplatin—gemcitabine)",
+            drugs=["pembrolizumab", "paclitaxel", "nab-paclitaxel", "carboplatin", "gemcitabine"],
+            rationale="PD-L1 양성 TNBC에 권고된다 [g-pem].", citations=["g-pem"], reimbursement_citations=[])
+    record = {**bm(**{"PD-L1": "positive"}), "subtype": "TNBC"}
+    rec, _ = postprocess({"options": [o]}, record, [g], rows, TODAY, lambda option, chunks: {"status": "met", "reason": "충족"})
+    cands = {tuple(c["drugs"]): c["reimbursement"] for c in rec["options"][0]["candidates"]}
+    assert cands == {("pembrolizumab", "paclitaxel"): "covered", ("pembrolizumab", "carboplatin", "gemcitabine"): "covered",
+                     ("pembrolizumab", "nab-paclitaxel"): "no_criteria"}
+
+
+def test_multi_base_combo_row_checks_base_row():
+    """기존 요법이 여럿인 40장 병용 행(combo-r31 olaparib + 내분비요법)은 기존 요법을 9장 수술후보조 행 조건으로도 판정한다
+    (40장 머리말 '기존 항암요법의 급여범위 이내', D #220 제안 2026-12-09). 둘 다 충족이어야 급여."""
+    from src.recommend import postprocess as pp
+    combo = _row("r31", ["olaparib", "anastrozole", "tamoxifen"], [["olaparib", "anastrozole"], ["olaparib", "tamoxifen"]],
+                 "combination", added=["olaparib"], base=["anastrozole", "tamoxifen"], line_stage="adjuvant")
+    adj = {"anastrozole": _row("adj-ai", ["anastrozole"], [["anastrozole"]], "adjuvant"),
+           "tamoxifen": _row("adj-tam", ["tamoxifen"], [["tamoxifen"]], "adjuvant")}
+    verdict = {"r31": "met", "adj-ai": "not_met", "adj-tam": "met"}   # 폐경 전 환자: AI 단독 행 불충족, tamoxifen 행 충족
+
+    def checker(option, chunks):
+        return {"status": verdict[chunks[0]["chunk_id"]], "reason": chunks[0]["chunk_id"]}
+    rows = {c["chunk_id"]: c for c in [combo, *adj.values()]}
+    out = {}
+    for base in ("anastrozole", "tamoxifen"):
+        o = {"therapy": f"olaparib + {base}", "drugs": ["olaparib", base], "reimbursement": "covered_conditions_unverified",
+             "reimbursement_reason": "", "reimbursement_citations": []}
+        pp._classify(o, rows, TODAY, checker)
+        out[base] = (o["reimbursement"], o["reimbursement_citations"])
+    assert out == {"anastrozole": ("no_criteria", ["r31"]), "tamoxifen": ("covered", ["r31"])}
+    rows.pop("adj-tam")   # 기존 요법 행을 찾지 못하면 확인 필요
+    o = {"therapy": "olaparib + tamoxifen", "drugs": ["olaparib", "tamoxifen"], "reimbursement": "covered",
+         "reimbursement_reason": "", "reimbursement_citations": []}
+    pp._classify(o, rows, TODAY, checker)
+    assert o["reimbursement"] == "covered_conditions_unverified" and "급여 행 없음" in o["reimbursement_reason"]
