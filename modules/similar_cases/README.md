@@ -6,8 +6,14 @@
 ## 0. 통합 화면에서 쓰기
 
 1. **검색 DB는 레포에 들어 있습니다** (`db/hoptimus_v7/`, 8MB: `patients.csv`, `embeddings.npz`, `debias_proj.npz`). 따로 받을 것은 없습니다.
-2. 서버를 numpy · pandas가 있는 환경에서 켭니다 (예: `team_project`): 리포지토리 최상위에서 `python -m server.app`.
-3. 사이드바 "병리적 유사 환자 조회" → "유사 환자 찾기".
+2. **파이썬 패키지 설치 (새 컴퓨터에서 처음 한 번)**: 리포지토리 최상위에서
+   ```powershell
+   python -m pip install -r modules/similar_cases/requirements.txt
+   ```
+   꼭 필요한 것은 `numpy` · `pandas` 두 개입니다. `h5py`는 슬라이드 특징 파일(`.h5`)을 넣어 사진까지 비교할 때만 쓰지만, 위 명령이 같이 설치합니다.
+   conda 환경(`team_project`)이면 `conda install -n team_project numpy pandas h5py`.
+3. 리포지토리 최상위에서 서버를 켭니다: `python -m server.app`.
+4. 사이드바 "병리적 유사 환자 조회" → "유사 환자 찾기". 이 환자로 찾은 적이 있으면 화면을 열 때 저장된 결과가 바로 보이고, 버튼은 "다시 찾기"가 됩니다.
 
 - DB나 패키지가 없으면 버튼이 꺼지고 이유가 보입니다 ("검색 DB 없음 · README 참고"). 선행항암 환자와 수술 전 생검 단계(BCNB, VH-B…) 환자도 꺼집니다. 검색 기준이 수술로 얻은 pT · pN과 절제 조직이라서입니다.
 - 입력: 처방 모듈에 그 환자의 확정 파일(`<차트>/expected/confirmed_state.json`)이 있으면 그 값(아형, pT, pN, 나이, 폐경, 전이 여부)을 쓰고,
