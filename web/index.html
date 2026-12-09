@@ -6,20 +6,33 @@
   <title>BC-CDSS · 유방암 치료 경로 보조 시스템 (연구용)</title>
   <link rel="stylesheet" href="shared/tokens.css">
   <link rel="stylesheet" href="shared/base.css">
-  <!-- 모듈 화면의 panel.css는 shell.js가 모듈을 열 때 붙인다 -->
+  <!-- 모듈 화면의 panel.css는 shell.js가 모듈을 열 때 붙인다. 모양 기준은 design/ 시안 (design/README.md) -->
 </head>
 <body>
   <div class="shell">
+    <!-- 위쪽 남색 메뉴: 로고 · 단계 묶음(판독 · 처방 · 리포트) -->
+    <header class="shell-top">
+      <span class="shell-brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="11" width="34" height="18" rx="2" fill="#fff"/><rect x="3" y="11" width="11" height="18" rx="2" fill="#2f5bd6"/><circle cx="25" cy="20" r="5" fill="#f2a6c3"/><circle cx="24" cy="19" r="1.6" fill="#0e1d44"/></svg>BC-CDSS</span>
+      <nav class="shell-top-nav" id="group-nav" aria-label="단계"></nav>
+      <span class="shell-top-sp"></span>
+      <span class="shell-top-note">연구용 · 이 컴퓨터에서만 실행</span>
+    </header>
+
+    <!-- 왼쪽 흰 메뉴: 환자 고르기 · 찾기 · 모듈 목록(묶음별) -->
     <aside class="shell-sidebar">
-      <label class="shell-patient-picker">환자 <select id="patient-select" aria-label="환자 고르기"></select></label>
+      <label class="shell-patient-picker"><span>환자</span><select id="patient-select" aria-label="환자 고르기"></select></label>
       <input class="shell-patient-search" id="patient-search" type="search" placeholder="환자 찾기 (ID · 출처 · 아형)" aria-label="환자 찾기">
-      <div class="shell-caption">치료 순서 모듈</div>
       <nav class="shell-nav" id="module-nav" aria-label="모듈"></nav>
-      <div class="shell-sidebar-foot">연구용 · 진단 대체 아님</div>
+      <small class="shell-sidebar-foot">연구용 · 진단 대체 아님<br>차트 원문은 이 컴퓨터 밖으로 보내지 않음</small>
     </aside>
+
     <main class="shell-main">
+      <!-- 경로 줄: 묶음 › 모듈 · 환자 한 줄 요약 · 현재 단계 -->
       <header class="shell-patient-bar">
-        <span class="shell-patient-name" id="patient-name"></span>
+        <div class="shell-crumb">
+          <span class="shell-crumb-path" id="crumb-path">모듈 고르기</span>
+          <span class="shell-patient-name" id="patient-name"></span>
+        </div>
         <span class="shell-stage" id="patient-stage"></span>
       </header>
       <section class="shell-workspace" id="workspace">

@@ -3,6 +3,8 @@
 //   status ok          result: 리포트 값 (prob_10y_distant, group, cuts, conditions, type_contribution, patient_status, ...)
 //   status need_slide  새 환자 (DB에 H&E 특징 · 결과 없음) → 슬라이드 경로를 넣어 ctx.run({ slide })로 분석
 //   status no_db       DB 파일 없음
+// 배치는 시안 web/design/recurrence.html: 위 세 칸(확률 · 근거 · 실행 조건), 아래 넓게 유전자 그림 + 기여 유전자 · 환자 정보.
+// 시안의 "임상 vs 모델"과 학습 집단 분포 그림은 결과에 값이 없어 만들지 않습니다 (값을 지어내지 않음).
 export function mount(root, ctx) {
   const { el, badge } = ctx.ui;
   const out = root.querySelector('[data-slot="result"]');
@@ -10,9 +12,14 @@ export function mount(root, ctx) {
   const signed = (x, d = 2) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
   const TONE = { low: "info", intermediate: "warn", high: "danger" };
 
-  const card = (num, title, ...body) =>
-    el("section", { class: "ui-card" },
-      el("h3", { class: "ui-section-title" }, num ? el("span", { class: "rc-num" }, num) : null, title), ...body);
+  // 카드: 제목 · 옆 작은 설명(sub) · 오른쪽 끝(side). num은 예전 번호 자리 (시안에서는 쓰지 않음)
+  const card = (num, title, ...body) => cardX({ title }, ...body);
+  const cardX = ({ title, sub, side, cls, id }, ...body) =>
+    el("section", { class: `ui-card${cls ? ` ${cls}` : ""}`, id },
+      el("div", { class: "rc-ch" }, el("h3", { class: "ui-section-title" }, title),
+        sub ? el("span", { class: "rc-sub" }, sub) : null, side ? el("span", { class: "rc-side" }, side) : null),
+      ...body);
+  const src = (...items) => el("div", { class: "rc-src" }, items.filter(Boolean).map((x) => el("span", {}, x)));
 
   // 저 / 중 / 고 막대 위 위치 (구간마다 같은 폭, 고위험 구간은 10–20%를 그림)
   function position(p, [c1, c2]) {
@@ -21,22 +28,26 @@ export function mount(root, ctx) {
   }
 
   function conditionsCard(rec) {
-    return card("1", "실행 조건",
-      el("div", { class: "ui-row" }, ...rec.conditions.map((c) => badge(`${c.ok ? "✓" : "✗"} ${c.label}`, c.ok ? "ok" : "danger"))));
+    const all = rec.conditions.every((c) => c.ok);
+    return cardX({ title: "실행 조건", side: badge(all ? "모두 충족" : "확인 필요", all ? "ok" : "warn") },
+      el("ul", { class: "rc-checks" }, rec.conditions.map((c) =>
+        el("li", { class: c.ok ? "ok" : "bad" }, el("span", { class: "rc-ck", "aria-hidden": "true" }, c.ok ? "✓" : "✗"), c.label))),
+      el("p", { class: "rc-note i" }, el("b", {}, "읽는 법"), rec.disclaimer));
   }
 
   function probCard(rec) {
     const [c1, c2] = rec.cuts;
-    return card("2", "10년 원격 재발 확률",
+    return cardX({ title: "10년 원격 재발 확률", side: badge(rec.group_label, TONE[rec.group]), id: "rc-c-prob" },
       el("p", { class: "ui-muted" }, "수술 후 10년 안에 먼 장기(뼈 · 폐 · 간 · 뇌 등)로 전이될 확률"),
-      el("div", { class: "ui-row" },
-        el("span", { class: `rc-prob ${rec.group}` }, pct(rec.prob_10y_distant)), badge(rec.group_label, TONE[rec.group])),
+      el("div", { class: "rc-big" },
+        el("span", { class: `rc-prob ${rec.group}` }, (rec.prob_10y_distant * 100).toFixed(1), el("small", {}, "%")),
+        el("span", { class: "rc-big-sub" }, `저위험 환자 평균 ${pct(rec.low_risk_mean_prob)}`)),
       el("div", { class: "rc-bar", role: "img", "aria-label": `${pct(rec.prob_10y_distant)}, ${rec.group_label}` },
         el("div", { class: "seg low" }), el("div", { class: "seg intermediate" }), el("div", { class: "seg high" }),
         el("div", { class: "mark", style: `left:${position(rec.prob_10y_distant, rec.cuts)}` }, el("span", {}, pct(rec.prob_10y_distant)))),
       el("div", { class: "rc-bar-labels" },
         el("span", {}, `저 (< ${pct(c1, 0)})`), el("span", {}, `중 (${pct(c1, 0)}–${pct(c2, 0)})`), el("span", {}, `고 (≥ ${pct(c2, 0)})`)),
-      el("p", { class: "ui-muted" }, `저위험 환자 평균 ${pct(rec.low_risk_mean_prob)} · ${rec.disclaimer}`));
+      src(`${rec.model.name} · ${rec.model.encoder}`, rec.basis));
   }
 
   function evidenceCard(rec) {
@@ -44,7 +55,7 @@ export function mount(root, ctx) {
     const up = types.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const down = types.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
     const pills = (list, tone) => (list.length ? list.map(([t, v]) => badge(`${t} ${signed(v)}`, tone)) : [el("span", { class: "ui-muted" }, "없음")]);
-    return card("3", "확률 근거: H&E로 예측한 유전자 type",
+    return cardX({ title: "확률 근거", sub: "H&E로 예측한 유전자 type", id: "rc-c-cmp" },
       el("table", { class: "ui-table" }, el("tbody", {},
         el("tr", {}, el("th", {}, "재발 점수 (저위험 평균 대비)"),
           el("td", {}, el("span", { class: "rc-sd" }, `${signed(rec.score_vs_low_sd)} SD`), ` · 재발 위험 약 ${rec.hazard_ratio_vs_low.toFixed(1)}배`)),
@@ -52,6 +63,27 @@ export function mount(root, ctx) {
         el("tr", {}, el("th", {}, "점수를 낮춘 type"), el("td", {}, el("div", { class: "ui-row" }, ...pills(down, "info")))),
         el("tr", {}, el("th", {}, "근거 값"), el("td", { class: "ui-muted" }, rec.basis)))),
       el("p", { class: "ui-muted" }, "SD = 환자 간 재발 점수 차이의 표준편차. type 값을 모두 더하면 저위험 평균 대비 점수가 됩니다 (확률이 아님)."));
+  }
+
+  // 점수에 크게 기여한 유전자 (결과 top_genes, 기여 절댓값이 가장 큰 것 기준으로 막대 길이)
+  function genesCard(rec) {
+    const genes = (rec.top_genes || []).slice(0, 6);
+    if (!genes.length) return null;
+    const max = Math.max(...genes.map((g) => Math.abs(g.contribution))) || 1;
+    return cardX({ title: "점수에 크게 기여한 유전자", sub: `상위 ${genes.length}개`, id: "rc-c-gene" },
+      el("div", { class: "rc-genes" }, genes.map((g) =>
+        el("div", { class: "rc-gb" }, el("span", { title: g.type }, g.gene),
+          el("i", {}, el("em", { class: g.contribution < 0 ? "neg" : "", style: `width:${Math.round((Math.abs(g.contribution) / max) * 100)}%` })),
+          el("b", { class: "num" }, signed(g.contribution, 3))))),
+      el("div", { class: "rc-lg" }, el("span", {}, el("i", { class: "a" }), "점수를 올림"), el("span", {}, el("i", { class: "b" }), "점수를 낮춤")),
+      src("유전자별 기여 = 발현 차이 × 가중치", `${rec.model.name}`));
+  }
+
+  function infoCard(rec) {
+    const st = rec.patient_status;
+    const rows = [["환자", rec.title], ["구분", st.label], ["슬라이드", st.slide_id], ["DB 저장", st.saved_at], ["값의 근거", rec.note || rec.basis]];
+    return cardX({ title: "환자 정보" },
+      el("dl", { class: "rc-info" }, rows.filter(([, v]) => v).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
   }
 
   // 그림 크게 보기: 화면을 덮는 창에 크게(최소 1800px) 띄우고 마우스 휠로 내려 봄 (Shift+휠은 옆으로). 그림을 누르면 창 너비에 맞춤 ↔ 크게, Esc · ✕ · 바깥 클릭으로 닫음
@@ -70,11 +102,11 @@ export function mount(root, ctx) {
   }
 
   function figureCard(src) {
-    if (!src) return card(null, "유전자 설명 그림", el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다."));
+    if (!src) return cardX({ title: "유전자 설명 그림", cls: "rc-wide" }, el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다."));
     const alt = "유전자 type별 발현 차이 · 가중치 · 재발 점수 기여";
     const img = el("img", { src, alt, class: "rc-zoomable", title: "눌러서 크게 보기" });
     img.addEventListener("click", () => openViewer(src, alt));
-    return card(null, "유전자 설명 그림",
+    return cardX({ title: "유전자 설명 그림", sub: "누르면 크게", cls: "rc-wide" },
       el("figure", { class: "rc-figure" }, img,
         el("figcaption", {}, "① 유전자 발현 차이(0 = 저위험 환자 평균) × ② 가중치 = ③ 재발 점수 기여. "
           + "가운데는 type마다 기여가 큰 유전자 4개, 왼쪽 히트맵은 272개 전체. 유전자 하나하나의 H&E 예측 정확도는 낮아 type 합으로 보는 것을 권합니다. "
@@ -192,16 +224,14 @@ export function mount(root, ctx) {
       return;
     }
     const rec = d.result;
+    // 큰 제목은 화면 이름 대신 결론 한 문장 (시안 규칙)
+    root.querySelector(".cx-title h1").textContent = `10년 원격 재발 확률 ${pct(rec.prob_10y_distant)} · ${rec.group_label.split(" (")[0]}입니다`;
     out.replaceChildren(
-      el("section", { class: "ui-card rc-head" },
-        el("div", { class: "ui-card-head" }, el("h3", { class: "ui-section-title" }, rec.title),
-          el("span", { class: "ui-muted" }, record.created_at || "")),
-        el("div", { class: "ui-row" }, statusBadge(rec.patient_status),
-          el("span", { class: "ui-muted" }, `슬라이드 ${rec.patient_status.slide_id} · DB 저장 ${rec.patient_status.saved_at}`))),
+      el("div", { class: "rc-status" }, statusBadge(rec.patient_status), el("span", { class: "ui-muted" }, record.created_at || "")),
       ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
-      conditionsCard(rec),
-      el("div", { class: "ui-grid" }, probCard(rec), evidenceCard(rec)),
-      figureCard(d.image),
+      el("div", { class: "rc-grid" },
+        probCard(rec), evidenceCard(rec), conditionsCard(rec),
+        figureCard(d.image), el("div", { class: "rc-col" }, genesCard(rec), infoCard(rec))),
       el("p", { class: "rc-foot" }, `${rec.model.name} · ${rec.model.encoder} · ${rec.model.scores_file}`));
   }
 

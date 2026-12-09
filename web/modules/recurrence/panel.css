@@ -53,6 +53,43 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
+  /* 시안 recurrence.html 배치: 위 세 칸, 아래 넓은 그림(두 칸) + 오른쪽 기여 유전자 · 환자 정보 */
+  & .rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  & .rc-grid > .rc-wide { grid-column: 1 / 3; }
+  & .rc-col { display: flex; flex-direction: column; gap: 14px; }
+  & .rc-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  & .rc-sub { font-size: 13px; color: var(--text-faint); }
+  & .rc-side { margin-left: auto; }
+  & .rc-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  & .rc-big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  & .rc-prob small { font-size: 16px; color: var(--text-faint); margin-left: 2px; font-weight: 600; }
+  & .rc-big-sub { font-size: 13px; color: var(--text-muted); }
+  & .rc-src { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--text-faint); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  & .rc-src span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--text-faint); margin-right: 6px; vertical-align: 2px; }
+  & .rc-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  & .rc-checks li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; }
+  & .rc-ck { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 2px; color: #fff; font-size: 12px; font-weight: 700; background: var(--ok); }
+  & .rc-checks li.bad .rc-ck { background: var(--danger); }
+  & .rc-note { margin: 0; border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 8px 12px; font-size: 13px; color: var(--text-muted); border-radius: 0 4px 4px 0; }
+  & .rc-note b { color: var(--warn); margin-right: 6px; }
+  & .rc-note.i { border-color: var(--cx-blue); background: var(--cx-blue-soft); }
+  & .rc-note.i b { color: var(--cx-blue); }
+  & .rc-genes { display: flex; flex-direction: column; gap: 9px; }
+  & .rc-gb { display: grid; grid-template-columns: 70px minmax(0, 1fr) 54px; align-items: center; gap: 10px; font-size: 13px; }
+  & .rc-gb span { font-family: var(--font-mono); color: var(--text-muted); }
+  & .rc-gb i { height: 10px; background: #dde6fb; border-radius: 2px; overflow: hidden; }
+  & .rc-gb em { display: block; height: 100%; background: var(--danger); }
+  & .rc-gb em.neg { background: var(--cx-blue); }
+  & .rc-gb b { text-align: right; font-variant-numeric: tabular-nums; }
+  & .rc-lg { display: flex; gap: 16px; font-size: 13px; color: var(--text-muted); }
+  & .rc-lg i { display: inline-block; width: 12px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+  & .rc-lg i.a { background: var(--danger); }
+  & .rc-lg i.b { background: var(--cx-blue); }
+  & .rc-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+  & .rc-info dt { color: var(--text-faint); }
+  & .rc-info dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 1100px) { & .rc-grid { grid-template-columns: 1fr 1fr; } & .rc-grid > .rc-wide { grid-column: 1 / -1; } }
+  @media (max-width: 900px) { & .rc-grid { grid-template-columns: 1fr; } }
   & .rc-head { border-left: 4px solid var(--accent-predict); }
   & .rc-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
     background: var(--accent-predict); color: var(--primary-text); font-size: var(--text-xs); font-weight: 700; margin-right: var(--space-2); }

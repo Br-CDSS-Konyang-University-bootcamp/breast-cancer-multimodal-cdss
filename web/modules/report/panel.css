@@ -53,7 +53,35 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
-  max-width: 1080px;
+  /* 시안 report.html 배치: 위 요약 칸(모듈마다), 환자 정보, 아래 자세한 칸 */
+  & .rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  & .rp-kpi { gap: 4px; border-top: 3px solid var(--neutral); }
+  & .rp-kpi.rp-tone-danger { border-top-color: var(--danger); }
+  & .rp-kpi.rp-tone-warn { border-top-color: var(--warn); }
+  & .rp-kpi.rp-tone-ok { border-top-color: var(--ok); }
+  & .rp-kpi.rp-tone-info { border-top-color: var(--info); }
+  & .rp-kpi-head { display: flex; align-items: center; gap: 8px; }
+  & .rp-kpi-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+  & .rp-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; background: var(--cx-blue-soft); color: var(--cx-blue); font-weight: 800; font-size: 13px; flex: none; }
+  & .rp-side { margin-left: auto; }
+  & .rp-kpi-main { margin: 4px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; word-break: keep-all; }
+  & .rp-kpi.rp-muted .rp-kpi-main { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+  & .rp-kpi-sub { margin: 0; font-size: 13px; color: var(--text-muted); word-break: keep-all; }
+  & .rp-src { margin-top: auto; padding-top: 6px; display: flex; gap: 10px; font-size: 12px; color: var(--text-faint); }
+  & .rp-src a { margin-left: auto; color: var(--cx-blue); font-weight: 700; text-decoration: none; }
+  & .rp-info { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+  & .rp-info dt { color: var(--text-faint); }
+  & .rp-info dd { margin: 0; font-weight: 600; }
+  & .rp-check { border-color: #efc7c7; border-left: 4px solid var(--danger); background: var(--danger-bg); }
+  & .rp-check .ui-section-title { color: var(--danger); }
+  & .rp-check .ui-section-title::before { background: #fff linear-gradient(var(--danger), var(--danger)) center / 10px 10px no-repeat; }
+  & .rp-check-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  & .rp-check-list li { display: flex; gap: 10px; align-items: baseline; font-size: 13px; word-break: keep-all; }
+  & .rp-check-list b { flex: none; min-width: 7em; }
+  & .rp-check-list a { margin-left: auto; flex: none; color: var(--cx-blue); font-weight: 700; text-decoration: none; }
+  & .rp-h2 { margin: 6px 0 0; font-size: 15px; font-weight: 800; color: var(--text-muted); }
+  @media (max-width: 700px) { & .rp-info { grid-template-columns: max-content 1fr; } }
+  max-width: 1180px;
   & .result { display: flex; flex-direction: column; gap: 12px; }
   & .rp-top h2 { margin: 0; font-size: 17px; font-weight: 800; }
   & .rp-patient { margin: 2px 0 0; font-weight: 600; }

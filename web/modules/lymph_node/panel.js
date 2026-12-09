@@ -1,27 +1,59 @@
 // 림프절 전이 예측 화면 (담당 A). mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 결과 모양은 modules/lymph_node/module.py run() → data {status, result, images, warnings, split}
+// 배치는 시안 web/design/lymph-node.html: 왼쪽 판정 · 자료 품질, 오른쪽 근거 비교 리스트, 아래 넓게 "모델이 주목한 부위".
+// 시안의 ROI 막대 · 배율 탭 · 영상 cN 비교는 결과에 값이 없어 만들지 않습니다 (값을 지어내지 않음).
 export function mount(root, ctx) {
   const { el, badge } = ctx.ui;
   const out = root.querySelector('[data-slot="result"]');
   const pct = (x) => `${Math.round(x * 100)}%`;
 
-  const card = (title, ...body) =>
-    el("section", { class: "ui-card" }, el("h3", { class: "ui-section-title" }, title), ...body);
+  // 카드: 제목 · 옆 작은 설명(sub) · 오른쪽 끝(side)
+  const card = (title, ...body) => cardX({ title }, ...body);
+  const cardX = ({ title, sub, side, cls }, ...body) =>
+    el("section", { class: `ui-card${cls ? ` ${cls}` : ""}` },
+      el("div", { class: "ln-ch" }, el("h3", { class: "ui-section-title" }, title),
+        sub ? el("span", { class: "ln-sub" }, sub) : null, side ? el("span", { class: "ln-side" }, side) : null),
+      ...body);
+  const big = (n, unit, cls) => el("dd", {}, el("b", { class: cls || "" }, n), el("small", {}, unit));
   const figure = (src, caption, cls) =>
     src ? el("figure", { class: `ln-figure ${cls || ""}` }, el("img", { src, alt: caption }), el("figcaption", {}, caption)) : null;
 
+  // 판정: 큰 숫자(전이 확률 · 기준선 · 차이) + 0–100 자 위 위치
   function headCard(rec, record) {
     const high = rec.risk_label === "전이 의심";
+    const p = Math.round(rec.p_node_positive * 100), cut = Math.round(rec.threshold * 100);
     const meter = el("div", { class: "ln-meter", role: "img", "aria-label": `전이 확률 ${pct(rec.p_node_positive)}, 기준 ${pct(rec.threshold)}` },
       el("div", { class: high ? "fill high" : "fill", style: `width:${pct(rec.p_node_positive)}` }),
       el("div", { class: "cut", style: `left:${pct(rec.threshold)}` }));
-    return el("section", { class: "ui-card ln-head" },
-      el("div", { class: "ui-card-head" },
-        el("div", { class: "ui-row" }, badge(rec.risk_label, high ? "danger" : "ok"), el("span", { class: "ln-prob" }, `전이 확률 ${pct(rec.p_node_positive)}`)),
-        el("span", { class: "ui-muted" }, `${rec.patient_id} · ${record.created_at || ""}`)),
+    return cardX({ title: "판정", side: badge(rec.risk_label, high ? "danger" : "ok"), cls: "ln-head" },
+      el("dl", { class: "ln-kv" },
+        el("dt", {}, "전이 확률 (N+)"), big(p, "%", high ? "up" : ""),
+        el("dt", {}, "판정 기준선"), big(cut, "%", "k"),
+        el("dt", {}, "차이"), el("dd", { class: high ? "up" : "ok" }, `기준선보다 ${Math.abs(p - cut)}%p ${p >= cut ? "높음" : "낮음"}`)),
       meter,
+      el("div", { class: "ln-scale" }, el("span", {}, "0"), el("span", {}, "50"), el("span", {}, "100")),
       el("p", { class: "ui-muted" }, `세로선 = 판정 기준 ${pct(rec.threshold)} (${rec.threshold_rule}). ${rec.bin_note}`),
-      rec.alert ? el("div", { class: "ui-alert ui-alert-warn" }, rec.alert) : null);
+      rec.alert ? el("div", { class: "ui-alert ui-alert-warn" }, rec.alert) : null,
+      el("div", { class: "ln-src" }, el("span", {}, `${rec.patient_id}`), el("span", {}, record.created_at || "")));
+  }
+
+  // 근거 비교 리스트: 이 결과에 실제로 있는 값만 줄로
+  function listCard(rec, d, img) {
+    const high = rec.risk_label === "전이 의심";
+    const st = (text, cls) => el("span", { class: `ln-st ${cls}` }, text);
+    const rows = [
+      ["모델 판정", `${rec.risk_label} · ${pct(rec.p_node_positive)}`, rec.model_version, st(high ? "N+ 쪽" : "N0 쪽", high ? "s-up" : "s-ok")],
+      ["판정 기준선", pct(rec.threshold), rec.threshold_rule, st("고정", "s-in")],
+      ["결과 세트", d.split === "test" ? "테스트 세트" : (d.split || "–"), d.bcnb_id || rec.patient_id, st(d.split === "test" ? "시연 권장" : "주의", d.split === "test" ? "s-ok" : "s-wa")],
+      ["근거 그림", [img.slide && "기여 지도", img.raised && "올린 조각", img.lowered && "내린 조각", img.cells && "핵 윤곽"].filter(Boolean).join(" · ") || "없음",
+        "결과 폴더 contribution/ · cells/", st(img.slide ? "있음" : "없음", img.slide ? "s-in" : "s-w")],
+      ["전이 개수", "제공하지 않음", rec.bin_note, st("–", "s-w")],
+    ];
+    return cardX({ title: "근거 비교 리스트", sub: "이 판정에 쓴 값과 출처" },
+      el("div", { class: "ln-tw" }, el("table", { class: "ui-table" },
+        el("thead", {}, el("tr", {}, ["근거", "결과", "출처", "상태"].map((h) => el("th", {}, h)))),
+        el("tbody", {}, rows.map(([a, b, c, s]) => el("tr", {}, el("td", { class: "l" }, a), el("td", {}, b), el("td", { class: "l ln-wrap" }, c), el("td", {}, s)))))),
+      ...(d.warnings || []).map((w) => el("p", { class: "ln-note" }, el("b", {}, "주의"), w)));
   }
 
   function evidenceCard(rec, img) {
@@ -30,12 +62,12 @@ export function mount(root, ctx) {
     const lowered = figure(img.lowered, "전이 확률을 가장 많이 내린 조각 3장 (저위험 판정은 이 조각을 꼭 확인)", "ln-lowered");
     const topk = figure(img.topk, rec.topk_note || "AI가 많이 본 조각");
     if (!slide && !raised && !lowered && !topk) {
-      return card("근거 그림", el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다 (contribution/ 폴더 확인)."));
+      return cardX({ title: "모델이 주목한 부위", cls: "ln-wide" }, el("p", { class: "ui-muted" }, "그림 파일이 결과 폴더에 없습니다 (contribution/ 폴더 확인)."));
     }
     // 왼쪽: 기여 지도, 오른쪽: 올린 조각 3장 · 내린 조각 3장을 위아래로 (저위험은 내린 조각이 위)
     const lowRisk = rec.risk_label !== "전이 의심";
     const tiles = el("div", { class: "ln-tiles" }, ...(lowRisk ? [lowered, raised] : [raised, lowered]), topk);
-    return card("근거 그림 (설명용 · 진단 근거 아님)",
+    return cardX({ title: "모델이 주목한 부위", sub: "생검 H&E · 설명용 · 진단 근거 아님", cls: "ln-wide" },
       slide ? el("div", { class: "ln-evidence" }, slide, tiles) : tiles);
   }
 
@@ -47,13 +79,13 @@ export function mount(root, ctx) {
 
   function cellCard(cell, img) {
     if (!cell) return null;
-    if (!cell.available) return card("AI가 본 곳의 세포 구성", el("p", { class: "ui-muted" }, cell.reason));
+    if (!cell.available) return cardX({ title: "AI가 본 곳의 세포 구성", cls: "ln-wide" }, el("p", { class: "ui-muted" }, cell.reason));
     const rows = [
       ["상피 세포 (종양 + 정상 상피)", cell.epithelial, cell.random_epithelial],
       ["결합조직", cell.connective, null],
       ["염증세포", cell.inflammatory, null],
     ].map(([name, v, r]) => el("tr", {}, el("th", {}, name), el("td", {}, pct(v)), el("td", {}, r == null ? "–" : pct(r))));
-    return card("AI가 본 곳의 세포 구성 (설명용 · 판정에 쓰지 않음)",
+    return cardX({ title: "AI가 본 곳의 세포 구성", sub: "설명용 · 판정에 쓰지 않음", cls: "ln-wide" },
       el("table", { class: "ui-table" },
         el("thead", {}, el("tr", {}, el("th", {}, "세포"), el("th", {}, "AI가 본 곳"), el("th", {}, "같은 슬라이드 무작위"))),
         el("tbody", {}, rows)),
@@ -65,7 +97,7 @@ export function mount(root, ctx) {
   function referenceCard(ref) {
     if (!ref) return null;
     const v = (x, f) => (x == null ? "–" : f(x));
-    return card("참고 정보 (판정에 쓰지 않음)",
+    return cardX({ title: "자료 품질", sub: "판정에 쓴 자료가 충분한지 · 판정에 쓰지 않음" },
       el("table", { class: "ui-table" }, el("tbody", {},
         el("tr", {}, el("th", {}, "종양 추정 비율"), el("td", {}, `${v(ref.tumor_frac_est, pct)} (백분위 ${v(ref.tumor_frac_rank, pct)})`)),
         el("tr", {}, el("th", {}, "조직 조각 수"), el("td", {}, v(ref.n_patches, String))),
@@ -83,12 +115,15 @@ export function mount(root, ctx) {
       return;
     }
     const rec = d.result, img = d.images || {};
+    // 큰 제목은 화면 이름 대신 결론 한 문장 (시안 규칙)
+    root.querySelector(".cx-title h1").textContent = rec.risk_label === "전이 의심"
+      ? "전이 가능성이 기준선을 넘었습니다" : "전이 가능성이 기준선보다 낮습니다";
     out.replaceChildren(
-      headCard(rec, record),
-      ...(d.warnings || []).map((w) => el("div", { class: "ui-alert ui-alert-warn" }, w)),
+      el("div", { class: "ln-grid" },
+        el("div", { class: "ln-col" }, headCard(rec, record), referenceCard(rec.reference)),
+        listCard(rec, d, img)),
       evidenceCard(rec, img),
       cellCard(rec.cell_composition, img),
-      referenceCard(rec.reference),
       el("div", { class: "ln-foot" },
         el("span", {}, `${rec.disclaimer} · ${rec.model_version}`),
         rec.powered_by ? el("span", {}, rec.powered_by) : null));

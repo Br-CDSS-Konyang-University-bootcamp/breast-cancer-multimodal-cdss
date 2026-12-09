@@ -53,9 +53,40 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
-  & .ln-head { border-left: 4px solid var(--accent-predict); }
+  /* 시안 lymph-node.html 배치: 왼쪽 판정 · 자료 품질, 오른쪽 근거 비교 리스트, 아래 넓은 카드 */
+  & .ln-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+  & .ln-col { display: flex; flex-direction: column; gap: 14px; }
+  & .ln-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  & .ln-sub { font-size: 13px; color: var(--text-faint); }
+  & .ln-side { margin-left: auto; }
+  & .ln-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0; align-items: baseline; }
+  & .ln-kv dt { font-size: 13px; color: var(--text-muted); }
+  & .ln-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  & .ln-kv dd b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+  & .ln-kv dd b.up { color: var(--danger); }
+  & .ln-kv dd b.k { font-size: 22px; color: var(--text); }
+  & .ln-kv dd small { font-size: 14px; color: var(--text-faint); margin-left: 2px; font-weight: 600; }
+  & .ln-kv dd.up { color: var(--danger); font-weight: 700; font-size: 13px; }
+  & .ln-kv dd.ok { color: var(--ok); font-weight: 700; font-size: 13px; }
+  & .ln-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-faint); margin-top: -4px; }
+  & .ln-src { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--text-faint); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  & .ln-src span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--text-faint); margin-right: 6px; vertical-align: 2px; }
+  & .ln-tw { overflow-x: auto; }
+  & .ln-tw .ui-table th, & .ln-tw .ui-table td { text-align: center; white-space: nowrap; }
+  & .ln-tw .ui-table td.l { text-align: left; }
+  & .ln-tw .ui-table td.ln-wrap { white-space: normal; min-width: 160px; color: var(--text-muted); }
+  & .ln-st { display: inline-block; font-weight: 700; padding: 1px 8px; border-radius: 3px; white-space: nowrap; font-size: 13px; }
+  & .s-ok { background: var(--ok-bg); color: var(--ok); }
+  & .s-up { background: var(--danger-bg); color: var(--danger); }
+  & .s-in { background: #eef0f4; color: var(--text-muted); }
+  & .s-w { background: var(--surface-muted); color: var(--text-faint); }
+  & .s-wa { background: var(--warn-bg); color: var(--warn); }
+  & .ln-note { margin: 0; border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 8px 12px; font-size: 13px; color: var(--text-muted); border-radius: 0 4px 4px 0; }
+  & .ln-note b { color: var(--warn); margin-right: 6px; }
+  & .ln-head { border-left: 0; }
+  @media (max-width: 900px) { & .ln-grid { grid-template-columns: 1fr; } }
   & .ln-prob { font-size: var(--text-xl); font-weight: 700; }
-  & .ln-meter { position: relative; height: 10px; border-radius: var(--radius-sm); background: var(--surface-muted); overflow: hidden; }
+  & .ln-meter { position: relative; height: 12px; border-radius: var(--radius-sm); background: var(--surface-muted); overflow: hidden; }
   & .ln-meter > .fill { height: 100%; background: var(--accent-predict); }
   & .ln-meter > .fill.high { background: var(--danger); }
   & .ln-meter > .cut { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
