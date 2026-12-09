@@ -53,6 +53,7 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
+  max-width: 1080px;
   & .result { display: flex; flex-direction: column; gap: 12px; }
   & .rp-top h2 { margin: 0; font-size: 17px; font-weight: 800; }
   & .rp-patient { margin: 2px 0 0; font-weight: 600; }
@@ -69,9 +70,9 @@
   & .rp-cautions { padding: 6px 10px; background: var(--warn-bg); border-radius: 4px; font-size: 13px; color: var(--text-muted); }
   & .rp-cautions ul { margin: 2px 0 0; padding-left: 18px; }
   & .rp-source { margin: 6px 0 0; font-size: 12px; color: var(--text-faint); word-break: break-all; }
-  & .rp-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(160px, 2fr); gap: 16px; align-items: start; }
-  & .rp-figure { margin: 0; }
-  & .rp-figure img { width: auto; max-width: 100%; max-height: 260px; display: block; margin: 0 auto; border: 1px solid var(--border); }
+  & .rp-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: start; }
+  & .rp-figure { margin: 0; max-width: 260px; }
+  & .rp-figure img { width: auto; max-width: 100%; max-height: 260px; display: block; border: 1px solid var(--border); }
   & .rp-figure figcaption { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
   @media (max-width: 800px) { & .rp-grid { grid-template-columns: 1fr; } }
 }
