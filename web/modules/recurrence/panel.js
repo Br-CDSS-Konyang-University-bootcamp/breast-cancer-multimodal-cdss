@@ -97,7 +97,9 @@ export function mount(root, ctx) {
           el("p", { class: "rc-conc-text" }, ...strongText(cc.text, cc.strong))),
         ag ? el("div", { class: "rc-agree", title: ag.source },
           el("span", { class: "rc-agree-label" }, ag.label || "Oncotype 결과와 맞을 확률"),
-          el("span", { class: "rc-agree-pct" }, `${ag.pct}%`)) : null));
+          el("span", { class: "rc-agree-pct" }, `${ag.pct}%`),
+          // 고위험 구간: 비교 기준 = 실제 Oncotype 검사에서 고위험(RS 26–100)이 나온 비율 (TAILORx, Sparano et al. NEJM 2018)
+          rec.group === "high" ? el("span", { class: "rc-agree-base" }, "Oncotype DX 검진 시 고위험 약 14–17% (TAILORx, 2018)") : null) : null));
   }
 
   // MINDACT 임상 위험 (HR+/HER2-, Cardoso et al. NEJM 2016) — 모듈 c2_report.clinical_risk와 같은 기준
