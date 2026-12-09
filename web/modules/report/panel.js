@@ -25,7 +25,8 @@ export async function mount(root, ctx) {
       s.source ? el("p", { class: "rp-source" }, `출처 · ${s.source}`) : null);
     const fig = s.image && s.image.uri
       ? el("figure", { class: "rp-figure" }, el("img", { src: s.image.uri, alt: `${s.title} 근거 그림` }),
-          s.image.caption ? el("figcaption", {}, s.image.caption) : null)
+          s.image.caption && s.image.caption.length
+            ? el("figcaption", {}, [].concat(s.image.caption).map((t) => el("div", {}, t))) : null)
       : null;
     return el("section", { class: `ui-card rp-section${muted ? " rp-muted" : ""} rp-tone-${s.tone}`, "data-section": s.module },
       head, el("div", { class: fig ? "rp-grid" : "" }, body, fig));
