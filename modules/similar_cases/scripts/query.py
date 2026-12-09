@@ -17,8 +17,8 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 if hasattr(sys.stdout, "reconfigure"):  # Korean Windows consoles default to cp949
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-from retrieval.api import (embed_h5, find_similar, load, query_from_confirmed, query_from_db,  # noqa: E402
-                           query_vector, render_card)
+from retrieval.api import (embed_h5_info, find_similar, load, query_from_confirmed, query_from_db,  # noqa: E402
+                           query_vector, render_card, site_vectors)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--db", type=Path, default=HERE / "db" / "hoptimus_v7")
@@ -46,7 +46,9 @@ else:
         q = {"subtype": a.subtype, "pt_group": a.pt, "pn_group": a.pn}
     vec = None
     if a.h5:
-        vec = query_vector(db, embed_h5(a.h5, a.purity), a.embedding, [embed_h5(p, a.purity) for p in a.site_h5])
+        info = embed_h5_info(a.h5, a.purity)
+        q["slide_tiles"] = info["tiles"]
+        vec = query_vector(db, info["vector"], a.embedding, site_vectors(a.site_h5, a.purity, info["tiles"]))
     res = find_similar(db, q, vec, a.k, a.embedding)
 print(render_card(res))
 if a.json:

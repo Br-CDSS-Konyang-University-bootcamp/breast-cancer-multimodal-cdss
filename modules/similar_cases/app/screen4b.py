@@ -21,8 +21,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from retrieval.api import (embed_h5, find_similar, load, query_from_confirmed, query_from_db,  # noqa: E402
-                           query_vector, render_card)
+from retrieval.api import (embed_h5_info, find_similar, load, query_from_confirmed, query_from_db,  # noqa: E402
+                           query_vector, render_card, site_vectors)
 
 PAGE = Path(__file__).with_name("screen4b.html")
 OUT = HERE / "out"
@@ -73,8 +73,10 @@ def run_search(db, req: dict) -> dict:
         vec = None
         if (req.get("h5") or "").strip():
             purity = float(req["purity"]) if req.get("purity") not in (None, "") else None
-            site = [embed_h5(existing(s, ".h5"), purity) for s in req.get("site_h5", []) if s.strip()]
-            vec = query_vector(db, embed_h5(existing(req["h5"], ".h5"), purity), emb, site)
+            info = embed_h5_info(existing(req["h5"], ".h5"), purity)
+            q["slide_tiles"] = info["tiles"]
+            site = site_vectors([existing(s, ".h5") for s in req.get("site_h5", []) if s.strip()], purity, info["tiles"])
+            vec = query_vector(db, info["vector"], emb, site)
         res = find_similar(db, q, vec, k, emb)
     ref = res["query"].get("patient_ref") or "unknown"
     out = OUT / "".join(ch for ch in ref if ch.isalnum() or ch in "-_")

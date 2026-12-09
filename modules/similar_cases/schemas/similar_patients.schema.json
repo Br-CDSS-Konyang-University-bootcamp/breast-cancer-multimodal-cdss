@@ -26,7 +26,9 @@
         "candidates": {"type": "integer", "minimum": 0, "description": "DB patients passing the filters used"},
         "embedding": {"type": ["string", "null"],
                       "description": "vec_center5 (default, hospital mean removed), vec_matched, vec_learned; null = no slide, clinical order only"},
-        "rank": {"enum": ["he_age", "he", null], "description": "he_age = H&E rank + age rank (default), he = H&E only"}
+        "rank": {"enum": ["he_age", "he", null], "description": "he_age = H&E rank + age rank (default), he = H&E only"},
+        "slide_tiles": {"enum": ["matched", "all", null],
+                        "description": "tiles of the query slide: matched = 4-B tumour tiles, all = every tissue tile (no tile passed the tumour rule), null = no slide"}
       }
     },
     "neighbors": {
