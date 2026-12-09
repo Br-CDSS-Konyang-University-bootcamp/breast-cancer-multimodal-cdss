@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -51,6 +52,12 @@ def _check(module_id: str):
     return _checks[module_id]
 
 
+def _caption_lines(text: str) -> list[str]:
+    """'빨강 = …, 파랑 = … (…). 색 진하기는 …' → 줄마다 하나 (쉼표 · 마침표에서 나눔, 괄호 안은 그대로)."""
+    parts = re.split(r"[,.]\s+(?![^(]*\))", (text or "").strip().rstrip("."))
+    return [p.strip() for p in parts if p.strip()]
+
+
 def _not_run(module_id: str, patient: dict) -> dict:
     check_fn = _check(module_id)
     try:
@@ -91,7 +98,7 @@ def lymph_node(r: dict) -> dict:
                                     rec.get("disclaimer"), rec.get("powered_by")) if x)
     return _section("lymph_node", "ok", f"{rec['risk_label']} · 전이 확률 {_pct(p)}",
                     tone="danger" if high else "ok", lines=lines, cautions=cautions,
-                    image={"uri": (d.get("images") or {}).get("slide"), "caption": note} if (d.get("images") or {}).get("slide") else None,
+                    image={"uri": (d.get("images") or {}).get("slide"), "caption": _caption_lines(note)} if (d.get("images") or {}).get("slide") else None,
                     source=source)
 
 
