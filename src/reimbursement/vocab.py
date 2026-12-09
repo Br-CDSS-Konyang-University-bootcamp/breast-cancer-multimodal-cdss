@@ -61,6 +61,19 @@ def known_drugs() -> frozenset[str]:
     return frozenset(names)
 
 
+@lru_cache(maxsize=1)
+def endocrine_drugs() -> frozenset[str]:
+    """공용 사전에서 drug_class가 Hormone Therapy인 일반명 (40장 병용요법 행의 아형 태그에 쓴다)."""
+    names = set()
+    if DICT_CSV.exists():
+        with open(DICT_CSV, encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                g = (row.get("generic_name") or "").strip().lower()
+                if g and row.get("drug_class") == "Hormone Therapy" and not _NOT_DRUG.search(g):
+                    names.add(g)
+    return frozenset(names)
+
+
 def _single_words() -> set[str]:
     return {w for d in known_drugs() for w in re.split(r"[\s\-]+", d) if len(w) >= 5}
 
