@@ -55,7 +55,15 @@
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
   /* 시안 recurrence.html 배치: 위 세 칸, 아래 넓은 그림(두 칸) + 오른쪽 기여 유전자 · 환자 정보 */
   & .rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-  & .rc-grid > .rc-wide { grid-column: 1 / 3; }
+  & .rc-grid > .rc-wide { grid-column: 1 / -1; }
+  & .rc-kv { display: grid; gap: 8px; font-size: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  & .rc-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  & .rc-kv > div > span:first-child { color: var(--text-muted); }
+  & .rc-kv-prob { font-size: 22px; }
+  & .rc-ran { margin: 4px 0 0; text-align: right; font-size: 12px; color: var(--text-faint); }
+  & .rc-kv-prob.low, & .rc-kv-group.low { color: var(--info); }
+  & .rc-kv-prob.intermediate, & .rc-kv-group.intermediate { color: var(--warn); }
+  & .rc-kv-prob.high, & .rc-kv-group.high { color: var(--danger); }
   & .rc-col { display: flex; flex-direction: column; gap: 14px; }
   & .rc-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   & .rc-sub { font-size: 13px; color: var(--text-faint); }
@@ -75,12 +83,19 @@
   & .rc-note.i { border-color: var(--cx-blue); background: var(--cx-blue-soft); }
   & .rc-note.i b { color: var(--cx-blue); }
   & .rc-genes { display: flex; flex-direction: column; gap: 9px; }
-  & .rc-gb { display: grid; grid-template-columns: 70px minmax(0, 1fr) 54px; align-items: center; gap: 10px; font-size: 13px; }
-  & .rc-gb span { font-family: var(--font-mono); color: var(--text-muted); }
+  & .rc-gb { display: grid; grid-template-columns: 62px minmax(0, 1fr) 118px; align-items: center; gap: 3px 10px; font-size: 13px; }
+  & .rc-gb > span:first-child { font-family: var(--font-mono); color: var(--text-muted); }
+  & .rc-pick { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+  & .rc-pick-title { margin: 0; font-weight: 700; font-size: 14px; }
+  & .rc-pick-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  & .rc-pick-row select { width: 100%; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 13px; }
+  & .rc-pick-out { display: grid; gap: 4px; }
+  & .rc-pick-out p { margin: 0; font-size: 12px; }
+  & .rc-gb-meta { grid-column: 2 / -1; display: flex; justify-content: flex-end; gap: 6px; align-items: center; }
   & .rc-gb i { height: 10px; background: #dde6fb; border-radius: 2px; overflow: hidden; }
   & .rc-gb em { display: block; height: 100%; background: var(--danger); }
   & .rc-gb em.neg { background: var(--cx-blue); }
-  & .rc-gb b { text-align: right; font-variant-numeric: tabular-nums; }
+  & .rc-gb b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   & .rc-lg { display: flex; gap: 16px; font-size: 13px; color: var(--text-muted); }
   & .rc-lg i { display: inline-block; width: 12px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
   & .rc-lg i.a { background: var(--danger); }
@@ -88,7 +103,7 @@
   & .rc-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
   & .rc-info dt { color: var(--text-faint); }
   & .rc-info dd { margin: 0; overflow-wrap: anywhere; }
-  @media (max-width: 1100px) { & .rc-grid { grid-template-columns: 1fr 1fr; } & .rc-grid > .rc-wide { grid-column: 1 / -1; } }
+  @media (max-width: 1100px) { & .rc-grid { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 900px) { & .rc-grid { grid-template-columns: 1fr; } }
   & .rc-head { border-left: 4px solid var(--accent-predict); }
   & .rc-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
@@ -129,12 +144,8 @@
   & .rc-disc-title { font-weight: 800; color: var(--warn); }
   & .rc-disc ul { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--text); word-break: keep-all; }
   & .rc-disc .ui-muted { font-size: 12px; }
-  & .rc-sum-sub { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
-  & .rc-top5 { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
-  & .rc-top5 li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  & .rc-top5 b { min-width: 72px; }
-  & .rc-type { padding: 0 8px; border-radius: 3px; background: var(--neutral-bg); color: var(--neutral); font-size: 12px; }
-  & .rc-role { font-size: 12px; font-weight: 700; }
+  & .rc-type { white-space: nowrap; padding: 0 8px; border-radius: 3px; background: var(--neutral-bg); color: var(--neutral); font-size: 12px; }
+  & .rc-role { white-space: nowrap; font-size: 12px; font-weight: 700; }
   & .rc-role.risk { color: #8c510a; }
   & .rc-role.safe { color: #01665e; }
   & .rc-up { color: var(--danger); font-size: 12px; }

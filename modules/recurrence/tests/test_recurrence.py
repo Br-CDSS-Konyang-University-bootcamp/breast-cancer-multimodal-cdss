@@ -87,6 +87,9 @@ def test_summary_with_oncotype_agreement(db):
     cc = rec["conclusion"]
     assert {"level", "label", "stage"} <= set(rec["clinical_risk"]) and "ok" in rec["oncotype_eligible"]
     assert cc["headline"] and cc["text"] and len(rec["top_genes"]) >= 5
+    genes = rec["genes"]   # 272개 전체, 기여 절댓값 큰 순 (화면에서 type별로 골라 보기)
+    assert len(genes) == 272 and genes[0]["rank"] == 1 and genes[0]["gene"] == rec["top_genes"][0]["gene"]
+    assert abs(genes[0]["contribution"]) >= abs(genes[-1]["contribution"]) and {"type", "role", "dz"} <= set(genes[0])
     if rec["oncotype_eligible"]["ok"]:
         g = groups[rec["group"]]
         k = g["rs_high"] if rec["group"] == "high" else g["n"] - g["rs_high"]
@@ -94,19 +97,16 @@ def test_summary_with_oncotype_agreement(db):
 
 
 def test_discordance_only_when_clinical_and_model_disagree():
-    """임상 고위험 · 모델 저위험(또는 반대)일 때만 "다른 이유" 상자: 같은 경우 일치 비율 · 임상 위험이 보는 것 · 가장 큰 type."""
-    pytest.importorskip("pandas")
-    import pandas as pd
-
+    """임상 고위험 · 모델 저위험(또는 반대)일 때만 "다른 이유" 상자: 보는 것 차이 · 처방은 Oncotype 기준 · 같은 경우 일치 비율."""
     c2_report, _, _ = rc._code()
     by = {lv: {g: {"n": 10, "rs_high": k} for g, k in (("low", 1), ("intermediate", 3), ("high", 6))} for lv in ("low", "high")}
     agree = {"by_clinical": by}
-    ts = pd.Series({"증식": -0.3, "기질": 0.1})
-    d = c2_report.discordance({"level": "high"}, "low", ts, agree)
-    assert "10명 중 9명(90%)" in d["points"][0] and "10% · 30% · 60%" in d["points"][1] and "증식" in d["points"][2]
-    assert c2_report.discordance({"level": "low"}, "high", ts.mul(-1), agree)["points"][0].startswith("같은 경우(임상 저위험 · 모델 고위험)")
+    d = c2_report.discordance({"level": "high"}, "low", agree)
+    assert d["points"][0].startswith("임상 위험은 종양 크기") and "Oncotype DX 결과를 기준" in d["points"][1]
+    assert "10명 중 9명(90%)" in d["points"][2] and len(d["points"]) == 3
+    assert c2_report.discordance({"level": "low"}, "high", agree)["points"][2].startswith("같은 경우(임상 저위험 · 모델 고위험)")
     for level, group in (("high", "high"), ("low", "low"), (None, "low"), ("high", "intermediate")):
-        assert c2_report.discordance({"level": level}, group, ts, agree) is None
+        assert c2_report.discordance({"level": level}, group, agree) is None
 
 
 def test_figure_cached_in_db(db):
