@@ -102,7 +102,7 @@ export async function mount(root, ctx) {
         el("span", { class: "rp-side" }, muted ? badge(STATE_LABEL[s.state] || s.state) : badge(s.tone === "danger" ? "주의" : "결과", s.tone))),
       el("p", { class: "rp-kpi-main" }, s.headline),
       !muted && s.lines.length ? el("p", { class: "rp-kpi-sub" }, s.lines[0]) : null,
-      el("div", { class: "rp-src" }, el("span", {}, s.source ? s.source.split(" · ").slice(-1)[0] : "결과 없음"),
+      el("div", { class: "rp-src" }, el("span", {}, s.created_at ? s.created_at.replace("T", " ").slice(0, 16) : (STATE_LABEL[s.state] || "결과 없음")),
         el("a", { href: "#", "data-go": s.module }, "자세히")));
   }
 
@@ -138,12 +138,13 @@ export async function mount(root, ctx) {
     const done = d.sections.filter((s) => s.state === "ok").length;
     root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
     const details = d.sections.map(sectionCard);
-    out.replaceChildren(
+    // replaceChildren은 null을 "null" 글자로 넣으므로 없는 칸은 걸러서 넣음
+    out.replaceChildren(...[
       checkCard(d.checks),
       el("div", { class: "rp-kpis" }, d.sections.map(kpiCard)),
       d.patient ? infoCard(d.patient, when) : null,
       el("h2", { class: "rp-h2" }, "모듈별 결과"),
-      ...details);
+      ...details].filter(Boolean));
     // 요약 칸의 "자세히"를 누르면 아래 그 모듈 칸으로
     for (const a of out.querySelectorAll("[data-go]")) {
       a.addEventListener("click", (e) => {

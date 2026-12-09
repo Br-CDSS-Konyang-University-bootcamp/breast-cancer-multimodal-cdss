@@ -3,7 +3,8 @@
 한 칸의 모양 (화면 web/modules/report/panel.js가 그대로 그림):
   {"module": id, "title": 제목, "state": ok | no_result | not_run | off,
    "headline": 한 줄 결론, "tone": danger | warn | ok | info | neutral,
-   "lines": [핵심 문장], "cautions": [주의], "image": data URI 또는 None, "source": 출처 한 줄}
+   "lines": [핵심 문장], "cautions": [주의], "image": data URI 또는 None, "source": 출처 한 줄,
+   "created_at": 그 모듈 결과를 만든 시각 (실행 전 · 해당 없음은 None)}
 문장은 모듈 결과의 숫자만 옮기고 새 판단을 만들지 않는다 (LLM 문장 생성은 아직 연결 전).
 
 data.checks: 이 환자 자료에서 확인이 필요한 것만 모은 목록 [{"module", "title", "text"}].
@@ -206,9 +207,11 @@ def run(patient: dict, results: dict) -> dict:
     for module_id, build in BUILDERS.items():
         r = results.get(module_id)
         try:
-            sections.append(build(r) if r else _not_run(module_id, patient))
+            sec = build(r) if r else _not_run(module_id, patient)
         except (KeyError, TypeError) as err:   # 모듈 결과 모양이 바뀌면 리포트 전체가 죽지 않게
-            sections.append(_section(module_id, "no_result", "결과를 읽지 못함", lines=[f"{type(err).__name__}: {err}"]))
+            sec = _section(module_id, "no_result", "결과를 읽지 못함", lines=[f"{type(err).__name__}: {err}"])
+        sec["created_at"] = (r or {}).get("created_at")   # 요약 칸에 보일 시각 (출처 문장에서 잘라 쓰지 않음)
+        sections.append(sec)
     done = [s for s in sections if s["state"] == "ok"]
     summary = (" / ".join(f"{s['title']}: {s['headline']}" for s in done) if done else "아직 실행한 모듈이 없음")
     info = {k: patient.get(k) for k in ("id", "chart_ref", "source", "age", "histology", "subtype", "stage_label")}
