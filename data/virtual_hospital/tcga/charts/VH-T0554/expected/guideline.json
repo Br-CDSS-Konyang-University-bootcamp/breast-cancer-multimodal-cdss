@@ -18,9 +18,7 @@
   "expected_algorithm": [
     "esmo-ebc-2024-02-fig4-08ac92"
   ],
-  "not_expected": [
-    "esmo-ebc-2024-02-hrpos-ca0c8d"
-  ],
+  "not_expected": [],
   "sources": [
     {
       "doc": "ESMO EBC 2024-02",
@@ -36,5 +34,5 @@
   "status": "draft",
   "reviewer": null,
   "reviewed_on": null,
-  "note": "[E-LAL] Luminal A-like 저위험 → ET만 (941c55 'ChT 필요 없음'). 그림 4 폐경별 경로. Ki-67은 합성값(Y-04)"
+  "note": "[E-LAL] Luminal A-like 저위험 → ET만 (941c55 'ChT 필요 없음'). 그림 4 폐경별 경로. Ki-67은 합성값(Y-04). ca0c8d는 not_expected에 넣지 않음: 뒷문장 'premenopausal node positive면 ChT 고려'가 맞을 수 있음 (C 검수 2026-12-10, VH-T0116)"
 }

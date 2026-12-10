@@ -25,7 +25,7 @@ VH-T0300,E-LAL,HR+/HER2-,T2,negative,postmenopausal,Luminal A,no,negative,hrpos-
 VH-T0454,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
 VH-T0574,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
 VH-T0005,E-LB,HR+/HER2-,T1c,negative,premenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | fig5-d83cba,reviewed,C,2026-12-10,폐경 전 Luminal B I기: 그림 4 a14908(OFS)도 맞는 경로 (정답 6308eb에 OFS가 있어 그대로 둠)
-VH-T0131,E-LB,HR+/HER2-,T4b,positive,postmenopausal,Luminal B(HER2 negative),unknown,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,draft,C,2026-12-10,수정 필요: pT4b pN+는 ESMO III기라 1f97a2(III기 또는 고위험 II기 abemaciclib)와 cca75c가 정답에 들어가야 함. 지금은 HIRA 고위험이 unknown이라 E-ABE가 빠짐 → ESMO 답지는 pT4 또는 III기면 E-ABE를 켜는 것을 제안
+VH-T0131,E-LB+E-ABE,HR+/HER2-,T4b,positive,postmenopausal,Luminal B(HER2 negative),unknown,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,draft,,,
 VH-T0256,E-LB,HR+/HER2-,T1,negative,postmenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,reviewed,C,2026-12-10,
 VH-T0374,E-LB+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,reviewed,C,2026-12-10,
 VH-T0522,E-LB+E-ABE,HR+/HER2-,T2,positive,premenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,reviewed,C,2026-12-10,
