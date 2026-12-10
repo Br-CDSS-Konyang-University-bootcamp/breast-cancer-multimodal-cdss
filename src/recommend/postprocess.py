@@ -1421,6 +1421,11 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
 
     # 선행요법으로 받은 항암 다시 주기 (2026-12-07, VC-0105): 수술 후 결정에서만 본다. 전이(고식)는 재투여가 지침 선택지
     readmin_neo = {d.lower() for d in neo_drugs or []} if disease != "metastatic" and phase == "adjuvant" else set()
+    # 보조요법으로만 주는 면역항암제 (2026-12-10, TCGA 수술 먼저 TNBC): ESMO EBC "An ICI should not be given solely in the
+    # adjuvant setting without prior neoadjuvant ICI treatment [V, D]". 수술 후 결정에서 선행요법으로 ICI를 받지 않았으면
+    # ICI가 든 후보를 참고로 옮긴다. 선행 ICI를 받았으면 수술 후 이어 주기(VC-0117)라 남긴다
+    ici = _ici_drugs()
+    adjuvant_only_ici = disease != "metastatic" and phase == "adjuvant" and not ({d.lower() for d in neo_drugs or []} & ici)
 
     def check(o):
         """1~5·7번을 후보 하나에 적용한다. 남기면 True."""
@@ -1523,6 +1528,12 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
             missing = [d for d in o.get("drugs") or [] if not _drug_in_chunks(d, cited)]
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
+            return False
+        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or             [d for d in sorted(ici) if re.search(rf"{re.escape(d)}", name or "", re.IGNORECASE)]
+        if adjuvant_only_ici and given_ici:
+            rec["conflicts"].append(f"참고 (선행요법 면역항암제 없음, 보조요법으로만 ICI를 주지 않음): {name}")
+            log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법으로 면역항암제를 받지 않아, "
+                       f"보조요법으로만 {'·'.join(given_ici)}를 주는 후보라 참고로 옮김)")
             return False
         again = _received_chemo(o.get("drugs") or [], readmin_neo)
         if again:   # 수술 후 결정에서 선행으로 받은 항암은 빼고 남은 약(항HER2·면역항암 이어 주기)만 남긴다 (A 결정 2026-12-07, VC-0117)
