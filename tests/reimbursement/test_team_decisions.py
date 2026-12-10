@@ -73,7 +73,7 @@ def test_human_review_reclassified(rows):
     """human_review는 환자를 뺄 수 있는데 데이터로 판정할 수 없는 조건만 (B 제안, D 검토 2026-12-02).
     안내·기관 요건·급여를 넓히는 예외는 notes, 판정할 수 있는 것은 조건으로 옮겼다."""
     left = {k for k, c in rows.items() if (c.get("reimbursement") or {}).get("conditions", {}).get("human_review")}
-    assert left == {"combo-r24", "combo-r31", "supp-gcsf-b2",
+    assert left == {"combo-r24", "supp-gcsf-b2",
                     "supp-dexrazoxane-1", "supp-dexrazoxane-2", "supp-dexrazoxane-3"}
     # 확인 시점 안내는 menopause 조건이 이미 있는 행에서만 notes
     for k in ("bc-adj-r01", "bc-adj-r02", "combo-r26", "combo-r27"):
@@ -116,3 +116,14 @@ def test_combination_rows_subtype_from_license(rows):
         assert rows[f"combo-r{n}"]["subtype"] == ["TNBC"], n
     for n in (22, 23, 30):
         assert rows[f"combo-r{n}"]["subtype"] == ["HR+/HER2-"], n
+
+
+def test_combo_r31_base_regimen_phrases_are_notes(rows):
+    """combo-r31 기존 요법에 붙는 폐경 문구는 notes. 기존 요법은 B가 9장 수술후보조 행으로 판정 (B 답변 2026-12-09).
+    olaparib '고위험'은 책자에 정의가 없어 unmapped (9장 주2는 abemaciclib 기준)."""
+    cond = _cond(rows, "combo-r31")
+    assert cond["human_review"] == []
+    assert {"※ 폐경은 약제 전환 시점에 확인 되어야 함",
+            "호르몬 수용체 양성인 폐경 전 유방암으로 아래의 하나에 해당하는 경우"} <= set(cond["notes"])
+    assert cond["unmapped"] == ["고위험 조기 유방암"]
+    assert cond["line_rule"]["stage"] == "adjuvant"

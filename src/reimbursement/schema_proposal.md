@@ -114,15 +114,16 @@ B 판정은 `human_review`에 문구가 하나라도 있으면 그 행을 늘 '�
 | bc-pal-endo-1l-r01 | 주1. 폐경 전 시행한 수술후보조요법 … 종료 1년 이내 재발한 경우 … 인정함 | notes | 급여를 넓히는 예외 (B 제안은 any_of_exceptions) |
 | bc-pal-chemo-1l-r06·r07 | ▪급여인정기관: … | notes | 기관 요건 |
 | bc-pal-chemo-1l-r06·r07 | ※ 수술후보조요법 치료 종료 후 6개월 이후 재발한 경우 포함 | 조건 (2026-12-08) | 팀 결정(A 2026-12-08, KEYNOTE-355): 6개월 안 재발은 제외. `prior_drugs not_contains [Chemotherapy, Hormone Therapy, HER2-targeted Therapy, Other Targeted Therapy, Immunotherapy] (of adjuvant)` + `unless days_end_to_recurrence gt 183 (of adjuvant)`. 보조요법을 받지 않았으면 충족(이전 요법 없음이 확정돼야 함), 종료 후 183일 이하 재발(투여 중 재발 포함)은 불충족, 재발일·종료일을 모르면 알 수 없음 |
-| combo-r31 | ※ 폐경은 … / 호르몬 수용체 양성인 폐경 전 유방암으로 아래의 하나에 해당하는 경우 | human_review 유지 | 기존 요법(AI 단독, LHRH 병용 등)마다 조건이 달라 한 행의 조건으로 묶을 수 없음 (B 제안은 any_of 머리) |
+| combo-r31 | ※ 폐경은 … / 호르몬 수용체 양성인 폐경 전 유방암으로 아래의 하나에 해당하는 경우 | notes (2026-12-09) | 기존 요법(AI 단독, LHRH 병용 등)마다 붙는 조건이다. 40장 머리말 나)대로 B가 기존 요법을 같은 단계(line_rule.stage adjuvant)의 9장 행 중 약이 같은 행(anastrozole → bc-adj-r01, anastrozole + goserelin → r04, tamoxifen → r09 …)으로 따로 판정한다 (B 답변 2026-12-09) |
 | supp-zoledronic-b | (항암제 치료 cycle 중 휴약기간 등은 사례별 적용) | notes | 사례별 적용 안내 |
 
 - 예외 문구를 `any_of_exceptions`로 만들지 않은 이유: D의 `any_of_exceptions`는 `any_of` 묶음(전이성·재발성)이 실패해도 통과시키는
   칸이다. 이 예외들의 실제 효과는 차수(폐경 전 조기 재발 환자를 1차로 인정)라 그 칸으로는 표현되지 않는다. notes로 두면
   해당 환자를 1차에서 놓칠 수는 있어도(조건 불충족 쪽), 급여가 아닌데 급여로 판정하는 일은 없다.
-- combo-r31: 40장 머리말 나)에 따라 기존 요법은 그 요법의 9장 급여 범위 안이어야 한다. B가 기존 요법을 9장 수술후보조 행
-  (bc-adj-r01~r09)의 조건으로 판정하면 이 문구를 notes로 옮길 수 있다.
-- 남은 human_review: combo-r24(공고 범위 제외), combo-r31, supp-gcsf-b2, supp-dexrazoxane-1~3
+- combo-r31: 40장 머리말 나)에 따라 기존 요법은 그 요법의 9장 급여 범위 안이어야 한다. B가 olaparib 행 조건(r31)과 기존 요법의
+  9장 수술후보조 행 조건을 따로 판정해 합친다 (둘 다 충족 → 급여, 하나라도 불충족 → 기준 없음, 그 밖 → 확인 필요, 2026-12-09).
+  B는 r31의 `line_rule.stage`(adjuvant)로 같은 단계의 9장 행을 찾으므로 이 값을 바꾸면 B에게 알린다.
+- 남은 human_review: combo-r24(공고 범위 제외), supp-gcsf-b2, supp-dexrazoxane-1~3
   (나이·병용 제외 등 실제 조건).
 
 ### ribociclib 보조요법 '재발 위험이 높은' 확인 기준 (팀 확인 기준, 2026-12-01)
@@ -144,6 +145,20 @@ B 판정은 `human_review`에 문구가 하나라도 있으면 그 행을 늘 '�
   행 번호가 아니라 이 문구로 찾는다 (책자가 바뀌어도 안전). 보여 줄 문구는 B 쪽 파일에 두고 이 절을 근거로 건다
   (모듈은 서로의 내부 파일을 읽지 않음). 이 문구가 다른 행에 새로 생기면 D가 알린다.
 - 이 기준은 D 청크(조건 `notes` 등)에 넣지 않는다. 조건의 문구 칸은 공고 원문 구절만 받는다.
+
+### olaparib 보조요법 '고위험' (combo-r31, 2026-12-09, 확인 기준은 팀 결정 대기)
+
+- 대상 행: 40장 combo-r31 (olaparib + 내분비요법). 허가사항 칸 원문 'gBRCA 변이 HER2-음성 고위험 조기 유방암'.
+- 책자에는 olaparib의 '고위험' 정의가 없다. 9장 수술후보조 주2의 정의(전이된 림프절 4개 이상, 또는 1~3개이면서 종양 크기 ≥ 5 cm
+  또는 조직학적 3등급)는 원문이 'Abemaciclib의 허가사항 중 림프절 양성의 재발 위험이 높은 경우라 함은'으로 시작하는
+  abemaciclib 기준이라 olaparib에 쓰지 않는다 (ribociclib과 같은 이유). 화면 1의 `high_risk_early.hira`도 이 abemaciclib 기준이다.
+- 그래서 조건에서는 '고위험 조기 유방암'을 `unmapped`로 둔다 (자동 판정하지 않음, 늘 조건 확인 필요).
+- 의사가 확인할 기준 후보 (허가 근거 임상 OlympiA의 등록 기준. 출처: Tutt ANJ, et al. N Engl J Med 2021;384:2394-2405.
+  공고·허가 문구 아님, 식약처 허가사항 원문과 같은지 팀 확인 필요). r31은 내분비요법 병용이라 HR 양성 기준만 해당한다:
+  - 수술 먼저: 전이된 림프절 4개 이상 (pN2 이상)
+  - 선행요법 뒤: 비관해(non-pCR)이면서 CPS+EG 점수 3 이상
+- 이 기준을 자동 판정 칸으로 만들지(예: `positive_ln_count gte 4`), ribociclib처럼 이유에 보여 주기만 할지는 팀이 정한다.
+  조건의 문구 칸은 공고 원문 구절만 받으므로, 임상 기준을 조건으로 넣으려면 원문 구절('고위험')에 걸어 넣는 방식을 함께 정해야 한다.
 
 ## `reimbursement.conditions` 형식 (§3.5, D와 B 합의 대상)
 
