@@ -4,6 +4,10 @@ ESMO EBC 그림 7(TNBC)·그림 6(HER2+)의 수술 먼저 갈래는 수술 뒤 �
 생략 고려, pT1b pN0 → ChT, >pT1b any pN → ChT). 잎 문장이 병기 말고는 거의 같아 검색에 병기가 다른 잎이 함께 오고,
 LLM이 pT2 환자에게 pT1a 잎을 근거로 인용했다 (TCGA 113명 중 66명). 수술 먼저 한 보조요법 결정(phase adjuvant, 선행요법
 없음)에서 잎의 pT/pN 조건이 환자 pTNM과 확실히 다를 때만 뺀다. 환자 값이 없거나 하위 글자가 없어 가를 수 없으면 남긴다.
+
+그림 7(TNBC)에만 쓴다. 그림 6(HER2+)에도 써 보니 pT1 pN0 환자는 맞는 잎(207157)이 검색되지 않아 그림 6 잎이 모두 빠지고,
+LLM 1순위가 내분비요법 등으로 바뀌어 개발 반 E-H1이 11/13에서 5/13으로 나빠졌다 (2026-12-10 실제 실행). 그림 6은 C 검색이
+병기에 맞는 잎을 가져오게 된 뒤에 다시 본다.
 """
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ PATH_RE = re.compile(r"\(algorithm path\):(.*?)(?:Footnotes:|$)", re.S)
 T_RE = re.compile(r"(?<![A-Za-z])(>|≥|>=)?\s*pT(\d)(mi|[a-d])?")   # ypT·cT는 앞 글자 때문에 맞지 않는다
 N_RE = re.compile(r"\bany pN\b|(?<![A-Za-z])pN(0|\+)")
 LETTERS = ["mi", "a", "b", "c", "d"]
+FIGURES = ("-fig7-",)   # 그림 7(조기 TNBC)만. 그림 6은 위 설명
 
 
 def _patient_t(t):
@@ -76,7 +81,7 @@ def drop_off_stage_leaves(chunks: list[dict], patient_state: dict, phase: str | 
         return chunks, []
     kept, log = [], []
     for c in chunks:
-        why = off_stage(c, value.get("t"), value.get("n"))
+        why = off_stage(c, value.get("t"), value.get("n")) if any(f in c.get("chunk_id", "") for f in FIGURES) else None
         if why:
             log.append(f"그림 경로 청크 뺌 {c['chunk_id']}: 잎 조건 '{why}'이 환자 p{value.get('t')} p{value.get('n')}와 다름")
         else:

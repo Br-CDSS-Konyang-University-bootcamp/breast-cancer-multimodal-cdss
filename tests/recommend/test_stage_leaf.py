@@ -9,8 +9,8 @@ def leaf(cid, cond):
     return {"chunk_id": cid, "text": f"TEST FIGURE (algorithm path): Early X → small tumour → Surgery → {cond} → treat Footnotes: none"}
 
 
-SMALL_A, SMALL_B, REST = leaf("a", "pT1a pN0"), leaf("b", "pT1b pN0"), leaf("rest", ">pT1b any pN")
-T1_N0, T2_N0, NODE_POS = leaf("t1", "pT1 pN0"), leaf("t2", "≥pT2 pN0"), leaf("npos", "pN+")
+SMALL_A, SMALL_B, REST = leaf("x-fig7-a", "pT1a pN0"), leaf("x-fig7-b", "pT1b pN0"), leaf("x-fig7-rest", ">pT1b any pN")
+T1_N0, T2_N0, NODE_POS = leaf("x-fig6-t1", "pT1 pN0"), leaf("x-fig6-t2", "≥pT2 pN0"), leaf("x-fig6-npos", "pN+")
 TEXT = {"chunk_id": "body", "text": "TEST BODY: treat with ChT."}
 
 
@@ -19,7 +19,7 @@ def state(t, n):
 
 
 def kept(chunks, t, n, phase="adjuvant", neo=()):
-    return [c["chunk_id"] for c in drop_off_stage_leaves(chunks, state(t, n), phase, list(neo))[0]]
+    return [c["chunk_id"].replace("x-fig7-", "").replace("x-fig6-", "") for c in drop_off_stage_leaves(chunks, state(t, n), phase, list(neo))[0]]
 
 
 def test_surgery_first_tnbc_keeps_only_matching_leaf():
@@ -35,10 +35,11 @@ def test_unknown_or_missing_letter_keeps_leaf():
     assert off_stage(SMALL_A, None, None) is None
 
 
-def test_her2_style_leaves():
-    assert kept([T1_N0, T2_N0, NODE_POS], "T1c", "N0") == ["t1"]
-    assert kept([T1_N0, T2_N0, NODE_POS], "T3", "N0") == ["t2"]
-    assert kept([T1_N0, T2_N0, NODE_POS], "T1c", "N1") == ["npos"]
+def test_her2_style_leaves_are_judged_but_figure_6_is_not_filtered():
+    assert off_stage(T1_N0, "T3", "N0") and off_stage(T2_N0, "T1c", "N0") and off_stage(NODE_POS, "T1c", "N0")
+    assert off_stage(T1_N0, "T1c", "N0") is None
+    # 그림 6은 빼지 않는다: pT1 pN0의 맞는 잎이 검색되지 않으면 LLM 답이 나빠졌다 (2026-12-10)
+    assert kept([T1_N0, T2_N0, NODE_POS], "T1c", "N0") == ["t1", "t2", "npos"]
 
 
 def test_not_applied_after_neoadjuvant_or_outside_adjuvant():
