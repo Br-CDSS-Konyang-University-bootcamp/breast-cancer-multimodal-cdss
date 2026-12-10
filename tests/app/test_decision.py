@@ -159,3 +159,15 @@ def test_ranked_same_evidence_uses_reimbursement_tier_then_llm_order():
             {"evidence": "LoE I, GoR A", "reimbursement": "covered"},
             {"evidence": "LoE II, GoR B", "reimbursement": "covered"}]
     assert [o["index"] for o in s2.ranked(opts)] == [1, 2, 0, 3]
+
+
+def test_ranked_ties_follow_retrieval_order_not_llm_order():
+    """근거·급여가 같으면 인용한 지침 청크의 C 검색 순위가 앞인 후보가 먼저 (2026-12-09 VC-0116: LLM 순서에 따라 1순위가
+    Anthracycline(검색 3위 청크) ↔ Carboplatin(검색 1위 청크)으로 바뀌었다). 검색 순위도 같으면 LLM 순서."""
+    opts = [{"therapy": "Anthracycline", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g3"]},
+            {"therapy": "Capecitabine", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g1"]},
+            {"therapy": "Carboplatin", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g2", "g1"]},
+            {"therapy": "Olaparib", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria", "citations": ["g1"]}]
+    assert [o["therapy"] for o in s2.ranked(opts, ["g1", "g2", "g3"])] == ["Capecitabine", "Carboplatin", "Anthracycline",
+                                                                          "Olaparib"]
+    assert [o["index"] for o in s2.ranked(opts)] == [0, 1, 2, 3]   # 검색 순위를 모르면 예전처럼 LLM 순서

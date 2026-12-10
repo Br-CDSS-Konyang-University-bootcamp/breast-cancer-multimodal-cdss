@@ -1,0 +1,43 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0531",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-LB",
+    "E-ABE"
+  ],
+  "expected_chunks": [
+    "esmo-ebc-2024-02-hrpos-ca0c8d",
+    "esmo-ebc-2024-02-hrpos-5d1b15",
+    "esmo-ebc-2024-02-hrpos-0656d9",
+    "esmo-ebc-2024-02-hrpos-1f97a2",
+    "esmo-ebc-2024-02-hrpos-cca75c"
+  ],
+  "expected_algorithm": [
+    "esmo-ebc-2024-02-fig5-d83cba"
+  ],
+  "not_expected": [
+    "esmo-ebc-2024-02-hrpos-941c55"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "HR-positive, HER2-negative EBC",
+      "page": 172
+    },
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "Figure 5. Systemic treatment of HR-positive, HER2-negative EBC.",
+      "page": 166
+    }
+  ],
+  "status": "draft",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "[E-LB] Luminal B-like → ChT 뒤 ET (ca0c8d). VC-0106처럼 폐경별 ET 청크도 정답에 둠. gBRCA 양성이면 그림 경로는 fig5-6ffe04 / [E-ABE] stage III 또는 고위험 II기 → abemaciclib 2년 (1f97a2), 연장 ET (cca75c)"
+}

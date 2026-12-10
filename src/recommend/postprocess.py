@@ -652,6 +652,37 @@ def _narrow_candidates(option, cited, reimb_by_id, today, conditions_checker):
     return _classify_combos(therapy, combos, reimb_by_id, today, conditions_checker)
 
 
+# 계열 이름 뒤 괄호에 'or'로 대안 요법을 적은 후보 (예: "Pembrolizumab—ChT (paclitaxel, nab-paclitaxel or carboplatin—gemcitabine)":
+# LLM이 ESMO MBC TNBC 1차 문장을 그대로 옮기고 약 5개를 한 후보에 넣음, 2026-12-09 VC-0104, D #220 참고). 약 5개를 한 요법으로
+# 보면 맞는 급여 행이 없다. 괄호 밖 약은 모든 조합에, 괄호 안은 쉼표·or로 나눈 조각마다 한 조합으로 펼친다
+CLASS_PAREN_ALT_RE = re.compile(r"(?:\bChT\b|[Cc]hemotherapy|\bET\b|[Ee]ndocrine(?:\s+[Tt]herapy)?)\s*"
+                                r"\(([^()]*(?:\bor\b|또는|혹은)[^()]*)\)")
+
+
+def _paren_alt_candidates(option, reimb_by_id, today, conditions_checker):
+    """계열 이름 뒤 괄호의 대안 요법을 조합으로 펼쳐 조합마다 급여를 판정한다. 괄호 밖이나 조각에 펼치지 못하는 계열 이름이
+    남거나 조각이 둘보다 적으면 None."""
+    therapy = option.get("therapy") or ""
+    m = CLASS_PAREN_ALT_RE.search(therapy)
+    if not m:
+        return None
+    fixed, rest = _fixed_groups(therapy[:m.start()] + " " * (m.end() - m.start()) + therapy[m.end():])
+    if CLASS_NAME_RE.search(rest):
+        return None
+    alts = []
+    for part in re.split(r"[,;]|" + ALTERNATIVE_RE.pattern, m.group(1)):
+        if not part.strip():
+            continue
+        groups, left = _fixed_groups(part)
+        if not groups or CLASS_NAME_RE.search(left):
+            return None
+        alts.append(groups)
+    if len(alts) < 2:
+        return None
+    combos = [c for alt in alts for c in itertools.product(*fixed, *alt)]
+    return _classify_combos(therapy, combos, reimb_by_id, today, conditions_checker)
+
+
 def _one_of_candidates(option, reimb_by_id, today, conditions_checker):
     """약 이름으로 정한 후보(7번)에 LHRH 작용제 '그중 하나' 묶음이 있으면 약마다 한 조합으로 판정한다
     (예: "OFS-tamoxifen" → goserelin + tamoxifen, leuprolide + tamoxifen). 화면 2에서 LHRH 약을 골라 처방한다 (2026-11-26).
@@ -1091,6 +1122,8 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     res = conditions_checker(option, valid) if conditions_checker else None
     if isinstance(res, bool):
         res = {"status": "met" if res else "unknown", "reason": ""}
+    if conditions_checker:
+        res = _with_base_rows(option, valid, current, res, conditions_checker)
     status, why = (res or {}).get("status", "unknown"), (res or {}).get("reason", "")
     # 병용 행의 추가 약제가 비급여면 이유 앞에 적는다 (D 요청 2026-11-04, VC-0122 inavolisib·VC-0123 capivasertib)
     nonpaid = sorted({d for c in valid for d in _added_drugs(c)[0] if _added_drugs(c)[1] == "비급여"})
@@ -1109,6 +1142,42 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     option["reimbursement_reason"] = why or "급여 조건을 자동으로 모두 확인하지 못함"
     return changes + (["급여 → 급여(조건 확인 필요) (조건 확인 안 됨)"] if cls == "covered" else [])
 
+
+
+def _multi_base(chunk):
+    """기존 요법이 여럿인 40장 병용 행 (예: combo-r31 olaparib + 내분비요법: 기존 요법 9가지). 기존 요법마다 조건이 달라
+    한 행의 조건으로 담을 수 없어, 기존 요법은 그 요법의 급여 행(9장 수술후보조 행 등)으로 따로 판정한다."""
+    combo = (chunk.get("reimbursement") or {}).get("combination") or {}
+    return _row_stage(chunk) == "combination" and len(combo.get("base_regimen") or []) > 1
+
+
+def _with_base_rows(option, valid, current, res, conditions_checker):
+    """40장 머리말 '투여대상은 기존 항암요법의 급여범위 이내' (D #220 제안, 2026-12-09). 맞은 행이 모두 기존 요법이 여럿인
+    40장 행이면, 후보에서 추가 약을 뺀 기존 요법을 같은 단계의 급여 행(병용 행이 아닌 것)으로 판정해 둘을 합친다.
+    둘 다 충족이면 충족, 어느 하나라도 불충족이면 불충족, 그 밖은 확인 필요. 기존 요법 행이 없으면 확인 필요."""
+    if not valid or not all(_multi_base(c) for c in valid):
+        return res
+    added = {d for c in valid for d in _added_drugs(c)[0]}
+    base = [d for d in option.get("drugs") or [] if d.lower() not in added]
+    if not base:
+        return res
+    stages = {((c.get("reimbursement") or {}).get("line_rule") or {}).get("stage") for c in valid} - {None}
+    probe = {"therapy": " + ".join(base), "drugs": base}
+    rows = [c for c in current if _row_stage(c) != "combination" and (not stages or _row_stage(c) in stages)
+            and _drugs_match(probe, c, exact=True)]
+    status, why = (res or {}).get("status", "unknown"), (res or {}).get("reason", "")
+    if not rows:
+        reason = f"{why}; 기존 요법({' + '.join(base)}) 급여 행 없음, 확인 필요" if why else f"기존 요법({' + '.join(base)}) 급여 행 없음"
+        return {"status": "not_met" if status == "not_met" else "unknown", "reason": reason}
+    got = conditions_checker(probe, rows)
+    if isinstance(got, bool):
+        got = {"status": "met" if got else "unknown", "reason": ""}
+    b_status, b_why = got.get("status", "unknown"), got.get("reason", "")
+    parts = [(status, why), (b_status, f"기존 요법 {' + '.join(base)}: {b_why}" if b_why else "")]
+    final = "not_met" if "not_met" in (status, b_status) else "met" if status == b_status == "met" else "unknown"
+    # 판정을 정한 쪽(불충족이면 불충족인 쪽, 확인 필요면 확인 필요인 쪽)을 앞에 적는다
+    parts.sort(key=lambda x: x[0] != final)
+    return {"status": final, "reason": "; ".join(t for _, t in parts if t)}
 
 # 8번: 골 보호제 (drug_classes.csv의 Bone-modifying Agent). 주 후보 options가 아니라 보조 약물 supportive_options에 둔다
 # (팀 안건 A src/input/team_agenda_A_2026-11-04.md, schemas/recommendation.json supportive_options)
@@ -1481,8 +1550,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if any(guide_by_id[i].get("source", "").startswith("ESMO") for i in cites):
             o["guideline_source"] = "ESMO"
         log.extend(f"{name}: {c}" for c in _classify(o, reimb_by_id, today, conditions_checker))
-        cands = _narrow_candidates(o, [guide_by_id[i] for i in cites], reimb_by_id, today, conditions_checker)
-        kind, note = "좁은 계열", None
+        cands, kind, note = _paren_alt_candidates(o, reimb_by_id, today, conditions_checker), "괄호 안 대안 요법", None
+        if not cands:
+            cands, kind = _narrow_candidates(o, [guide_by_id[i] for i in cites], reimb_by_id, today, conditions_checker), "좁은 계열"
         if not cands:
             cands, note = _broad_candidates(o, reimb_by_id, today, conditions_checker, class_ctx)
             kind = "넓은 계열(ET·ChT)"
