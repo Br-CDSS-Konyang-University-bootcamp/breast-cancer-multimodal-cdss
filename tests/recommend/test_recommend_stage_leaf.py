@@ -1,6 +1,6 @@
-"""그림 경로 잎의 병리 조건(pT/pN)이 환자와 다르면 질문지에서 뺀다 (2026-12-10, src/recommend/stage_leaf.py).
+"""그림 경로 잎의 병리 조건(pT/pN)이 환자와 다르면 질문지에서 뺀다 (2026-12-10, src/recommend/stage_leaf.py). C의 tests/rag/test_stage_leaf.py와 이름이 겹치지 않게 test_recommend_ 를 붙였다.
 청크 글은 모두 지어낸 테스트 문장이다 (지침 원문을 옮기지 않는다).
-team_project 폴더에서 python -m pytest tests/recommend/test_stage_leaf.py
+team_project 폴더에서 python -m pytest tests/recommend/test_recommend_stage_leaf.py
 """
 from src.recommend.stage_leaf import drop_off_stage_leaves, off_stage
 
