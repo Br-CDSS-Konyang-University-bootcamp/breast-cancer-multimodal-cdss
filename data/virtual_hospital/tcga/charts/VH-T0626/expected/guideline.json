@@ -39,5 +39,5 @@
   "status": "draft",
   "reviewer": null,
   "reviewed_on": null,
-  "note": "[E-LB] Luminal B-like → ChT 뒤 ET (ca0c8d). VC-0106처럼 폐경별 ET 청크도 정답에 둠. gBRCA 양성이면 그림 경로는 fig5-6ffe04 / [E-ABE] stage III 또는 고위험 II기 → abemaciclib 2년 (1f97a2), 연장 ET (cca75c)"
+  "note": "[E-LB] Luminal B-like → ChT 뒤 ET (ca0c8d). VC-0106처럼 폐경별 ET 청크도 정답에 둠. gBRCA 양성이면 그림 경로는 fig5-6ffe04 / [E-ABE] stage III 또는 고위험 II기 → abemaciclib 2년 (1f97a2), 연장 ET (cca75c). HIRA 고위험이 아니라 ESMO 기준으로 켬 (C 검수 2026-12-10, VH-T0131 pT4b pN+)"
 }

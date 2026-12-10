@@ -35,8 +35,8 @@
       "page": 170
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-TN1] 그림 7 cT1a-b N0 → 수술 → pT1b pN0 → 6-8주기 ChT. 수술 뒤 보조 ICI 단독은 권하지 않음(2b961c [V, D])"
 }

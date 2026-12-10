@@ -90,10 +90,13 @@ def choose(items: dict) -> tuple[list[str], dict]:
                           else ["fig4-08ac92"] if stage1 else ["fig4-a14908"])
     else:
         return ["E-LA-U"], fill
-    if risk.get("hira") == "yes":
+    # abemaciclib (1f97a2 "stage III or high-risk stage II")는 ESMO 기준으로 켠다: III기(병기 III 또는 pT4) 또는 ESMO
+    # 고위험(confirmed high_risk_early.esmo). HIRA 고위험을 쓰면 림프절 수가 없는 III기(VH-T0131)가 빠진다 (C 검수 2026-12-10)
+    stage3 = (_get(items, "stage.group") or "").startswith("III") or pt.startswith("T4")
+    if stage3 or risk.get("esmo") == "yes":
         ids.append("E-ABE")
-        if gbrca:
-            ids.append("E-OLA")
+    if gbrca and risk.get("hira") == "yes":
+        ids.append("E-OLA")
     return ids, fill
 
 

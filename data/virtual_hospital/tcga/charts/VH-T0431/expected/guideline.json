@@ -36,8 +36,8 @@
       "page": 168
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-H3] 림프절 양성 → pertuzumab 추가 강력 고려 (c58918). 그림 6 pN+ → 6-8주기 ChT-HP. T-DM1(ae367a)은 선행 뒤 잔존암이 전제라 아님"
 }

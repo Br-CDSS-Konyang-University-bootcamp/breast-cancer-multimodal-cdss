@@ -51,3 +51,15 @@ def test_review_marks_survive_only_while_expected_chunks_stay_the_same():
     assert ea.review_rows({"VH-X": doc}, {"VH-X": it}, kept)[0]["status"] == "reviewed"
     changed = {"VH-X": kept["VH-X"] | {"expected": "tnbc-777c34"}}
     assert ea.review_rows({"VH-X": doc}, {"VH-X": it}, changed)[0]["status"] == "draft"
+
+
+def test_abemaciclib_follows_esmo_stage_iii_or_high_risk_not_hira():
+    # VH-T0131 (C 검수 2026-12-10): pT4b pN+ III기인데 림프절 수가 없어 HIRA 고위험 unknown → ESMO 기준으로 켠다
+    base = dict(subtype="HR+/HER2-", molecular_subtype="Luminal B(HER2 negative)", menopausal_status="postmenopausal")
+    unknown = {"hira": "unknown", "esmo": "unknown"}
+    assert ea.choose(items(**base, stage__pt="T4b", stage__pn="positive", stage__group="IIIB", high_risk_early=unknown))[0] \
+        == ["E-LB", "E-ABE"]
+    assert ea.choose(items(**base, stage__pt="T2", stage__pn="positive", stage__group="IIB",
+                           high_risk_early={"hira": "unknown", "esmo": "yes"}))[0] == ["E-LB", "E-ABE"]
+    assert ea.choose(items(**base, stage__pt="T2", stage__pn="positive", stage__group="IIB", high_risk_early=unknown))[0] \
+        == ["E-LB"]
