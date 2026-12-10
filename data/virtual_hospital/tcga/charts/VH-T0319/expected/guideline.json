@@ -36,8 +36,8 @@
       "page": 168
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-H1] 그림 6 cT1 cN0 → 수술 → pT1 pN0 → paclitaxel 12주 + trastuzumab. C 확인 필요: d04f07 본문은 T1a-b N0만 적음 (pT1c는 그림 6 경로로만 맞음) / [E-HHR] 항HER2에 ET를 함께 (0055ec). ET 청크(그림 4)는 1순위 정답에 넣지 않음 (1순위는 항HER2 요법이어야 함)"
 }

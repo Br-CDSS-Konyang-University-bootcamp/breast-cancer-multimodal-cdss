@@ -35,8 +35,8 @@
       "page": 166
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-LAH] C 확인 필요: 그림 5 Luminal A like → High risk → (Neo)adjuvant ChT followed by ET. 본문은 941c55 '높은 질병 부담이면 ChT', 6d44cc '애매하면 유전자 검사'. ca0c8d(Luminal B 문장)를 정답에 넣을지 C가 정함. Ki-67은 합성값(Y-04) / [E-ABE] stage III 또는 고위험 II기 → abemaciclib 2년 (1f97a2), 연장 ET (cca75c)"
 }

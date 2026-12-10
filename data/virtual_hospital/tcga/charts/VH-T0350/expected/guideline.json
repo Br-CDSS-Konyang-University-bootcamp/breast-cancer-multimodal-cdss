@@ -35,8 +35,8 @@
       "page": 168
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-H2] 수술 먼저 병리 II-III기 → 보조 ChT + 1년 항HER2 (3be6fb). 그림 6 ≥pT2 pN0 → 6-8주기 ChT-trastuzumab"
 }

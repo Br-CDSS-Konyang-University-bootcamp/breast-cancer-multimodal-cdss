@@ -38,8 +38,8 @@
       "page": 168
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-H3] 림프절 양성 → pertuzumab 추가 강력 고려 (c58918). 그림 6 pN+ → 6-8주기 ChT-HP. T-DM1(ae367a)은 선행 뒤 잔존암이 전제라 아님 / [E-HHR] 항HER2에 ET를 함께 (0055ec). ET 청크(그림 4)는 1순위 정답에 넣지 않음 (1순위는 항HER2 요법이어야 함)"
 }

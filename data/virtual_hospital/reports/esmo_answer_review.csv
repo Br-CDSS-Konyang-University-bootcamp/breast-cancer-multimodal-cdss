@@ -1,37 +1,37 @@
 case,rules,subtype,pt,pn,menopausal_status,molecular_subtype,high_risk_esmo,gBRCA,expected,status,reviewer,reviewed_on,note
-VH-T0002,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,draft,,,
-VH-T0166,E-H1+E-HHR,HR+/HER2+,T1c,negative,premenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,draft,,,
-VH-T0319,E-H1+E-HHR,HR+/HER2+,T1c,negative,premenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,draft,,,
-VH-T0430,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,draft,,,
-VH-T0606,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,draft,,,
-VH-T0018,E-H2+E-HHR,HR+/HER2+,T2,negative,premenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,draft,,,
-VH-T0132,E-H2+E-HHR,HR+/HER2+,T2,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,draft,,,
-VH-T0170,E-H2+E-HHR,HR+/HER2+,T3,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,draft,,,
-VH-T0350,E-H2,HR-/HER2+,T3,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | fig6-f25e5f,draft,,,
-VH-T0513,E-H2+E-HHR,HR+/HER2+,T2,negative,premenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,draft,,,
-VH-T0001,E-H3+E-HHR,HR+/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,draft,,,
-VH-T0150,E-H3+E-HHR,HR+/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,draft,,,
-VH-T0306,E-H3+E-HHR,HR+/HER2+,T2,positive,premenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,draft,,,
-VH-T0431,E-H3,HR-/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | fig6-549ca3,draft,,,
-VH-T0576,E-H3+E-HHR,HR+/HER2+,T2,positive,premenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,draft,,,
-VH-T0026,E-LAH+E-ABE,HR+/HER2-,T2,positive,postmenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,draft,,,
-VH-T0161,E-LAH+E-ABE,HR+/HER2-,T3,positive,premenopausal,Luminal A,yes,not_done,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,draft,,,
-VH-T0278,E-LAH+E-ABE,HR+/HER2-,T3,positive,premenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,draft,,,
-VH-T0474,E-LAH+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,draft,,,
-VH-T0652,E-LAH+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal A,yes,not_done,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,draft,,,
-VH-T0003,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,draft,,,
-VH-T0116,E-LAL,HR+/HER2-,T2,positive,premenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-6308eb | fig4-a14908,draft,,,
-VH-T0300,E-LAL,HR+/HER2-,T2,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,draft,,,
-VH-T0454,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,draft,,,
-VH-T0574,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,draft,,,
-VH-T0005,E-LB,HR+/HER2-,T1c,negative,premenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | fig5-d83cba,draft,,,
-VH-T0131,E-LB,HR+/HER2-,T4b,positive,postmenopausal,Luminal B(HER2 negative),unknown,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,draft,,,
-VH-T0256,E-LB,HR+/HER2-,T1,negative,postmenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,draft,,,
-VH-T0374,E-LB+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,draft,,,
-VH-T0522,E-LB+E-ABE,HR+/HER2-,T2,positive,premenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,draft,,,
-VH-T0667,E-TN1,TNBC,T1b,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-8ccb0b,draft,,,
-VH-T0011,E-TN2,TNBC,T2,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,draft,,,
-VH-T0183,E-TN2,TNBC,T4,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,draft,,,
-VH-T0308,E-TN2,TNBC,T1c,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,draft,,,
-VH-T0480,E-TN2,TNBC,T2,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,draft,,,
-VH-T0636,E-TN2,TNBC,T3,negative,postmenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,draft,,,
+VH-T0002,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,reviewed,C,2026-12-10,pT1c: d04f07 본문은 T1a-b N0만 적지만 그림 6 pT1 pN0 경로(207157)와 요법이 같아 정답으로 봄. 3be6fb(병리 II-III기)는 1기라 정답 아님
+VH-T0166,E-H1+E-HHR,HR+/HER2+,T1c,negative,premenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,reviewed,C,2026-12-10,pT1c: d04f07 본문은 T1a-b N0만 적지만 그림 6 pT1 pN0 경로(207157)와 요법이 같아 정답으로 봄. 3be6fb(병리 II-III기)는 1기라 정답 아님
+VH-T0319,E-H1+E-HHR,HR+/HER2+,T1c,negative,premenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,reviewed,C,2026-12-10,pT1c: d04f07 본문은 T1a-b N0만 적지만 그림 6 pT1 pN0 경로(207157)와 요법이 같아 정답으로 봄. 3be6fb(병리 II-III기)는 1기라 정답 아님
+VH-T0430,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,reviewed,C,2026-12-10,pT1c: d04f07 본문은 T1a-b N0만 적지만 그림 6 pT1 pN0 경로(207157)와 요법이 같아 정답으로 봄. 3be6fb(병리 II-III기)는 1기라 정답 아님
+VH-T0606,E-H1+E-HHR,HR+/HER2+,T1c,negative,postmenopausal,,,,her2pos-d04f07 | her2pos-16dd9e | her2pos-0055ec | fig6-207157,reviewed,C,2026-12-10,pT1c: d04f07 본문은 T1a-b N0만 적지만 그림 6 pT1 pN0 경로(207157)와 요법이 같아 정답으로 봄. 3be6fb(병리 II-III기)는 1기라 정답 아님
+VH-T0018,E-H2+E-HHR,HR+/HER2+,T2,negative,premenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,reviewed,C,2026-12-10,
+VH-T0132,E-H2+E-HHR,HR+/HER2+,T2,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,reviewed,C,2026-12-10,
+VH-T0170,E-H2+E-HHR,HR+/HER2+,T3,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,reviewed,C,2026-12-10,
+VH-T0350,E-H2,HR-/HER2+,T3,negative,postmenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | fig6-f25e5f,reviewed,C,2026-12-10,
+VH-T0513,E-H2+E-HHR,HR+/HER2+,T2,negative,premenopausal,,,,her2pos-3be6fb | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-f25e5f,reviewed,C,2026-12-10,
+VH-T0001,E-H3+E-HHR,HR+/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,reviewed,C,2026-12-10,
+VH-T0150,E-H3+E-HHR,HR+/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,reviewed,C,2026-12-10,
+VH-T0306,E-H3+E-HHR,HR+/HER2+,T2,positive,premenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,reviewed,C,2026-12-10,
+VH-T0431,E-H3,HR-/HER2+,T2,positive,postmenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | fig6-549ca3,reviewed,C,2026-12-10,
+VH-T0576,E-H3+E-HHR,HR+/HER2+,T2,positive,premenopausal,,,,her2pos-3be6fb | her2pos-c58918 | her2pos-16dd9e | her2pos-c8f4e5 | her2pos-0055ec | fig6-549ca3,reviewed,C,2026-12-10,
+VH-T0026,E-LAH+E-ABE,HR+/HER2-,T2,positive,postmenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,reviewed,C,2026-12-10,ca0c8d(Luminal B 문장)는 정답에 넣지 않음: C 검색이 Luminal A 환자에게 감점(_luminal_adjust). 뒷문장(임상 고위험이면 ChT)은 해당될 수 있어 not_expected에도 넣지 않음(지금 그대로)
+VH-T0161,E-LAH+E-ABE,HR+/HER2-,T3,positive,premenopausal,Luminal A,yes,not_done,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,reviewed,C,2026-12-10,ca0c8d(Luminal B 문장)는 정답에 넣지 않음: C 검색이 Luminal A 환자에게 감점(_luminal_adjust). 뒷문장(임상 고위험이면 ChT)은 해당될 수 있어 not_expected에도 넣지 않음(지금 그대로)
+VH-T0278,E-LAH+E-ABE,HR+/HER2-,T3,positive,premenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,reviewed,C,2026-12-10,ca0c8d(Luminal B 문장)는 정답에 넣지 않음: C 검색이 Luminal A 환자에게 감점(_luminal_adjust). 뒷문장(임상 고위험이면 ChT)은 해당될 수 있어 not_expected에도 넣지 않음(지금 그대로)
+VH-T0474,E-LAH+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal A,yes,negative,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,reviewed,C,2026-12-10,ca0c8d(Luminal B 문장)는 정답에 넣지 않음: C 검색이 Luminal A 환자에게 감점(_luminal_adjust). 뒷문장(임상 고위험이면 ChT)은 해당될 수 있어 not_expected에도 넣지 않음(지금 그대로)
+VH-T0652,E-LAH+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal A,yes,not_done,hrpos-941c55 | hrpos-6d44cc | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-21a119,reviewed,C,2026-12-10,ca0c8d(Luminal B 문장)는 정답에 넣지 않음: C 검색이 Luminal A 환자에게 감점(_luminal_adjust). 뒷문장(임상 고위험이면 ChT)은 해당될 수 있어 not_expected에도 넣지 않음(지금 그대로)
+VH-T0003,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
+VH-T0116,E-LAL,HR+/HER2-,T2,positive,premenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-6308eb | fig4-a14908,reviewed,C,2026-12-10,폐경 전 림프절 양성: ca0c8d 뒷문장('premenopausal node positive'면 ChT 고려)에 해당해 E-LAL의 not_expected에서 ca0c8d를 빼는 것을 제안 (정답 목록은 맞음)
+VH-T0300,E-LAL,HR+/HER2-,T2,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
+VH-T0454,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
+VH-T0574,E-LAL,HR+/HER2-,T1c,negative,postmenopausal,Luminal A,no,negative,hrpos-5d1b15 | hrpos-941c55 | hrpos-0656d9 | fig4-0196bf,reviewed,C,2026-12-10,
+VH-T0005,E-LB,HR+/HER2-,T1c,negative,premenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | fig5-d83cba,reviewed,C,2026-12-10,폐경 전 Luminal B I기: 그림 4 a14908(OFS)도 맞는 경로 (정답 6308eb에 OFS가 있어 그대로 둠)
+VH-T0131,E-LB,HR+/HER2-,T4b,positive,postmenopausal,Luminal B(HER2 negative),unknown,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,draft,C,2026-12-10,수정 필요: pT4b pN+는 ESMO III기라 1f97a2(III기 또는 고위험 II기 abemaciclib)와 cca75c가 정답에 들어가야 함. 지금은 HIRA 고위험이 unknown이라 E-ABE가 빠짐 → ESMO 답지는 pT4 또는 III기면 E-ABE를 켜는 것을 제안
+VH-T0256,E-LB,HR+/HER2-,T1,negative,postmenopausal,Luminal B(HER2 negative),no,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | fig5-d83cba,reviewed,C,2026-12-10,
+VH-T0374,E-LB+E-ABE,HR+/HER2-,T1c,positive,postmenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-0656d9 | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,reviewed,C,2026-12-10,
+VH-T0522,E-LB+E-ABE,HR+/HER2-,T2,positive,premenopausal,Luminal B(HER2 negative),yes,negative,hrpos-ca0c8d | hrpos-5d1b15 | hrpos-6308eb | hrpos-1f97a2 | hrpos-cca75c | fig5-d83cba,reviewed,C,2026-12-10,
+VH-T0667,E-TN1,TNBC,T1b,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-8ccb0b,reviewed,C,2026-12-10,
+VH-T0011,E-TN2,TNBC,T2,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,reviewed,C,2026-12-10,"동의: 수술 먼저 한 TNBC는 보조 ChT(304a0f). 선행 ICI 없이 보조 ICI만은 2b961c [V, D]로 권하지 않음"
+VH-T0183,E-TN2,TNBC,T4,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,reviewed,C,2026-12-10,"동의: 수술 먼저 한 TNBC는 보조 ChT(304a0f). 선행 ICI 없이 보조 ICI만은 2b961c [V, D]로 권하지 않음"
+VH-T0308,E-TN2,TNBC,T1c,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,reviewed,C,2026-12-10,"동의: 수술 먼저 한 TNBC는 보조 ChT(304a0f). 선행 ICI 없이 보조 ICI만은 2b961c [V, D]로 권하지 않음"
+VH-T0480,E-TN2,TNBC,T2,negative,premenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,reviewed,C,2026-12-10,"동의: 수술 먼저 한 TNBC는 보조 ChT(304a0f). 선행 ICI 없이 보조 ICI만은 2b961c [V, D]로 권하지 않음"
+VH-T0636,E-TN2,TNBC,T3,negative,postmenopausal,,,negative,tnbc-725b0b | tnbc-4b300b | fig7-304a0f,reviewed,C,2026-12-10,"동의: 수술 먼저 한 TNBC는 보조 ChT(304a0f). 선행 ICI 없이 보조 ICI만은 2b961c [V, D]로 권하지 않음"

@@ -35,8 +35,8 @@
       "page": 170
     }
   ],
-  "status": "draft",
-  "reviewer": null,
-  "reviewed_on": null,
+  "status": "reviewed",
+  "reviewer": "C",
+  "reviewed_on": "2026-12-10",
   "note": "[E-TN2] C 확인 필요: 그림 7은 cT1c 이상·N+를 선행요법 경로로 그린다. 수술을 먼저 한 환자는 그림 7의 수술 먼저 갈래 잎 '>pT1b any pN → 6-8 cycles systemic ChT'(304a0f)로 봄. 선행 pembrolizumab 경로(777c34·d13ffd)와 선행 뒤 잔존암 capecitabine(cd090b)은 받지 않은 선행요법이 전제라 아님"
 }
