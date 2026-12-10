@@ -6,6 +6,7 @@ import warnings
 
 from qdrant_client.models import Filter, FieldCondition, IsEmptyCondition, MatchAny, MatchValue, PayloadField
 from .chunk_store import get_parent
+from .stage_leaf import stage_check
 from .client import get_qdrant_client, get_embedding_model, get_reranker, close_client, COLLECTION_NAME
 
 LINE_MATCH_BONUS = 0.1  # 요청 차수와 청크 차수가 같을 때
@@ -136,6 +137,9 @@ MARKER_SCOPE_PENALTY = 1.0
 LUMINAL_A = re.compile(r"luminal A[- ]like", re.IGNORECASE)
 LUMINAL_B = re.compile(r"luminal B[- ]like", re.IGNORECASE)
 LUMINAL_PENALTY = 1.0
+# 수술 먼저 한 보조 결정의 병리 병기(stage.pt·stage.pn): ESMO 그림 6·7의 수술 뒤 잎 중 병기가 다른 잎은 감점한다
+# (stage_leaf.py, B #222). 맞는 잎은 retrieve_for_recommend가 검색 순위와 관계없이 넣는다
+PATHOLOGIC_STAGE_PENALTY = 1.0
 # 무병 기간 규칙(de novo에 'DFI ≥12개월' 권고 감점)과 'beyond third-line' 재투여를 고식 항암 뒤 갈래로 보던 규칙은
 # 과적합 점검(2026-11-10)에서 뺐다: DFI 조건은 재발 환자를 거르는 말이라 de novo 환자는 해당된다(atezolizumab 6280b3도 감점됐다).
 # 'beyond third-line'은 차수 수이지 고식 항암 여부가 아니다. 둘 다 VC-0113·0114·0125 정답에 맞춘 규칙이었다 (src/rag/rule_review_2026-11-10.md)
@@ -168,6 +172,7 @@ def search_guidelines(
         her2_adjuvant_relapse: str = None,
         high_risk_early: str = None,
         luminal: str = None,
+        pathologic_stage: tuple = None,
 ) -> list[dict]:
     """지침 권고 청크를 찾는다. with_parent=True면 각 결과에 부모(소단원) 청크를 "parent" 키로 붙인다
     (LLM에는 소단원 전체를 함께 넘긴다, PROJECT.md §6).
@@ -192,6 +197,8 @@ def search_guidelines(
     '면역항암을 받지 않은 잔존' / 보조 pembrolizumab 갈래 중 반대쪽만 가리키는 권고·그림 경로를 감점한다 (_early_adjust).
     HER2 양성 아형이면 HR 상태와 반대쪽 ER 상태만 대상으로 하는 권고를 감점한다 (_er_adjust, 인자 없이 subtype으로).
     her2_adjuvant_relapse("no")면 '보조 항HER2 종료 6-12개월 안 재발' 권고를 감점한다.
+    pathologic_stage((pT, pN), 수술 먼저 한 보조 결정의 확정값, 예: ("T2", "negative"))면 그림 6·7의 수술 뒤 잎 중 병리 조건이
+    확실히 다른 잎을 감점한다 (stage_leaf.stage_check).
     high_risk_early("no")면 고위험 전용 권고를 감점한다. luminal("A" / "B", 분자 아형 확정값)이면 반대쪽 Luminal 경로·권고를 감점한다.
     차수가 neoadjuvant면 수술 뒤에만 쓰는 권고를, biomarker_tags에 PD-L1+·gBRCA가 있으면 그 마커 음성 전용 권고를 감점한다.
     같은 조건의 검색은 기억해 둔 결과를 돌려준다 (색인을 바꾸면 비워진다)."""
@@ -200,14 +207,14 @@ def search_guidelines(
     key = (query_text, setting, subtype, line, source, tuple(biomarker_tags or ()), top_k, with_parent, rerank,
            tuple(sorted(sites)) if sites is not None else None, negatives, chunk_kind, endocrine_relapse_12m,
            menopausal_status, visceral_crisis, prior_metastatic_chemo, neoadjuvant_received, ici_received, pcr,
-           her2_adjuvant_relapse, high_risk_early, luminal)
+           her2_adjuvant_relapse, high_risk_early, luminal, tuple(pathologic_stage) if pathologic_stage else None)
     if key not in _cache:
         if len(_cache) >= CACHE_SIZE:
             _cache.clear()
         _cache[key] = _search(query_text, setting, subtype, line, source, biomarker_tags, top_k, with_parent, rerank,
                               sites, negatives, chunk_kind, endocrine_relapse_12m, menopausal_status,
                               visceral_crisis, prior_metastatic_chemo, (neoadjuvant_received, ici_received, pcr),
-                              her2_adjuvant_relapse, high_risk_early, luminal)
+                              her2_adjuvant_relapse, high_risk_early, luminal, pathologic_stage)
     return copy.deepcopy(_cache[key])  # 받은 쪽이 결과를 고쳐도 기억해 둔 값은 그대로
 
 
@@ -253,7 +260,7 @@ def _site_adjust(parent_id, sites) -> float:
 def _search(query_text, setting, subtype, line, source, biomarker_tags, top_k, with_parent, rerank,
             sites=None, negatives=frozenset(), chunk_kind="recommendation", relapse_12m=None,
             menopause=None, crisis=None, prior_chemo=None, early=(None, None, None), her2_relapse=None, high_risk=None,
-            luminal=None) -> list[dict]:
+            luminal=None, pathologic_stage=None) -> list[dict]:
     client = get_qdrant_client()
     model = get_embedding_model()
 
@@ -369,6 +376,8 @@ def _search(query_text, setting, subtype, line, source, biomarker_tags, top_k, w
         score -= _high_risk_adjust(payload.get("text", ""), high_risk)
         score -= _marker_scope_adjust(payload.get("text", ""), target_tags)
         score -= _luminal_adjust(payload.get("text", ""), luminal)
+        if pathologic_stage and stage_check(payload.get("text", ""), *pathologic_stage) is False:
+            score -= PATHOLOGIC_STAGE_PENALTY  # 수술 먼저 보조 결정에 병기가 다른 그림 6·7 잎
 
         scored_results.append({
             "score": score,
