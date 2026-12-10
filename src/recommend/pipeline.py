@@ -15,6 +15,7 @@ from src.recommend.clinical_notes import _confirmed, clinical_notes
 from src.recommend.confirmed_input import inputs
 from src.recommend.postprocess import postprocess
 from src.recommend.prompt import fit_prompt, her2_early_relapse_days
+from src.recommend.stage_leaf import drop_off_stage_leaves
 from src.recommend.validate import validate
 
 SCHEMA_VERSION = "0.1-draft"
@@ -126,11 +127,15 @@ def recommend_state(patient_state, biomarker_record, guideline_chunks, reimburse
     # 급여 청크는 빼더라도 후처리에는 모두 넘긴다. 5번 규칙이 약이 맞는 급여 행을 규칙으로 붙이는데, 질문지에서 빠진
     # 행까지 버리면 맞는 행이 있어도 '급여 기준 없음'이 된다 (D 확인 2026-11-04, VC-0101 fulvestrant 단독의 r06)
     all_reimbursement = list(reimbursement_chunks or [])
+    phase, bone = _phase_and_bone(patient_state, biomarker_record, confirmed_state)
+    # 수술 먼저 한 보조요법 결정에서 병리 조건(pT/pN)이 환자와 다른 그림 경로 잎은 질문지에 넣지 않는다 (stage_leaf.py)
+    guideline_chunks, stage_log = drop_off_stage_leaves(guideline_chunks, patient_state, phase,
+                                                        _neoadjuvant_drugs(patient_state))
     prompt, guideline_chunks, _, log = fit_prompt(
         patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, getattr(llm, "prompt_budget", None),
         confirmed_state)
+    log = stage_log + log
     reimbursement_chunks = all_reimbursement
-    phase, bone = _phase_and_bone(patient_state, biomarker_record, confirmed_state)
     guide_ids = [c["chunk_id"] for c in guideline_chunks]
     menopausal, ofs = _menopause_and_ofs(patient_state, confirmed_state)
     early = her2_early_relapse_days(patient_state, biomarker_record, confirmed_state)
