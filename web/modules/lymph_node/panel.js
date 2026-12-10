@@ -101,12 +101,13 @@ export function mount(root, ctx) {
   function referenceCard(ref) {
     if (!ref) return null;
     const v = (x, f) => (x == null ? "–" : f(x));
-    return cardX({ title: "자료 품질", sub: "판정에 쓴 자료가 충분한지 · 판정에 쓰지 않음" },
+    return cardX({ title: "자료 품질", sub: "이 생검 사진으로 판정을 믿을 만한지 보는 값 (확률 계산에는 쓰지 않음)" },
       el("table", { class: "ui-table" }, el("tbody", {},
         el("tr", {}, el("th", {}, "종양 추정 비율"), el("td", {}, `${v(ref.tumor_frac_est, pct)} (백분위 ${v(ref.tumor_frac_rank, pct)})`)),
         el("tr", {}, el("th", {}, "조직 조각 수"), el("td", {}, v(ref.n_patches, String))),
         el("tr", {}, el("th", {}, "잉크 비율"), el("td", {}, v(ref.ink_frac, pct))))),
-      el("p", { class: "ui-muted" }, ref.note));
+      // 결과 JSON의 note("참고 정보 · 판정에 쓰지 않음 …")는 위 설명과 겹쳐 화면 문구로 바꿈
+      el("p", { class: "ui-muted" }, "종양 비율은 사진 특징으로 추정한 값으로 병리 판독값과 다를 수 있음"));
   }
 
   function render(record) {
