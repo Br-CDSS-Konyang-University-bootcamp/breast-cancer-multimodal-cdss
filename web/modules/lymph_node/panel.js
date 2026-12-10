@@ -52,7 +52,6 @@ export function mount(root, ctx) {
       // 결과 세트(테스트/학습)는 내부 정보라 줄로 보이지 않음. 테스트 세트가 아니면 module.py가 아래 "주의"로 알림
       ["근거 그림", [img.slide && "기여 지도", img.raised && "올린 조각", img.lowered && "내린 조각", img.cells && "핵 윤곽"].filter(Boolean).join(" · ") || "없음",
         "모델 기여도 분석 (생검 H&E)", st(img.slide ? "있음" : "없음", img.slide ? "s-in" : "s-w")],
-      ["전이 개수", "제공하지 않음", rec.bin_note, st("–", "s-w")],
     ];
     return cardX({ title: "근거 비교 리스트", sub: "이 판정에 쓴 값과 출처" },
       el("div", { class: "ln-tw" }, el("table", { class: "ui-table" },
@@ -126,8 +125,9 @@ export function mount(root, ctx) {
     // replaceChildren은 null을 "null" 글자로 넣으므로 없는 카드(세포 구성 없음 등)는 걸러서 넣음
     out.replaceChildren(...[
       el("div", { class: "ln-grid" },
-        el("div", { class: "ln-col" }, headCard(rec, record), referenceCard(rec.reference)),
-        listCard(rec, d, img)),
+        headCard(rec, record),
+        // 오른쪽: 근거 비교 리스트와 자료 품질을 나란히 (좁은 화면에서는 위아래)
+        el("div", { class: "ln-right" }, listCard(rec, d, img), referenceCard(rec.reference))),
       evidenceCard(rec, img),
       cellCard(rec.cell_composition, img),
       el("div", { class: "ln-foot" },
