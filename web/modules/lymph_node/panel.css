@@ -53,7 +53,7 @@
   @media (max-width: 600px) { & .cx-title h1 { font-size: 20px; } & .cx-title .ui-btn { flex: 1; justify-content: center; } }
   @media print { & .cx-title .ui-btn { display: none; } & .ui-card { break-inside: avoid; } }
 /* ── 시안 껍데기 끝 · 아래는 모듈 담당 규칙 ── */
-  /* 시안 lymph-node.html 배치: 왼쪽 판정 · 자료 품질, 오른쪽 근거 비교 리스트, 아래 넓은 카드 */
+  /* 시안 lymph-node.html 배치: 왼쪽 판정, 오른쪽 판정 근거 · 자료 품질, 아래 넓은 카드 */
   & .ln-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 2fr); gap: 14px; align-items: start; }
   & .ln-col { display: flex; flex-direction: column; gap: 14px; }
   & .ln-right { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 14px; align-items: start; }

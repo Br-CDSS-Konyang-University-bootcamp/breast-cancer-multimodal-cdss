@@ -1,6 +1,6 @@
 // 림프절 전이 예측 화면 (담당 A). mount(root, ctx)만 지키면 안쪽은 자유롭게 바꿔도 됩니다 (web/README.md).
 // 결과 모양은 modules/lymph_node/module.py run() → data {status, result, images, warnings, split}
-// 배치는 시안 web/design/lymph-node.html: 왼쪽 판정 · 자료 품질, 오른쪽 근거 비교 리스트, 아래 넓게 "모델이 주목한 부위".
+// 배치는 시안 web/design/lymph-node.html: 왼쪽 판정, 오른쪽 판정 근거 · 자료 품질, 아래 넓게 "모델이 주목한 부위".
 // 시안의 ROI 막대 · 배율 탭 · 영상 cN 비교는 결과에 값이 없어 만들지 않습니다 (값을 지어내지 않음).
 export function mount(root, ctx) {
   const { el, badge } = ctx.ui;
@@ -40,7 +40,7 @@ export function mount(root, ctx) {
       el("div", { class: "ln-src" }, el("span", {}, `${rec.patient_id}`), el("span", {}, record.created_at || "")));
   }
 
-  // 근거 비교 리스트: 이 결과에 실제로 있는 값만 줄로
+  // 판정 근거 (시안 이름은 "근거 비교 리스트"였으나 비교할 값이 없어 바꿈): 이 결과에 실제로 있는 값만 줄로
   function listCard(rec, d, img) {
     const high = rec.risk_label === "전이 의심";
     const st = (text, cls) => el("span", { class: `ln-st ${cls}` }, text);
@@ -53,7 +53,7 @@ export function mount(root, ctx) {
       ["근거 그림", [img.slide && "기여 지도", img.raised && "올린 조각", img.lowered && "내린 조각", img.cells && "핵 윤곽"].filter(Boolean).join(" · ") || "없음",
         "모델 기여도 분석 (생검 H&E)", st(img.slide ? "있음" : "없음", img.slide ? "s-in" : "s-w")],
     ];
-    return cardX({ title: "근거 비교 리스트", sub: "이 판정에 쓴 값과 출처" },
+    return cardX({ title: "판정 근거", sub: "이 판정에 쓴 값과 출처" },
       el("div", { class: "ln-tw" }, el("table", { class: "ui-table" },
         el("thead", {}, el("tr", {}, ["근거", "결과", "출처", "상태"].map((h) => el("th", {}, h)))),
         el("tbody", {}, rows.map(([a, b, c, s]) => el("tr", {}, el("td", { class: "l" }, a), el("td", {}, b), el("td", { class: "l ln-wrap" }, c), el("td", {}, s)))))),
@@ -126,7 +126,7 @@ export function mount(root, ctx) {
     out.replaceChildren(...[
       el("div", { class: "ln-grid" },
         headCard(rec, record),
-        // 오른쪽: 근거 비교 리스트와 자료 품질을 나란히 (좁은 화면에서는 위아래)
+        // 오른쪽: 판정 근거와 자료 품질을 나란히 (좁은 화면에서는 위아래)
         el("div", { class: "ln-right" }, listCard(rec, d, img), referenceCard(rec.reference))),
       evidenceCard(rec, img),
       cellCard(rec.cell_composition, img),
