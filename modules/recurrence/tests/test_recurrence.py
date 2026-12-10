@@ -30,6 +30,37 @@ def test_no_db(tmp_path, monkeypatch):
     assert out["data"]["status"] == "no_db" and not (tmp_path / "none.db").exists()
 
 
+def test_seed_copied_when_no_local_db(tmp_path, monkeypatch):
+    """local/에 DB가 없으면 git의 시작용 DB를 복사해 쓰고, 이미 있으면 덮어쓰지 않는다."""
+    seed, local = tmp_path / "db" / "recurrence.db", tmp_path / "local" / "recurrence.db"
+    seed.parent.mkdir()
+    seed.write_bytes(b"seed")
+    monkeypatch.delenv("RECUR_DB", raising=False)
+    monkeypatch.setattr(rc, "SEED_DB", seed)
+    monkeypatch.setattr(rc, "DEFAULT_DB", local)
+    assert rc.db_path() == local and local.read_bytes() == b"seed"
+    local.write_bytes(b"local")
+    assert rc.db_path() == local and local.read_bytes() == b"local"
+    assert [f.name for f in local.parent.iterdir()] == ["recurrence.db"]
+
+
+def test_seed_db_in_repo():
+    """git에 올린 시작용 DB: TCGA 가상 환자 결과 · 모델 · 고정값만 있고 가상 환자 ↔ TCGA 대응(슬라이드 ID)은 없다."""
+    import sqlite3
+
+    if not rc.SEED_DB.is_file():
+        pytest.skip("시작용 DB 없음")
+    con = sqlite3.connect(rc.SEED_DB)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM results WHERE basis = 'tcga_cv'").fetchone()[0] > 0
+        assert con.execute("SELECT COUNT(*) FROM results WHERE slide_id IS NOT NULL").fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM slides").fetchone()[0] == 0
+        assert {r[0] for r in con.execute("SELECT key FROM meta")} >= {"params", "train_patients"}
+        assert con.execute("SELECT COUNT(*) FROM models").fetchone()[0] == 1
+    finally:
+        con.close()
+
+
 @pytest.fixture
 def db(tmp_path, monkeypatch):
     """params(진짜 고정값) + 작은 가짜 모델 + 기존 환자 결과 1명 + 새 환자 특징 1장 + 학습 환자 특징 1장."""

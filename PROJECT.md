@@ -146,6 +146,7 @@ git subtree pull --prefix=modules/lymph_node/module2_ln https://github.com/seung
 
 - 원본 WSI, `.h5` · `.db` · `.npz` · 모델 가중치, 최상위 `data/`, `runs/`는 올리지 않습니다 (`.gitignore`).
   - 예외: 유사 환자 검색 DB `modules/similar_cases/db/hoptimus_v7/` (8MB). TCGA-BRCA 공개(open-access) 환자 673명의 사진 벡터(H-optimus-0, Apache-2.0)와 임상표만 들어 있고, BCNB · METABRIC 값은 없습니다. 받자마자 돌아가도록 팀 동의를 받아 올립니다.
+  - 예외: 원격 재발 위험 시작용 DB `modules/recurrence/db/recurrence.db` (2.4MB). TCGA 가상 환자 423명의 교차검증 결과(재발 점수 · 유전자 272개), TCGA로 학습한 H&E 모델, 확률 고정값만 들어 있습니다. 가상 환자 ↔ TCGA 대응(슬라이드 ID) · 슬라이드 벡터 · 그림은 뺐습니다 (`c2_report_db seed`). 화면은 처음 켤 때 이 파일을 `modules/recurrence/local/`(git 제외)로 복사해 쓰므로 git의 파일은 바뀌지 않습니다.
 - **BCNB**는 원본 · 패치 · 라벨 · feature를 올리지 않습니다 (재배포 금지). BCNB로 학습한 모델은 비상업 전용입니다.
 - 지침 PDF 원문, 심평원 공고 원문과 거기서 만든 파일은 올리지 않습니다 (mini 규칙 그대로).
 - API 키 · 비밀번호는 `.env`에만 둡니다.
