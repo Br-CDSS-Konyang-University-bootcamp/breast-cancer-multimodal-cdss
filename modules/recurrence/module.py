@@ -6,7 +6,9 @@ Oncotype 검사 전 선별용 연구 추정치다 (Oncotype 결과가 아니며 
 
 모든 값은 DB 파일 하나(recurrence.db, sqlite)에서 읽는다. 결과 그림 · JSON 파일은 따로 두지 않는다
 (그림은 처음 열 때 그려 같은 DB에 캐시로 넣어 둔다).
-  - DB 위치: 환경 변수 RECUR_DB, 없으면 modules/recurrence/local/recurrence.db (git 제외 · 다른 컴퓨터에는 이 파일만 복사)
+  - DB 위치: 환경 변수 RECUR_DB, 없으면 modules/recurrence/local/recurrence.db (git 제외, 화면이 그림 캐시 · 새 환자를 여기에 씀).
+    local/에 DB가 없으면 git에 들어 있는 시작용 DB(modules/recurrence/db/recurrence.db)를 복사해 쓴다 → 받자마자 동작.
+    시작용 DB가 새로 올라오면 local/recurrence.db를 지우면 다시 복사된다 (그 컴퓨터에서 넣은 새 환자도 같이 지워짐).
   - DB 안: 슬라이드 특징(1536차원 평균) · 결과(재발 점수 · 유전자 272개) · 모델 · 확률 고정값
     (만들기 · 표 설명: module1_recurrence/models/scripts/c2_report_db.py)
   - 기존 환자 (TCGA 학습 환자): 기관 단위 교차검증 값 (자기 병원을 학습에서 뺀 모델). 전체 모델로 다시 계산하지 않는다.
@@ -21,6 +23,7 @@ import base64
 import io
 import os
 import re
+import shutil
 import sys
 import threading
 from functools import cache
@@ -31,6 +34,7 @@ MODULE = {"id": "recurrence", "title": "원격 재발 위험 예측", "kind": "p
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEFAULT_DB = HERE / "local" / "recurrence.db"
+SEED_DB = HERE / "db" / "recurrence.db"   # git에 올린 시작용 DB (c2_report_db seed: 결과 · 모델 · 고정값만, 대응표 없음)
 CHARTS = ROOT / "modules" / "prescription" / "data" / "virtual_hospital" / "tcga" / "charts"
 SAFE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 SLIDE_TYPES = (".svs", ".mrxs", ".ndpi", ".scn", ".tif", ".tiff", ".vms", ".bif")
@@ -38,7 +42,14 @@ _DRAW = threading.Lock()   # matplotlib는 스레드 여러 개에서 동시에 
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("RECUR_DB") or DEFAULT_DB)
+    if os.environ.get("RECUR_DB"):
+        return Path(os.environ["RECUR_DB"])
+    if not DEFAULT_DB.is_file() and SEED_DB.is_file():
+        DEFAULT_DB.parent.mkdir(parents=True, exist_ok=True)
+        tmp = DEFAULT_DB.with_name(f"{DEFAULT_DB.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        shutil.copyfile(SEED_DB, tmp)
+        os.replace(tmp, DEFAULT_DB)   # 요청 여러 개가 동시에 와도 반쯤 복사된 파일을 열지 않게
+    return DEFAULT_DB
 
 
 def _code():
