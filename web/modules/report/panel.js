@@ -17,7 +17,8 @@ function printHtml(result) {
   const when = d.generated_at || result.created_at || "";
   const patientLine = [p.id, p.source, p.age != null ? `${p.age}세` : null, p.histology, p.subtype, p.stage_label].filter(Boolean).join(" · ");
   const list = (items) => items && items.length ? `<ul>${items.filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
-  const sections = (d.sections || []).map((s) => {
+  // 해당 없음(꺼진 모듈)은 PDF 모듈별 결과에도 넣지 않음 (위 요약 칸에 이미 보임)
+  const sections = (d.sections || []).filter((s) => s.state !== "off").map((s) => {
     const off = s.state !== "ok";
     const label = off ? (STATE_LABEL[s.state] || s.state) : s.headline;
     const color = off ? TONE.neutral : (TONE[s.tone] || TONE.neutral);
@@ -110,7 +111,7 @@ export async function mount(root, ctx) {
       el("p", { class: "rp-kpi-main" }, s.headline),
       !muted && s.lines.length ? el("p", { class: "rp-kpi-sub" }, s.lines[0]) : null,
       el("div", { class: "rp-src" }, el("span", {}, s.created_at ? s.created_at.replace("T", " ").slice(0, 16) : (STATE_LABEL[s.state] || "결과 없음")),
-        el("a", { href: "#", "data-go": s.module }, "자세히")));
+        s.state !== "off" ? el("a", { href: "#", "data-go": s.module }, "자세히") : null));
   }
 
   // 결과 요약: 서버 report.run()의 data.digest를 줄마다 (환자 → 모듈 결론 → 해당 없음 · 결과 없음 → 확인할 것)
@@ -155,7 +156,8 @@ export async function mount(root, ctx) {
     const when = d.generated_at || result.created_at || "-";
     const done = d.sections.filter((s) => s.state === "ok").length;
     root.querySelector(".cx-title .cx-mod").textContent = `R · 생성 ${when.replace("T", " ").slice(0, 16)} · 결과 ${done}건`;
-    const details = d.sections.map(sectionCard);
+    // 해당 없음(꺼진 모듈)은 아래 모듈별 결과에 그리지 않음: 위 요약 칸에 이미 보이고 스크롤만 늘어남 (2026-12-11)
+    const details = d.sections.filter((s) => s.state !== "off").map(sectionCard);
     // replaceChildren은 null을 "null" 글자로 넣으므로 없는 칸은 걸러서 넣음
     out.replaceChildren(...[
       checkCard(d.checks),
