@@ -119,6 +119,6 @@ def test_digest_collects_without_new_judgement():
     assert dg["환자"]["text"] == "50세 · 여성 · 침윤성 유관암 · HR+/HER2- · 진단 · 생검"
     assert dg["림프절 전이 예측"]["text"] == "전이 의심 · 전이 확률 62%"
     assert dg["림프절 전이 예측"]["note"] == "영상 N0이지만 전이 의심"        # 모듈 alert 그대로
-    assert "원격 재발 위험 (선행항암 · 비활성)" in dg["해당 없음"]["text"]
+    assert "해당 없음" not in dg                                          # 꺼진 모듈은 요약에 안 보임
     low = {x["label"]: x for x in report.run(BCNB, {"lymph_node": ln(0.2, "저위험")})["data"]["digest"]}
     assert "감시림프절" in low["림프절 전이 예측"]["note"]

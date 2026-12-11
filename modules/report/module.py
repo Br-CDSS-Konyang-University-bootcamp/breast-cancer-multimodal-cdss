@@ -207,7 +207,7 @@ SEX = {"female": "여성", "male": "남성"}
 
 
 def digest(patient: dict, sections: list[dict], check_list: list[dict]) -> list[dict]:
-    """결과 요약: 환자 한 줄, 결과가 있는 모듈의 결론(+ 그 모듈이 낸 안내), 해당 없음 · 실행 전 모음, 확인할 것 수."""
+    """결과 요약: 환자 한 줄, 결과가 있는 모듈의 결론(+ 그 모듈이 낸 안내), 실행 전 모음, 확인할 것 수."""
     out = []
     who = [f"{patient['age']}세" if patient.get("age") else None, SEX.get(patient.get("sex"), patient.get("sex")),
            patient.get("histology"), patient.get("subtype"), patient.get("stage_label")]
@@ -217,9 +217,7 @@ def digest(patient: dict, sections: list[dict], check_list: list[dict]) -> list[
     for sec in sections:
         if sec["state"] == "ok":
             out.append({"label": sec["title"], "text": sec["headline"], "note": sec.get("advice"), "tone": sec["tone"]})
-    off = [f"{sec['title']} ({sec['headline'].removeprefix('해당 없음 · ')})" for sec in sections if sec["state"] == "off"]
-    if off:
-        out.append({"label": "해당 없음", "text": " · ".join(off), "note": None, "tone": "neutral"})
+    # 해당 없음(꺼진 모듈)은 요약에 넣지 않음: 이 환자에게 해당이 없으므로 보이지 않게 (2026-12-11)
     waiting = [sec["title"] for sec in sections if sec["state"] in ("not_run", "no_result")]
     if waiting:
         out.append({"label": "결과 없음", "text": " · ".join(waiting) + " (아직 실행 전이거나 결과 없음)", "note": None, "tone": "neutral"})
