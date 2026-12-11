@@ -171,3 +171,17 @@ def test_ranked_ties_follow_retrieval_order_not_llm_order():
     assert [o["therapy"] for o in s2.ranked(opts, ["g1", "g2", "g3"])] == ["Capecitabine", "Carboplatin", "Anthracycline",
                                                                           "Olaparib"]
     assert [o["index"] for o in s2.ranked(opts)] == [0, 1, 2, 3]   # 검색 순위를 모르면 예전처럼 LLM 순서
+
+
+def test_ranked_her2_early_puts_anti_her2_first():
+    """HER2 양성 조기면 HER2 표적치료가 든 후보가 근거·급여보다 먼저 (2026-12-11 VH-T0438·T0491: 근거가 같은 I, A라 급여인 AI가
+    급여 기준 없는 항HER2 요법을 앞질러 1순위가 AI만 되었다). 약 목록이 없으면 요법 글(anti-HER2, HER2-directed)로 본다."""
+    opts = [{"therapy": "anastrozole", "drugs": ["anastrozole"], "evidence": "LoE I, GoR A", "reimbursement": "covered"},
+            {"therapy": "HER2-directed therapy for 12 months", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria"},
+            {"therapy": "TH", "drugs": ["paclitaxel", "trastuzumab"], "evidence": "LoE III, GoR B", "reimbursement": "no_criteria"}]
+    assert [o["index"] for o in s2.ranked(opts, her2_first=True)] == [1, 2, 0]
+    assert [o["index"] for o in s2.ranked(opts)] == [0, 1, 2]   # HER2 음성·전이는 예전 순서
+    early = {"items": {"subtype": {"confirmed": "HR+/HER2+"}, "setting.disease": {"confirmed": "early"}}}
+    assert s2.her2_early(early)
+    assert not s2.her2_early({"items": {**early["items"], "setting.disease": {"confirmed": "metastatic"}}})
+    assert not s2.her2_early({"items": {**early["items"], "subtype": {"confirmed": "HR+/HER2-"}}})
