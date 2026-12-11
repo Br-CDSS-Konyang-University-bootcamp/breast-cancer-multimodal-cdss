@@ -54,6 +54,21 @@ def drug_list() -> list[str]:
     return sorted(names)
 
 
+def drug_types(names: list[str]) -> dict[str, dict]:
+    """기타 처방 약 고르기의 종류 · 세부 (2026-12-11 A 요청). 약마다 drug_classes.csv의 drug_class_ko(종류)와 drug_subclass(세부).
+    요법 조합 이름(예: docetaxel+cyclophosphamide)은 성분 약의 종류 · 세부를 모두 붙인다 (A 결정 2026-12-11)."""
+    with open(DRUG_NAMES.parent / "drug_classes.csv", encoding="utf-8-sig", newline="") as f:
+        rows = {r["generic_name"].strip().lower(): r for r in csv.DictReader(f)}
+    out = {}
+    for name in names:
+        parts = [rows.get(p.strip().lower()) for p in name.split("+")]
+        # 세부는 그 성분의 종류와 짝으로 둔다 (조합의 tamoxifen이 내분비요법이라고 doxorubicin의 안트라사이클린이 내분비요법 세부로 보이지 않게)
+        pairs = [[r["drug_class_ko"].strip(), (r["drug_subclass"] or "").strip()] for r in parts if r and r["drug_class_ko"].strip()]
+        out[name] = {"classes": list(dict.fromkeys(c for c, _ in pairs)),
+                     "pairs": [list(x) for x in dict.fromkeys(tuple(x) for x in pairs)]}
+    return out
+
+
 def lhrh_drugs() -> list[str]:
     """LHRH 작용제 (drug_classes.csv의 drug_subclass LHRH_agonist). 약 조합 중 이 약만 다른 조합은 화면 2에서 한 줄로
     묶고 약을 고르게 한다 (2026-11-26, OFS-tamoxifen → goserelin 또는 leuprolide + tamoxifen)."""

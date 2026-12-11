@@ -185,3 +185,18 @@ def test_ranked_her2_early_puts_anti_her2_first():
     assert s2.her2_early(early)
     assert not s2.her2_early({"items": {**early["items"], "setting.disease": {"confirmed": "metastatic"}}})
     assert not s2.her2_early({"items": {**early["items"], "subtype": {"confirmed": "HR+/HER2-"}}})
+
+
+def test_drug_types_for_custom_search():
+    """기타 처방 약 고르기의 종류 · 세부 (2026-12-11). 요법 조합 이름은 성분 약의 종류 · 세부를 모두 붙인다."""
+    t = s2.drug_types(["letrozole", "docetaxel+cyclophosphamide", "pertuzumab+trastuzumab", "없는 약"])
+    assert t["letrozole"] == {"classes": ["내분비요법"], "pairs": [["내분비요법", "AI_nonsteroidal"]]}
+    assert t["docetaxel+cyclophosphamide"] == {"classes": ["항암화학요법"], "pairs": [["항암화학요법", "taxane"], ["항암화학요법", ""]]}
+    assert t["pertuzumab+trastuzumab"]["classes"] == ["HER2 표적치료"]
+    assert t["없는 약"] == {"classes": [], "pairs": []}
+    # 조합의 세부는 그 성분의 종류와 짝: tamoxifen(내분비요법, SERM) + doxorubicin(항암화학요법, 안트라사이클린)
+    combo = s2.drug_types(["doxorubicin+cyclophosphamide+tamoxifen"])["doxorubicin+cyclophosphamide+tamoxifen"]
+    assert ["내분비요법", "SERM"] in combo["pairs"] and ["항암화학요법", "anthracycline"] in combo["pairs"]
+    assert ["내분비요법", "anthracycline"] not in combo["pairs"]
+    names = s2.drug_list()
+    assert all(s2.drug_types(names)[n]["classes"] for n in names)   # 사전의 약은 모두 종류가 있다
