@@ -9,7 +9,7 @@ from src.reimbursement.booklet import Section
 from src.reimbursement.chunks import (
     biomarker_tags_from, booklet_chunks, build_regimens, check_chunks, clean_regimen, combo_filters, copay_text,
     footnote_marks, parse_regimen, split_notes, extract_drugs, lines_from,
-    offlabel_chunks, parse_breast_table, parse_combination, split_row, subtypes_from,
+    combo_subtypes, offlabel_chunks, parse_breast_table, parse_combination, split_row, subtypes_from,
 )
 from src.reimbursement.offlabel import load_offlabel
 from test_offlabel import SHEETS, write_xlsx     # 같은 폴더의 테스트용 xlsx 도우미
@@ -194,6 +194,32 @@ def test_extract_drugs():
 ])
 def test_subtypes(text, expected):
     assert subtypes_from(text) == expected
+
+
+# 40장 병용요법 행: 행 전체 글이 아니라 추가 약제의 허가사항 칸으로 아형을 정한다 (2026-12-09).
+# 행 글에는 병합된 기존 요법 칸의 '가. 나.' 조건이 섞여 있어 예전에는 'any'였다 (ribociclib, olaparib)
+BASE_RULES = "가. 폐경 후 처음부터 투여\n나. 타목시펜 투여 후 전환"
+
+
+@pytest.mark.parametrize("license_text, regimen, expected", [
+    # 괄호 설명 '(hormone receptor, HR)'·'(…, HER2)'를 걷어 내야 HR 양성·HER2 음성을 읽는다
+    ("호르몬 수용체 (hormone receptor, HR) 양성 및 성장인자 수용체 2(human receptor 2, HER2) 음성인 조기 유방암",
+     "ribociclib + anastrozole", ["HR+/HER2-"]),
+    ("호르몬 수용체(HR)-양성, 수용체 2(HER2)-음성인 전이성 유방암", "inavolisib + palbociclib + fulvestrant", ["HR+/HER2-"]),
+    # HER2 음성만 적혀 있어도 요법에 내분비요법이 있으면 HR+
+    ("gBRCA 변이 HER2-음성 고위험 조기 유방암", "olaparib + 내분비요법", ["HR+/HER2-"]),
+    ("gBRCA 변이 HER2-음성 고위험 조기 유방암", "olaparib + letrozole", ["HR+/HER2-"]),
+    ("gBRCA 변이 HER2-음성 고위험 조기 유방암", "olaparib", ["HR+/HER2-", "TNBC"]),
+    ("고위험 조기 삼중음성 유방암", "pembrolizumab + paclitaxel", ["TNBC"]),
+])
+def test_combo_subtypes_from_license(license_text, regimen, expected):
+    assert combo_subtypes(license_text, regimen, BASE_RULES) == expected
+
+
+def test_combo_subtypes_falls_back_to_row_text():
+    """허가사항 칸이 비었거나 아형이 없으면 예전처럼 행 전체 글."""
+    assert combo_subtypes("", "x + y", "HER2 양성 유방암") == ["HR+/HER2+", "HR-/HER2+"]
+    assert combo_subtypes("성인 환자의 치료", "x + y", "삼중음성 유방암") == ["TNBC"]
 
 
 def test_lines_from():

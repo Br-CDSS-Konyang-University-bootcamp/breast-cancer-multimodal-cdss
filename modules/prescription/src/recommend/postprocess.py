@@ -90,6 +90,11 @@ CLASS_TERMS = {
 }
 
 
+# 수술 먼저 TNBC (2026-12-11): 항암 계열 이름 후보인지, 요법 이름에 면역항암을 가리키는 말이 있는지
+CHEMO_NAME_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|[Tt]axanes?|[Aa]nthracyclines?|platin|\b(?:AC|EC|TC)\b")
+ICI_NAME_RE = re.compile(r"\bICIs?\b|[Ii]mmunotherapy|[Cc]heckpoint|[Ii]mmune|mab\b")
+
+
 def _drug_in_chunks(drug, chunks):
     """3번 규칙: 약 이름이 인용한 청크의 drugs나 본문에 있거나, 그 약의 계열을 가리키는 넓은 계열 이름이 본문에 있다."""
     d = drug.lower()
@@ -652,6 +657,37 @@ def _narrow_candidates(option, cited, reimb_by_id, today, conditions_checker):
     return _classify_combos(therapy, combos, reimb_by_id, today, conditions_checker)
 
 
+# 계열 이름 뒤 괄호에 'or'로 대안 요법을 적은 후보 (예: "Pembrolizumab—ChT (paclitaxel, nab-paclitaxel or carboplatin—gemcitabine)":
+# LLM이 ESMO MBC TNBC 1차 문장을 그대로 옮기고 약 5개를 한 후보에 넣음, 2026-12-09 VC-0104, D #220 참고). 약 5개를 한 요법으로
+# 보면 맞는 급여 행이 없다. 괄호 밖 약은 모든 조합에, 괄호 안은 쉼표·or로 나눈 조각마다 한 조합으로 펼친다
+CLASS_PAREN_ALT_RE = re.compile(r"(?:\bChT\b|[Cc]hemotherapy|\bET\b|[Ee]ndocrine(?:\s+[Tt]herapy)?)\s*"
+                                r"\(([^()]*(?:\bor\b|또는|혹은)[^()]*)\)")
+
+
+def _paren_alt_candidates(option, reimb_by_id, today, conditions_checker):
+    """계열 이름 뒤 괄호의 대안 요법을 조합으로 펼쳐 조합마다 급여를 판정한다. 괄호 밖이나 조각에 펼치지 못하는 계열 이름이
+    남거나 조각이 둘보다 적으면 None."""
+    therapy = option.get("therapy") or ""
+    m = CLASS_PAREN_ALT_RE.search(therapy)
+    if not m:
+        return None
+    fixed, rest = _fixed_groups(therapy[:m.start()] + " " * (m.end() - m.start()) + therapy[m.end():])
+    if CLASS_NAME_RE.search(rest):
+        return None
+    alts = []
+    for part in re.split(r"[,;]|" + ALTERNATIVE_RE.pattern, m.group(1)):
+        if not part.strip():
+            continue
+        groups, left = _fixed_groups(part)
+        if not groups or CLASS_NAME_RE.search(left):
+            return None
+        alts.append(groups)
+    if len(alts) < 2:
+        return None
+    combos = [c for alt in alts for c in itertools.product(*fixed, *alt)]
+    return _classify_combos(therapy, combos, reimb_by_id, today, conditions_checker)
+
+
 def _one_of_candidates(option, reimb_by_id, today, conditions_checker):
     """약 이름으로 정한 후보(7번)에 LHRH 작용제 '그중 하나' 묶음이 있으면 약마다 한 조합으로 판정한다
     (예: "OFS-tamoxifen" → goserelin + tamoxifen, leuprolide + tamoxifen). 화면 2에서 LHRH 약을 골라 처방한다 (2026-11-26).
@@ -1091,6 +1127,8 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     res = conditions_checker(option, valid) if conditions_checker else None
     if isinstance(res, bool):
         res = {"status": "met" if res else "unknown", "reason": ""}
+    if conditions_checker:
+        res = _with_base_rows(option, valid, current, res, conditions_checker)
     status, why = (res or {}).get("status", "unknown"), (res or {}).get("reason", "")
     # 병용 행의 추가 약제가 비급여면 이유 앞에 적는다 (D 요청 2026-11-04, VC-0122 inavolisib·VC-0123 capivasertib)
     nonpaid = sorted({d for c in valid for d in _added_drugs(c)[0] if _added_drugs(c)[1] == "비급여"})
@@ -1109,6 +1147,42 @@ def _classify_class(option, reimb_by_id, today, conditions_checker, exact_only=F
     option["reimbursement_reason"] = why or "급여 조건을 자동으로 모두 확인하지 못함"
     return changes + (["급여 → 급여(조건 확인 필요) (조건 확인 안 됨)"] if cls == "covered" else [])
 
+
+
+def _multi_base(chunk):
+    """기존 요법이 여럿인 40장 병용 행 (예: combo-r31 olaparib + 내분비요법: 기존 요법 9가지). 기존 요법마다 조건이 달라
+    한 행의 조건으로 담을 수 없어, 기존 요법은 그 요법의 급여 행(9장 수술후보조 행 등)으로 따로 판정한다."""
+    combo = (chunk.get("reimbursement") or {}).get("combination") or {}
+    return _row_stage(chunk) == "combination" and len(combo.get("base_regimen") or []) > 1
+
+
+def _with_base_rows(option, valid, current, res, conditions_checker):
+    """40장 머리말 '투여대상은 기존 항암요법의 급여범위 이내' (D #220 제안, 2026-12-09). 맞은 행이 모두 기존 요법이 여럿인
+    40장 행이면, 후보에서 추가 약을 뺀 기존 요법을 같은 단계의 급여 행(병용 행이 아닌 것)으로 판정해 둘을 합친다.
+    둘 다 충족이면 충족, 어느 하나라도 불충족이면 불충족, 그 밖은 확인 필요. 기존 요법 행이 없으면 확인 필요."""
+    if not valid or not all(_multi_base(c) for c in valid):
+        return res
+    added = {d for c in valid for d in _added_drugs(c)[0]}
+    base = [d for d in option.get("drugs") or [] if d.lower() not in added]
+    if not base:
+        return res
+    stages = {((c.get("reimbursement") or {}).get("line_rule") or {}).get("stage") for c in valid} - {None}
+    probe = {"therapy": " + ".join(base), "drugs": base}
+    rows = [c for c in current if _row_stage(c) != "combination" and (not stages or _row_stage(c) in stages)
+            and _drugs_match(probe, c, exact=True)]
+    status, why = (res or {}).get("status", "unknown"), (res or {}).get("reason", "")
+    if not rows:
+        reason = f"{why}; 기존 요법({' + '.join(base)}) 급여 행 없음, 확인 필요" if why else f"기존 요법({' + '.join(base)}) 급여 행 없음"
+        return {"status": "not_met" if status == "not_met" else "unknown", "reason": reason}
+    got = conditions_checker(probe, rows)
+    if isinstance(got, bool):
+        got = {"status": "met" if got else "unknown", "reason": ""}
+    b_status, b_why = got.get("status", "unknown"), got.get("reason", "")
+    parts = [(status, why), (b_status, f"기존 요법 {' + '.join(base)}: {b_why}" if b_why else "")]
+    final = "not_met" if "not_met" in (status, b_status) else "met" if status == b_status == "met" else "unknown"
+    # 판정을 정한 쪽(불충족이면 불충족인 쪽, 확인 필요면 확인 필요인 쪽)을 앞에 적는다
+    parts.sort(key=lambda x: x[0] != final)
+    return {"status": final, "reason": "; ".join(t for _, t in parts if t)}
 
 # 8번: 골 보호제 (drug_classes.csv의 Bone-modifying Agent). 주 후보 options가 아니라 보조 약물 supportive_options에 둔다
 # (팀 안건 A src/input/team_agenda_A_2026-11-04.md, schemas/recommendation.json supportive_options)
@@ -1352,12 +1426,31 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
 
     # 선행요법으로 받은 항암 다시 주기 (2026-12-07, VC-0105): 수술 후 결정에서만 본다. 전이(고식)는 재투여가 지침 선택지
     readmin_neo = {d.lower() for d in neo_drugs or []} if disease != "metastatic" and phase == "adjuvant" else set()
+    # 보조요법으로만 주는 면역항암제 (2026-12-10, TCGA 수술 먼저 TNBC): ESMO EBC "An ICI should not be given solely in the
+    # adjuvant setting without prior neoadjuvant ICI treatment [V, D]". 수술 후 결정에서 선행요법으로 ICI를 받지 않았으면
+    # ICI가 든 후보를 참고로 옮긴다. 선행 ICI를 받았으면 수술 후 이어 주기(VC-0117)라 남긴다
+    ici = _ici_drugs()
+    adjuvant_only_ici = disease != "metastatic" and phase == "adjuvant" and not ({d.lower() for d in neo_drugs or []} & ici)
+    # 수술 먼저 TNBC의 capecitabine 단독 (2026-12-11, TCGA 수술 먼저 TNBC 13명 1순위): ESMO EBC 보조 capecitabine은 선행 항암 뒤
+    # 잔존암 환자 권고다 (tnbc-cd090b "residual disease ... adjuvant capecitabine"). 선행요법을 받지 않았으면 참고로 옮긴다
+    surgery_first_tnbc = subtype == "TNBC" and disease != "metastatic" and phase == "adjuvant" and not neo_drugs
 
     def check(o):
         """1~5·7번을 후보 하나에 적용한다. 남기면 True."""
         resolve_parents(o)
         _repair_ids(o, set(guide_by_id) | set(reimb_by_id), log)
         name = o.get("therapy")
+        if surgery_first_tnbc and o.get("drugs") and CHEMO_NAME_RE.search(name or "") and not ICI_NAME_RE.search(name or ""):
+            # 수술 먼저 TNBC의 항암 계열 이름 후보("6-8 cycles systemic ChT")에 LLM이 이름에 없는 pembrolizumab나 capecitabine
+            # 단독을 약으로 단 경우, 후보를 지우지 않고 그 약만 뺀다 (2026-12-11 dev VH-T0094·0614: 이 약 때문에 아래 규칙이
+            # 후보를 지워 추천이 비었음). 약을 빼면 계열 이름 후보로 남아 의사가 약을 정한다
+            low = [d.lower() for d in o["drugs"]]
+            wrong = [d for d in o["drugs"] if d.lower() in ici and adjuvant_only_ici] + \
+                ([o["drugs"][0]] if low == ["capecitabine"] else [])
+            wrong = [d for d in wrong if not re.search(rf"\b{re.escape(d)}\b", name, re.IGNORECASE)]
+            if wrong:
+                o["drugs"] = [d for d in o["drugs"] if d not in wrong]
+                log.append(f"{name}: 요법 이름에 없는 약 {'·'.join(wrong)}을 약 칸에서 뺌 (수술 먼저 TNBC의 항암 계열 이름 후보)")
         bad = [i for i in o.get("citations") or [] if i not in guide_by_id]
         bad += [i for i in o.get("reimbursement_citations") or [] if i not in reimb_by_id]
         if bad:
@@ -1386,7 +1479,20 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         filled, unresolved = _fill_drugs_evidence(o, [guide_by_id[i] for i in cites])
         if filled:
             log.append(f"{name}: 빈 칸을 인용한 지침 청크에서 채움 ({', '.join(filled)})")
-        if unresolved and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+        rescued = False
+        if unresolved and surgery_first_tnbc and CHEMO_NAME_RE.search(name or "") and not ICI_NAME_RE.search(name or "") \
+                and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+            # 수술 먼저 TNBC의 항암 계열 이름 후보가 항암을 말하지 않는 청크(예: "ICI should not be given solely in the
+            # adjuvant setting")만 인용했으면, 받은 지침 청크 중 항암(ChT)을 권고하는 첫 청크를 근거로 바꾼다 (2026-12-11 dev
+            # VH-T0226: 남은 후보가 모두 지워져 추천이 비었음). 3번 앞 B-5(약이 든 받은 청크를 근거에 더함)와 같은 원칙
+            chemo = next((c["chunk_id"] for c in guideline_chunks if CLASS_TERMS["chemotherapy"].search(c.get("text") or "")), None)
+            if chemo:
+                log.append(f"{name}: 인용한 청크에 항암 권고가 없어 항암을 권고하는 받은 청크로 근거를 바꿈 ({chemo})")
+                cites = [chemo]
+                o["citations"] = cites
+                o["rationale"] = f"수술 후 항암 요법이 지침 권고에 있다 [{chemo}]."
+                rescued = True
+        if unresolved and not rescued and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
             # 계열 이름 후보인데 인용한 지침 청크에 그 계열 이름도 약도 없으면 처방 권고가 아니다 (예: "neoadjuvant treatment
             # is preferred" 청크로 만든 "Neoadjuvant ChT with pembrolizumab", 2026-11-30 VH-B0006). 참고로 옮긴다
             rec["conflicts"].append(f"참고 (약 후보 아님): {name}")
@@ -1455,6 +1561,19 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
             return False
+        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or \
+            [d for d in sorted(ici) if re.search(rf"\b{re.escape(d)}\b", name or "", re.IGNORECASE)]
+        if adjuvant_only_ici and given_ici:
+            rec["conflicts"].append(f"참고 (선행요법 면역항암제 없음, 보조요법으로만 ICI를 주지 않음): {name}")
+            log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법으로 면역항암제를 받지 않아, "
+                       f"보조요법으로만 {'·'.join(given_ici)}를 주는 후보라 참고로 옮김)")
+            return False
+        cape_only = {d.lower() for d in o.get("drugs") or []} == {"capecitabine"} or \
+            (not o.get("drugs") and re.fullmatch(r"\s*capecitabine\b[^+/]*", name or "", re.IGNORECASE))
+        if surgery_first_tnbc and cape_only:
+            rec["conflicts"].append(f"참고 (선행요법 없이 수술 먼저, 잔존암 뒤 capecitabine 해당 없음): {name}")
+            log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법을 받지 않아, 잔존암 환자에게 주는 capecitabine 단독이라 참고로 옮김)")
+            return False
         again = _received_chemo(o.get("drugs") or [], readmin_neo)
         if again:   # 수술 후 결정에서 선행으로 받은 항암은 빼고 남은 약(항HER2·면역항암 이어 주기)만 남긴다 (A 결정 2026-12-07, VC-0117)
             rest = [d for d in o["drugs"] if d not in again]
@@ -1481,8 +1600,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if any(guide_by_id[i].get("source", "").startswith("ESMO") for i in cites):
             o["guideline_source"] = "ESMO"
         log.extend(f"{name}: {c}" for c in _classify(o, reimb_by_id, today, conditions_checker))
-        cands = _narrow_candidates(o, [guide_by_id[i] for i in cites], reimb_by_id, today, conditions_checker)
-        kind, note = "좁은 계열", None
+        cands, kind, note = _paren_alt_candidates(o, reimb_by_id, today, conditions_checker), "괄호 안 대안 요법", None
+        if not cands:
+            cands, kind = _narrow_candidates(o, [guide_by_id[i] for i in cites], reimb_by_id, today, conditions_checker), "좁은 계열"
         if not cands:
             cands, note = _broad_candidates(o, reimb_by_id, today, conditions_checker, class_ctx)
             kind = "넓은 계열(ET·ChT)"

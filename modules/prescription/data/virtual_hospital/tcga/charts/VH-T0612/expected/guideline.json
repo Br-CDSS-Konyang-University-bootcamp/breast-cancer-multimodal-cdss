@@ -1,0 +1,44 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0612",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-H2",
+    "E-HHR"
+  ],
+  "expected_chunks": [
+    "esmo-ebc-2024-02-her2pos-3be6fb",
+    "esmo-ebc-2024-02-her2pos-16dd9e",
+    "esmo-ebc-2024-02-her2pos-c8f4e5",
+    "esmo-ebc-2024-02-her2pos-0055ec"
+  ],
+  "expected_algorithm": [
+    "esmo-ebc-2024-02-fig6-f25e5f"
+  ],
+  "not_expected": [
+    "esmo-ebc-2024-02-her2pos-ae367a",
+    "esmo-ebc-2024-02-her2pos-5bc4eb",
+    "esmo-ebc-2024-02-her2pos-47fd3b"
+  ],
+  "sources": [
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "HER2-positive EBC",
+      "page": 172
+    },
+    {
+      "doc": "ESMO EBC 2024-02",
+      "section": "Figure 6. Management of HER2-positive EBC.",
+      "page": 168
+    }
+  ],
+  "status": "draft",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "[E-H2] 수술 먼저 병리 II-III기 → 보조 ChT + 1년 항HER2 (3be6fb). 그림 6 ≥pT2 pN0 → 6-8주기 ChT-trastuzumab / [E-HHR] 항HER2에 ET를 함께 (0055ec). ET 청크(그림 4)는 1순위 정답에 넣지 않음 (1순위는 항HER2 요법이어야 함, C 확인 2026-12-10)"
+}

@@ -159,3 +159,44 @@ def test_ranked_same_evidence_uses_reimbursement_tier_then_llm_order():
             {"evidence": "LoE I, GoR A", "reimbursement": "covered"},
             {"evidence": "LoE II, GoR B", "reimbursement": "covered"}]
     assert [o["index"] for o in s2.ranked(opts)] == [1, 2, 0, 3]
+
+
+def test_ranked_ties_follow_retrieval_order_not_llm_order():
+    """근거·급여가 같으면 인용한 지침 청크의 C 검색 순위가 앞인 후보가 먼저 (2026-12-09 VC-0116: LLM 순서에 따라 1순위가
+    Anthracycline(검색 3위 청크) ↔ Carboplatin(검색 1위 청크)으로 바뀌었다). 검색 순위도 같으면 LLM 순서."""
+    opts = [{"therapy": "Anthracycline", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g3"]},
+            {"therapy": "Capecitabine", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g1"]},
+            {"therapy": "Carboplatin", "evidence": "LoE I, GoR A", "reimbursement": "covered", "citations": ["g2", "g1"]},
+            {"therapy": "Olaparib", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria", "citations": ["g1"]}]
+    assert [o["therapy"] for o in s2.ranked(opts, ["g1", "g2", "g3"])] == ["Capecitabine", "Carboplatin", "Anthracycline",
+                                                                          "Olaparib"]
+    assert [o["index"] for o in s2.ranked(opts)] == [0, 1, 2, 3]   # 검색 순위를 모르면 예전처럼 LLM 순서
+
+
+def test_ranked_her2_early_puts_anti_her2_first():
+    """HER2 양성 조기면 HER2 표적치료가 든 후보가 근거·급여보다 먼저 (2026-12-11 VH-T0438·T0491: 근거가 같은 I, A라 급여인 AI가
+    급여 기준 없는 항HER2 요법을 앞질러 1순위가 AI만 되었다). 약 목록이 없으면 요법 글(anti-HER2, HER2-directed)로 본다."""
+    opts = [{"therapy": "anastrozole", "drugs": ["anastrozole"], "evidence": "LoE I, GoR A", "reimbursement": "covered"},
+            {"therapy": "HER2-directed therapy for 12 months", "evidence": "LoE I, GoR A", "reimbursement": "no_criteria"},
+            {"therapy": "TH", "drugs": ["paclitaxel", "trastuzumab"], "evidence": "LoE III, GoR B", "reimbursement": "no_criteria"}]
+    assert [o["index"] for o in s2.ranked(opts, her2_first=True)] == [1, 2, 0]
+    assert [o["index"] for o in s2.ranked(opts)] == [0, 1, 2]   # HER2 음성·전이는 예전 순서
+    early = {"items": {"subtype": {"confirmed": "HR+/HER2+"}, "setting.disease": {"confirmed": "early"}}}
+    assert s2.her2_early(early)
+    assert not s2.her2_early({"items": {**early["items"], "setting.disease": {"confirmed": "metastatic"}}})
+    assert not s2.her2_early({"items": {**early["items"], "subtype": {"confirmed": "HR+/HER2-"}}})
+
+
+def test_drug_types_for_custom_search():
+    """기타 처방 약 고르기의 종류 · 세부 (2026-12-11). 요법 조합 이름은 성분 약의 종류 · 세부를 모두 붙인다."""
+    t = s2.drug_types(["letrozole", "docetaxel+cyclophosphamide", "pertuzumab+trastuzumab", "없는 약"])
+    assert t["letrozole"] == {"classes": ["내분비요법"], "pairs": [["내분비요법", "AI_nonsteroidal"]]}
+    assert t["docetaxel+cyclophosphamide"] == {"classes": ["항암화학요법"], "pairs": [["항암화학요법", "taxane"], ["항암화학요법", ""]]}
+    assert t["pertuzumab+trastuzumab"]["classes"] == ["HER2 표적치료"]
+    assert t["없는 약"] == {"classes": [], "pairs": []}
+    # 조합의 세부는 그 성분의 종류와 짝: tamoxifen(내분비요법, SERM) + doxorubicin(항암화학요법, 안트라사이클린)
+    combo = s2.drug_types(["doxorubicin+cyclophosphamide+tamoxifen"])["doxorubicin+cyclophosphamide+tamoxifen"]
+    assert ["내분비요법", "SERM"] in combo["pairs"] and ["항암화학요법", "anthracycline"] in combo["pairs"]
+    assert ["내분비요법", "anthracycline"] not in combo["pairs"]
+    names = s2.drug_list()
+    assert all(s2.drug_types(names)[n]["classes"] for n in names)   # 사전의 약은 모두 종류가 있다

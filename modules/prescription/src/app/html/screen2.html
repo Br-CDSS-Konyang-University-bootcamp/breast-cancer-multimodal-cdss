@@ -199,8 +199,28 @@ const copayNotes = (o) => (o.drugs || []).map((d) => {
   return COPAY_NOTE[v] ? `${d} ${COPAY_NOTE[v]}` : "";
 });
 const reimbText = (o) => [allCovered(o) ? "" : reimbLabel(o), ...copayNotes(o), o.copay ? `본인부담 ${o.copay}` : ""].filter(Boolean).join(" · ");
-const boxText = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).join(" · ");
+// 급여 상자는 줄을 나눠 보인다 (2026-12-11 A 요청): 1줄 급여 분류·본인부담, 2줄 약별 급여, 3줄(작은 글씨) 판정 이유 + 급여 행 칩.
+// 이유 글의 급여 행 ID 괄호와 'D 검수 조건, 의료진 검토 전'은 보이지 않는다 (ID는 칩으로 보임). 저장되는 결정 파일의
+// reimbursement_reason은 그대로 둔다
+const boxHtml = (o) => [reimbText(o), o.copay_by_drug ? drugsText(o) : ""].filter(Boolean).map(esc).join("<br>");
+const reasonText = (o) => String(o.reimbursement_reason || "").replace(/,?\s*\(?D 검수 조건, 의료진 검토 전\)?/g, "")
+  .replace(/\s*\((?:hira-[\w-]+(?:,\s*)?)+\)/g, "").trim();
+const reimbBox = (o) => `<div class="reimb ${esc(reimbClass(o))}">${boxHtml(o)}
+        <small>${esc(reasonText(o))} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`;
 const DEFER = [["pending_test", "검사 후 결정"], ["mdt", "다학제 회의"], ["patient_discussion", "환자 상의"], ["other", "기타"]];
+// 기타 처방 약 고르기: 종류(drug_class_ko) → 세부(drug_subclass) → 약 이름 (2026-12-11 A 요청). 요법 조합은 성분 약의 종류에 모두 들어간다.
+// 종류를 고르지 않으면 전체에서 찾는다
+const DTYPE_ORDER = ["항암화학요법", "내분비요법", "HER2 표적치료", "기타 표적치료", "면역항암제", "골 보호제", "보조요법"];
+const DSUB_KO = { taxane: "탁산", anthracycline: "안트라사이클린", AI_nonsteroidal: "AI (비스테로이드)", AI_steroidal: "AI (스테로이드)",
+  SERM: "SERM", SERD: "SERD", LHRH_agonist: "LHRH 작용제", progestin: "프로게스틴", "CDK4/6_inhibitor": "CDK4/6 억제제",
+  PARP_inhibitor: "PARP 억제제", immune_checkpoint_inhibitor: "면역관문억제제" };
+const dtypeOf = (d) => (D.drug_types || {})[d] || { classes: [], pairs: [] };
+// 세부는 성분의 [종류, 세부] 짝으로 본다 (조합 안의 다른 종류 성분의 세부가 섞이지 않게)
+const hasPair = (d, t, sub) => dtypeOf(d).pairs.some(([c, s]) => (!t || c === t) && (!sub || s === sub));
+const dtypes = () => { const all = [...new Set(D.drugs.flatMap((d) => dtypeOf(d).classes))];
+  return [...DTYPE_ORDER.filter((t) => all.includes(t)), ...all.filter((t) => !DTYPE_ORDER.includes(t)).sort()]; };
+const dsubs = (t) => [...new Set(D.drugs.flatMap((d) => dtypeOf(d).pairs.filter(([c, s]) => s && (!t || c === t)).map(([, s]) => s)))].sort();
+const drugsOf = (t, sub) => D.drugs.filter((d) => !(t || sub) || hasPair(d, t, sub));
 
 function vl(key, v) {
   if (v === null || v === undefined) return "없음";
@@ -365,8 +385,7 @@ function renderRecs() {
       <div class="top"><span class="no">${n + 1}안</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      ${(o.candidates || []).length ? "" : `<div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
-        <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div>`}
+      ${(o.candidates || []).length ? "" : reimbBox(o)}
       ${candList(o)}
       ${applies.map((x) => `<div class="note">⚠ ${esc(x.text)}</div>`).join("")}
     </div>`;
@@ -376,8 +395,7 @@ function renderRecs() {
       <div class="top"><span class="no">보조</span><span class="therapy">${esc(o.therapy)}</span>
         <span class="ev">${esc([o.guideline_source, o.evidence].filter(Boolean).join(" · "))}</span></div>
       <div class="why">${withCites(o.rationale)} ${(o.citations || []).map(cite).join("")}</div>
-      <div class="reimb ${esc(reimbClass(o))}">${esc(boxText(o))}
-        <small>${esc(o.reimbursement_reason)} ${(o.reimbursement_citations || []).map(cite).join("")}</small></div></div>`).join("")}</div>`;
+      ${reimbBox(o)}</div>`).join("")}</div>`;
   if (opts.length > REC.shown) html += `<div class="sortnote"><button class="link" id="more">${MORE ? "접기" : `추천안 ${opts.length - REC.shown}개 더 보기`}</button></div>`;
   const general = notes.filter((x) => !(x.applies_to || []).length);
   if (general.length) html += `<div class="extra"><h4>참고</h4>${general.map((x) => `<div>${esc(x.text)} ${(x.citations || []).map(cite).join("")}</div>`).join("")}</div>`;
@@ -404,7 +422,10 @@ function renderChoices() {
   if (cur.length) html += `<div class="opt"><label><input type="radio" name="c" data-act="continue_current" ${is("continue_current") ? "checked" : ""}> 현재 치료 유지</label> <span>${esc(cur.join(" + "))}</span></div>`;
   html += `<div class="opt"><label><input type="radio" name="c" data-act="custom" ${is("custom") ? "checked" : ""}> 기타 (직접 처방)</label></div>`;
   if (is("custom")) {
-    html += `<div class="sub">약 <input list="druglist" id="druginput" placeholder="약 이름 검색" size="16"><button class="link" id="adddrug">추가</button>
+    const subs = dsubs(custom.dtype);
+    html += `<div class="sub">종류 <select id="dtype"><option value="">(전체)</option>${dtypes().map((t) => `<option value="${esc(t)}" ${custom.dtype === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      ${subs.length ? `세부 <select id="dsub"><option value="">(전체)</option>${subs.map((v) => `<option value="${esc(v)}" ${custom.dsub === v ? "selected" : ""}>${esc(DSUB_KO[v] || v)}</option>`).join("")}</select>` : ""}
+      약 <input list="druglist" id="druginput" placeholder="약 이름 검색 (${drugsOf(custom.dtype, custom.dsub).length}개)" size="18"><button class="link" id="adddrug">추가</button>
       ${CUSTOM.map((d, i) => `<span class="drugchip">${esc(d.name)}${d.unlisted ? " (사전에 없음)" : ""} <button class="link" data-rm="${i}">×</button></span>`).join("")}</div>
       <div class="sub">투여 단계 <select id="setting"><option value="">(선택)</option>${[["neoadjuvant", "선행"], ["adjuvant", "보조"], ["palliative", "고식"]].map(([v, t]) => `<option value="${v}" ${custom.setting === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       ${custom.setting === "palliative" ? `차수 <select id="line"><option value="">(선택)</option>${["1L", "2L", ">=3L"].map((v) => `<option ${custom.line === v ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
@@ -414,8 +435,8 @@ function renderChoices() {
     ${is("defer") ? `<select id="defer"><option value="">(이유)</option>${DEFER.map(([v, t]) => `<option value="${v}" ${CHOICE.reason === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>`;
   const supp = REC ? (REC.recommendation.supportive_options || []) : [];
   if (supp.length) html += `<div class="opt"><b>함께 처방할 보조 약물</b> <span class="headinfo">해당되면 체크 (여러 개 가능)</span></div>` +
-    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${esc(boxText(o))}</span></div>`).join("");
-  html += `<datalist id="druglist">${D.drugs.map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
+    supp.map((o, i) => `<div class="sub"><label><input type="checkbox" data-supp="${i}" ${SUPP.has(i) ? "checked" : ""}> ${esc(o.therapy)}</label> <span class="headinfo">${boxHtml(o)}</span></div>`).join("");
+  html += `<datalist id="druglist">${(is("custom") ? drugsOf(custom.dtype, custom.dsub) : D.drugs).map((d) => `<option value="${esc(d)}">`).join("")}</datalist>`;
   $("#choices").innerHTML = html;
   document.querySelectorAll('#choices input[name="c"]').forEach((el) => el.onchange = () => {
     CHOICE = el.dataset.act === "accept_option" ? { action: "accept_option", index: +el.dataset.index } : { action: el.dataset.act };
@@ -432,6 +453,8 @@ function renderChoices() {
     $("#adddrug").onclick = add;
     $("#druginput").onkeydown = (e) => { if (e.key === "Enter") add(); };
     document.querySelectorAll("#choices [data-rm]").forEach((el) => el.onclick = () => { CUSTOM.splice(+el.dataset.rm, 1); renderChoices(); });
+    $("#dtype").onchange = (e) => { CHOICE.dtype = e.target.value; CHOICE.dsub = ""; renderChoices(); $("#druginput").focus(); };
+    if ($("#dsub")) $("#dsub").onchange = (e) => { CHOICE.dsub = e.target.value; renderChoices(); $("#druginput").focus(); };
     $("#setting").onchange = (e) => { CHOICE.setting = e.target.value; if (CHOICE.setting !== "palliative") CHOICE.line = null; renderChoices(); };
     if ($("#line")) $("#line").onchange = (e) => { CHOICE.line = e.target.value; renderChoices(); };
   }

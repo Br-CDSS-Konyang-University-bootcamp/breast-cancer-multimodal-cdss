@@ -42,8 +42,9 @@ def _patient_profile(metastatic_sites=None, menopausal_status=None, pcr=None, st
                      prior_subclasses=None, prior_classes=None, endocrine_relapse_12m=None,
                      high_risk_early=None, visceral_crisis=None, contraindicated=None,
                      prior_metastatic_chemo=None, neoadjuvant_received=None, ici_received=None,
-                     her2_adjuvant_relapse=None, clinical_stage=None, luminal=None) -> dict:
+                     her2_adjuvant_relapse=None, clinical_stage=None, luminal=None, pathologic_stage=None) -> dict:
     return {
+        "pathologic_stage": pathologic_stage,
         "luminal": luminal,
         "clinical_stage": clinical_stage,
         "her2_adjuvant_relapse": her2_adjuvant_relapse,
@@ -141,7 +142,7 @@ def negative_tags(record: dict) -> list[str]:
 PATIENT_KEYS = ("metastatic_sites", "menopausal_status", "pcr", "stage_at_diagnosis", "prior_subclasses", "prior_classes",
                 "endocrine_relapse_12m", "high_risk_early", "visceral_crisis", "contraindicated", "prior_metastatic_chemo",
                 "neoadjuvant_received", "ici_received", "her2_adjuvant_relapse",
-                "clinical_stage", "luminal")
+                "clinical_stage", "luminal", "pathologic_stage")
 
 
 def search_args(record: dict, query_style: str = "adaptive", **kwargs) -> dict:
@@ -183,6 +184,8 @@ def search_args(record: dict, query_style: str = "adaptive", **kwargs) -> dict:
         args["high_risk_early"] = profile["high_risk_early"]  # 고위험 전용 권고 감점 (searcher._high_risk_adjust)
     if profile.get("luminal") in ("A", "B"):
         args["luminal"] = profile["luminal"]  # 반대쪽 Luminal 경로·권고 감점 (searcher._luminal_adjust)
+    if profile.get("pathologic_stage"):
+        args["pathologic_stage"] = tuple(profile["pathologic_stage"])  # 병기가 다른 그림 6·7 잎 감점 (stage_leaf.py)
     if profile.get("her2_adjuvant_relapse") in ("yes", "no"):
         args["her2_adjuvant_relapse"] = profile["her2_adjuvant_relapse"]  # 보조 항HER2 뒤 조기 재발 권고 감점
     if profile.get("neoadjuvant_received") == "yes" and profile.get("pcr") in ("yes", "no"):
