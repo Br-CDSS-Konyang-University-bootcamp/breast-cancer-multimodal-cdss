@@ -90,6 +90,11 @@ CLASS_TERMS = {
 }
 
 
+# 수술 먼저 TNBC (2026-12-11): 항암 계열 이름 후보인지, 요법 이름에 면역항암을 가리키는 말이 있는지
+CHEMO_NAME_RE = re.compile(r"\bChT\b|[Cc]hemotherapy|[Tt]axanes?|[Aa]nthracyclines?|platin|\b(?:AC|EC|TC)\b")
+ICI_NAME_RE = re.compile(r"\bICIs?\b|[Ii]mmunotherapy|[Cc]heckpoint|[Ii]mmune|mab\b")
+
+
 def _drug_in_chunks(drug, chunks):
     """3번 규칙: 약 이름이 인용한 청크의 drugs나 본문에 있거나, 그 약의 계열을 가리키는 넓은 계열 이름이 본문에 있다."""
     d = drug.lower()
@@ -1426,12 +1431,26 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     # ICI가 든 후보를 참고로 옮긴다. 선행 ICI를 받았으면 수술 후 이어 주기(VC-0117)라 남긴다
     ici = _ici_drugs()
     adjuvant_only_ici = disease != "metastatic" and phase == "adjuvant" and not ({d.lower() for d in neo_drugs or []} & ici)
+    # 수술 먼저 TNBC의 capecitabine 단독 (2026-12-11, TCGA 수술 먼저 TNBC 13명 1순위): ESMO EBC 보조 capecitabine은 선행 항암 뒤
+    # 잔존암 환자 권고다 (tnbc-cd090b "residual disease ... adjuvant capecitabine"). 선행요법을 받지 않았으면 참고로 옮긴다
+    surgery_first_tnbc = subtype == "TNBC" and disease != "metastatic" and phase == "adjuvant" and not neo_drugs
 
     def check(o):
         """1~5·7번을 후보 하나에 적용한다. 남기면 True."""
         resolve_parents(o)
         _repair_ids(o, set(guide_by_id) | set(reimb_by_id), log)
         name = o.get("therapy")
+        if surgery_first_tnbc and o.get("drugs") and CHEMO_NAME_RE.search(name or "") and not ICI_NAME_RE.search(name or ""):
+            # 수술 먼저 TNBC의 항암 계열 이름 후보("6-8 cycles systemic ChT")에 LLM이 이름에 없는 pembrolizumab나 capecitabine
+            # 단독을 약으로 단 경우, 후보를 지우지 않고 그 약만 뺀다 (2026-12-11 dev VH-T0094·0614: 이 약 때문에 아래 규칙이
+            # 후보를 지워 추천이 비었음). 약을 빼면 계열 이름 후보로 남아 의사가 약을 정한다
+            low = [d.lower() for d in o["drugs"]]
+            wrong = [d for d in o["drugs"] if d.lower() in ici and adjuvant_only_ici] + \
+                ([o["drugs"][0]] if low == ["capecitabine"] else [])
+            wrong = [d for d in wrong if not re.search(rf"\b{re.escape(d)}\b", name, re.IGNORECASE)]
+            if wrong:
+                o["drugs"] = [d for d in o["drugs"] if d not in wrong]
+                log.append(f"{name}: 요법 이름에 없는 약 {'·'.join(wrong)}을 약 칸에서 뺌 (수술 먼저 TNBC의 항암 계열 이름 후보)")
         bad = [i for i in o.get("citations") or [] if i not in guide_by_id]
         bad += [i for i in o.get("reimbursement_citations") or [] if i not in reimb_by_id]
         if bad:
@@ -1460,7 +1479,20 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         filled, unresolved = _fill_drugs_evidence(o, [guide_by_id[i] for i in cites])
         if filled:
             log.append(f"{name}: 빈 칸을 인용한 지침 청크에서 채움 ({', '.join(filled)})")
-        if unresolved and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+        rescued = False
+        if unresolved and surgery_first_tnbc and CHEMO_NAME_RE.search(name or "") and not ICI_NAME_RE.search(name or "") \
+                and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
+            # 수술 먼저 TNBC의 항암 계열 이름 후보가 항암을 말하지 않는 청크(예: "ICI should not be given solely in the
+            # adjuvant setting")만 인용했으면, 받은 지침 청크 중 항암(ChT)을 권고하는 첫 청크를 근거로 바꾼다 (2026-12-11 dev
+            # VH-T0226: 남은 후보가 모두 지워져 추천이 비었음). 3번 앞 B-5(약이 든 받은 청크를 근거에 더함)와 같은 원칙
+            chemo = next((c["chunk_id"] for c in guideline_chunks if CLASS_TERMS["chemotherapy"].search(c.get("text") or "")), None)
+            if chemo:
+                log.append(f"{name}: 인용한 청크에 항암 권고가 없어 항암을 권고하는 받은 청크로 근거를 바꿈 ({chemo})")
+                cites = [chemo]
+                o["citations"] = cites
+                o["rationale"] = f"수술 후 항암 요법이 지침 권고에 있다 [{chemo}]."
+                rescued = True
+        if unresolved and not rescued and not _cites_class_or_drug(name, [guide_by_id[i] for i in cites]):
             # 계열 이름 후보인데 인용한 지침 청크에 그 계열 이름도 약도 없으면 처방 권고가 아니다 (예: "neoadjuvant treatment
             # is preferred" 청크로 만든 "Neoadjuvant ChT with pembrolizumab", 2026-11-30 VH-B0006). 참고로 옮긴다
             rec["conflicts"].append(f"참고 (약 후보 아님): {name}")
@@ -1529,11 +1561,18 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
             return False
-        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or             [d for d in sorted(ici) if re.search(rf"{re.escape(d)}", name or "", re.IGNORECASE)]
+        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or \
+            [d for d in sorted(ici) if re.search(rf"\b{re.escape(d)}\b", name or "", re.IGNORECASE)]
         if adjuvant_only_ici and given_ici:
             rec["conflicts"].append(f"참고 (선행요법 면역항암제 없음, 보조요법으로만 ICI를 주지 않음): {name}")
             log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법으로 면역항암제를 받지 않아, "
                        f"보조요법으로만 {'·'.join(given_ici)}를 주는 후보라 참고로 옮김)")
+            return False
+        cape_only = {d.lower() for d in o.get("drugs") or []} == {"capecitabine"} or \
+            (not o.get("drugs") and re.fullmatch(r"\s*capecitabine\b[^+/]*", name or "", re.IGNORECASE))
+        if surgery_first_tnbc and cape_only:
+            rec["conflicts"].append(f"참고 (선행요법 없이 수술 먼저, 잔존암 뒤 capecitabine 해당 없음): {name}")
+            log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법을 받지 않아, 잔존암 환자에게 주는 capecitabine 단독이라 참고로 옮김)")
             return False
         again = _received_chemo(o.get("drugs") or [], readmin_neo)
         if again:   # 수술 후 결정에서 선행으로 받은 항암은 빼고 남은 약(항HER2·면역항암 이어 주기)만 남긴다 (A 결정 2026-12-07, VC-0117)

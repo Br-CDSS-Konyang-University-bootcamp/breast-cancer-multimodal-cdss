@@ -216,15 +216,28 @@ def _parent_blocks(chunks):
     return out
 
 
+# 수술 먼저 TNBC에만 넣는다 (2026-12-11: TCGA 수술 먼저 TNBC 13명이 그림 7 잎 '6-8 cycles systemic ChT'를 인용해 capecitabine
+# 단독을 1순위로 냈다. ESMO 보조 capecitabine은 선행 항암 뒤 잔존암 권고 tnbc-cd090b). 다른 환자의 질문지는 그대로 둔다
+SURGERY_FIRST_TNBC = ("11. 이 환자는 선행요법 없이 수술을 먼저 한 TNBC다. 선행 항암 뒤 잔존암(residual disease) 환자에게 주는 "
+                      "capecitabine 단독은 쓰지 않고, [지침 청크]의 수술 후 표준 항암 요법(약 조합)을 쓴다.")
+
+
+def surgery_first_tnbc(summary):
+    """patient_summary 값으로 본 수술 먼저 TNBC (수술 후 결정, 전이 아님, 선행요법 기록 없음)."""
+    return summary.get("subtype") == "TNBC" and summary.get("disease") != "metastatic" and summary.get("phase") == "adjuvant" \
+        and not any(t.get("setting") == "neoadjuvant" for t in summary.get("treatment_history") or [])
+
+
 def build_prompt(patient_state, biomarker_record, guideline_chunks, reimbursement_chunks, confirmed_state=None):
     """LLM에 넘길 글 한 덩어리."""
     records = [{"marker": r["marker"], "status": r["status"], "reason": r["reason"]}
                for r in biomarker_record.get("records") or []]
     parents = _parent_blocks(guideline_chunks)
     short = _dedupe_merged(reimbursement_chunks or [])
+    summary = patient_summary(patient_state, biomarker_record, confirmed_state)
     parts = [
-        INSTRUCTIONS,
-        "[환자]\n" + json.dumps(patient_summary(patient_state, biomarker_record, confirmed_state), ensure_ascii=False),
+        INSTRUCTIONS + ("\n" + SURGERY_FIRST_TNBC if surgery_first_tnbc(summary) else ""),
+        "[환자]\n" + json.dumps(summary, ensure_ascii=False),
         "[바이오마커]\n" + json.dumps(records, ensure_ascii=False),
         "[검사 공백]\n" + json.dumps(biomarker_record.get("tests_needed") or [], ensure_ascii=False),
         "[지침 청크]\n" + ("\n\n".join(_chunk_block(c) for c in guideline_chunks) or "(없음)"),

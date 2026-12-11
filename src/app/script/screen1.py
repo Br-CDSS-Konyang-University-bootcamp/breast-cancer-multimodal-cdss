@@ -652,6 +652,7 @@ class App:
         self._drugs = self._drugs or s2.drug_list()
         _ = self.bm
         return {"confirmed": doc, "rec": self.recommender.status(case, version), "drugs": self._drugs,
+                "drug_types": s2.drug_types(self._drugs),
                 "lhrh": s2.lhrh_drugs(), "input": self.store.input_of(case, version),
                 "decisions": sorted(p.name for p in (self.decision_dir / case).glob("v*.json")),
                 "versions": self.saved(case)}
