@@ -110,3 +110,15 @@ def test_section_keeps_module_created_at():
     s = by_module(report.run(BCNB, {"lymph_node": ln(0.62, "전이 의심")}))
     assert s["lymph_node"]["created_at"] == "2026-12-09T10:00:00+09:00"
     assert s["recurrence"]["created_at"] is None
+
+
+def test_digest_collects_without_new_judgement():
+    out = report.run({**BCNB, "sex": "female", "histology": "침윤성 유관암", "stage_label": "진단 · 생검", "neoadjuvant": True},
+                     {"lymph_node": ln(0.62, "전이 의심")})
+    dg = {x["label"]: x for x in out["data"]["digest"]}
+    assert dg["환자"]["text"] == "50세 · 여성 · 침윤성 유관암 · HR+/HER2- · 진단 · 생검"
+    assert dg["림프절 전이 예측"]["text"] == "전이 의심 · 전이 확률 62%"
+    assert dg["림프절 전이 예측"]["note"] == "영상 N0이지만 전이 의심"        # 모듈 alert 그대로
+    assert "해당 없음" not in dg                                          # 꺼진 모듈은 요약에 안 보임
+    low = {x["label"]: x for x in report.run(BCNB, {"lymph_node": ln(0.2, "저위험")})["data"]["digest"]}
+    assert "감시림프절" in low["림프절 전이 예측"]["note"]
