@@ -35,7 +35,7 @@ export function mount(root, ctx) {
         el("dt", {}, "차이"), el("dd", { class: high ? "up" : "ok" }, `기준선보다 ${Math.abs(diff).toFixed(1)}%p ${diff >= 0 ? "높음" : "낮음"}`)),
       meter,
       el("div", { class: "ln-scale" }, el("span", {}, "0"), el("span", {}, "50"), el("span", {}, "100")),
-      el("p", { class: "ui-muted" }, `세로선 = 판정 기준 ${pct(rec.threshold)} (${rec.threshold_rule}). ${rec.bin_note}`),
+      el("p", { class: "ui-muted" }, `세로선 = 판정 기준 ${pct(rec.threshold)} (${rec.threshold_rule})`),
       rec.alert ? el("div", { class: "ui-alert ui-alert-warn" }, rec.alert) : null,
       el("div", { class: "ln-src" }, el("span", {}, `${rec.patient_id}`), el("span", {}, record.created_at || "")));
   }

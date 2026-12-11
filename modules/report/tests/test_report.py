@@ -42,6 +42,7 @@ def test_lymph_node_high():
     assert s["image"]["uri"].startswith("data:image/png")
     assert s["image"]["caption"] == ["빨강 = 전이 확률을 올린 곳", "파랑 = 내린 곳 (설명용 · 진단 근거 아님)",
                                      "색 진하기는 이 슬라이드 안에서만 비교"]
+    assert not any("전이 개수" in c for c in s["cautions"])  # 제공하지 않는 것은 적지 않음
 
 
 def test_lymph_node_low_keeps_sentinel_caution():

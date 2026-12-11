@@ -98,8 +98,7 @@ def lymph_node(r: dict) -> dict:
     cautions = list(d.get("warnings", []))
     cautions.append("영상 림프절 음성(cN0) 생검 환자로만 학습 · 다른 병원 자료(TCGA)에서는 AUC "
                     f"{m['tcga_auc']:.3f}로 낮아 다시 맞추기 전에는 참고용")
-    if rec.get("bin_note"):
-        cautions.append(rec["bin_note"])
+    # bin_note(전이 개수는 제공하지 않음)는 넣지 않음: 제공하지 않는 것을 굳이 화면에 적지 않음 (2026-12-11)
     note = (rec.get("slide_image") or {}).get("note", "")
     source = " · ".join(x for x in (rec.get("model_version"), d.get("bcnb_id"), r.get("created_at"),
                                     rec.get("disclaimer"), rec.get("powered_by")) if x)
