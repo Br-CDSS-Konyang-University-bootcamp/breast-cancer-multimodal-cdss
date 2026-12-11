@@ -7,13 +7,17 @@ import * as ui from "./ui.js";
 const $ = (selector) => document.querySelector(selector);
 const state = { patients: [], patient: null, modules: [], done: new Set(), openId: null, unmount: null };
 
-// 사이드바 묶음: 모듈 종류(kind) → 시안의 "판독 · 처방 · 리포트". 리포트는 묶음 없이 한 줄
+// 사이드바 묶음: 모듈 종류(kind) → 시안의 "판독 · 처방 · 리포트". 리포트는 묶음 없이 한 줄.
+// 판독은 수술 전 · 수술 후로 나눈다: 모듈 stage가 S1~S3(진단 · 생검 · 치료 계획)이면 수술 전, 그 밖(수술 후 병리, 단계 없음)은 수술 후
+const PRE_SURGERY = new Set(["S1", "S2", "S3"]);
+const PREDICT_ICON = '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>';
 const GROUPS = [
-  { kind: "predict", title: "판독", icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
-  { kind: "recommend", title: "처방", icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>' },
-  { kind: "report", title: "리포트", icon: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/>', solo: true },
+  { key: "predict-pre", kind: "predict", title: "판독 - 수술 전", icon: PREDICT_ICON, match: (m) => PRE_SURGERY.has(m.stage) },
+  { key: "predict-post", kind: "predict", title: "판독 - 수술 후", icon: PREDICT_ICON, match: (m) => !PRE_SURGERY.has(m.stage) },
+  { key: "recommend", kind: "recommend", title: "처방", icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>' },
+  { key: "report", kind: "report", title: "리포트", icon: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/>', solo: true },
 ];
-const groupOf = (m) => GROUPS.find((g) => g.kind === m.kind) || GROUPS[0];
+const groupOf = (m) => GROUPS.find((g) => g.kind === m.kind && (!g.match || g.match(m))) || GROUPS[0];
 
 function icon(paths) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -131,7 +135,7 @@ function renderNav() {
       nodes.push(...mods.map((m) => navItem(m, labels.get(m.id), true)));
       continue;
     }
-    nodes.push(ui.el("div", { class: "shell-nav-group", "data-kind": g.kind }, icon(g.icon), g.title),
+    nodes.push(ui.el("div", { class: "shell-nav-group", "data-kind": g.kind, "data-group": g.key }, icon(g.icon), g.title),
       ui.el("div", { class: "shell-nav-subs" }, mods.map((m) => navItem(m, labels.get(m.id), false))));
   }
   $("#module-nav").replaceChildren(...nodes);
@@ -142,6 +146,7 @@ function renderNav() {
     return ui.el("button", {
       type: "button",
       "data-kind": g.kind,
+      "data-group": g.key,
       disabled: !first,
       title: first ? null : "이 환자에게 켜진 모듈 없음",
       onclick: () => first && openModule(first.id),
@@ -156,10 +161,10 @@ function markActive() {
     else btn.removeAttribute("aria-current");
   }
   const open = state.modules.find((m) => m.id === state.openId);
-  const kind = open ? groupOf(open).kind : null;
-  for (const node of document.querySelectorAll(".shell-nav-group")) node.classList.toggle("is-open", node.dataset.kind === kind);
+  const key = open ? groupOf(open).key : null;
+  for (const node of document.querySelectorAll(".shell-nav-group")) node.classList.toggle("is-open", node.dataset.group === key);
   for (const btn of document.querySelectorAll("#group-nav button")) {
-    if (btn.dataset.kind === kind) btn.setAttribute("aria-current", "page");
+    if (btn.dataset.group === key) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   }
   renderCrumb();
