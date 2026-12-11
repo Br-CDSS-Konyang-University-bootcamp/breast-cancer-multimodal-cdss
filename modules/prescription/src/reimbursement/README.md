@@ -21,6 +21,10 @@
   (combo-r21 EC, A·B·D 결정 2026-12-01). '공고 범위 제외'는 r24만 행 전체 제외(human_review), r25는 (※) 간주 갈래만 뺐다.
   ribociclib 보조요법(r26~r29)의 '재발 위험이 높은'은 자동 판정하지 않고, 확인 기준(NATALEE)은 `schema_proposal.md`에 둔다. 40장 표에서 위 행과
   병합된 칸(허가사항, 급여기준)은 그 글을 아래 행 청크에도 옮겨 적는다 (ribociclib 27~29, 2026-12-01). 선행 HER2 행은 수술 후 이어 쓰는 요법도 `phase: adjuvant` 항목으로 넣는다 (2026-12-01). 규칙: `schema_proposal.md` "`reimbursement.regimens`"
+- 40장 병용 행의 아형 검색 태그(`subtype`)는 행 전체 글이 아니라 추가 약제의 허가사항 칸 글로 정한다 (`combo_subtypes`, 2026-12-09).
+  행 글에는 병합된 기존 요법 칸의 '가. 나.' 선택 조건이 섞여 있어 ribociclib r26·r27과 olaparib r31이 'any', r28·r29에 HER2+가 섞였다.
+  허가사항의 괄호 설명('(hormone receptor, HR)', '(…, HER2)')은 걷어 내고, 요법에 내분비요법(공용 사전 Hormone Therapy 약 또는
+  '내분비요법')이 있으면 HR+로 본다. 허가사항 칸이 없거나 거기서 아형을 못 찾으면 예전처럼 행 전체 글. 급여 판정은 조건(hr·her2 칸)으로 따로 한다
 - 입력: 심평원 게시판 (항암화학요법, 공고, 공고예고)
 - 출력: `schemas/chunk.json` 형식의 급여 청크 (doc_type = reimbursement), SQLite 레지스트리
 - 색인 반영은 `src/rag/`의 색인 함수를 호출한다. 색인 코드를 이 폴더에 따로 만들지 않는다.

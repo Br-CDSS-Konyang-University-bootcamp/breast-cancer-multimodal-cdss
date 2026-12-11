@@ -222,7 +222,19 @@ def from_confirmed_state(confirmed_state: dict):
         # (그림 5, hrpos-941c55·ca0c8d). 반대쪽 경로·권고를 감점한다 (B #160 요청: Luminal A로 바꿔도 LLM이 항암을 빼지 않음)
         "luminal": _luminal(_confirmed(items, "molecular_subtype")),
     }
+    patient["pathologic_stage"] = _pathologic_stage(items, patient)
     return record, patient, lines
+
+
+def _pathologic_stage(items: dict, patient: dict):
+    """수술 먼저 한 보조 결정(선행요법 없음)의 병리 병기 (stage.pt, stage.pn). 둘 다 없으면 None.
+    ESMO 그림 6·7 수술 뒤 잎을 병기로 고르는 데만 쓴다 (stage_leaf.py). 선행 뒤 결정은 ypT라 쓰지 않는다."""
+    if patient.get("neoadjuvant_received") != "no":
+        return None
+    pt, pn = _confirmed(items, "stage.pt"), _confirmed(items, "stage.pn")
+    pt = pt if isinstance(pt, str) and pt.startswith("T") else None
+    pn = pn if pn in ("positive", "negative") else None
+    return (pt, pn) if pt or pn else None
 
 
 def _luminal(value):
@@ -296,6 +308,22 @@ def endocrine_drugs(text: str, subtype, disease, menopausal_status) -> list[str]
     return names
 
 
+def _with_stage_leaves(guideline: list[dict], subtype, pt, pn) -> list[dict]:
+    """수술 먼저 한 보조 결정: ESMO 그림 6·7 수술 뒤 잎 중 병기가 다른 잎은 빼고, 맞는 잎은 그림 경로 맨 앞에 넣는다.
+    잎 글이 병기 말고는 거의 같아 뜻 검색으로는 맞는 잎이 거의 오지 않았다 (B #222: TNBC 113명 중 4명, HER2 양성 pT1 pN0 0명).
+    넣은 잎은 matched_by "pathologic_stage", score는 같은 목록의 그림 경로 최고 점수 (없으면 0)."""
+    from .chunk_store import get_parent, load_guideline_chunks
+    from .stage_leaf import matching_leaves, stage_check
+    kept = [c for c in guideline
+            if not (c.get("chunk_kind") == "algorithm" and stage_check(c.get("text", ""), pt, pn) is False)]
+    have = {c["chunk_id"] for c in kept}
+    scores = [c.get("score") for c in kept if c.get("chunk_kind") == "algorithm" and isinstance(c.get("score"), (int, float))]
+    leaves = [{**leaf, "score": max(scores, default=0.0), "matched_by": "pathologic_stage", "parent": get_parent(leaf)}
+              for leaf in matching_leaves(load_guideline_chunks(), subtype, pt, pn) if leaf["chunk_id"] not in have]
+    first = next((i for i, c in enumerate(kept) if c.get("chunk_kind") == "algorithm"), len(kept))
+    return kept[:first] + leaves + kept[first:]
+
+
 def retrieve_for_recommend(state: dict, as_of=None, top_k: int = 5,
                            extra_top_k: int = 3, algorithm_top_k: int = 2, reimbursement_per_drug: int = 5,
                            rerank: bool = True, with_reimbursement_only: bool = False):
@@ -339,6 +367,8 @@ def retrieve_for_recommend(state: dict, as_of=None, top_k: int = 5,
             if chunk["chunk_id"] not in seen:
                 guideline.append(chunk)
                 seen.add(chunk["chunk_id"])
+    if patient.get("pathologic_stage") and algorithm_top_k:
+        guideline = _with_stage_leaves(guideline, biomarker_record.get("subtype"), *patient["pathologic_stage"])
 
     drugs = []
     for chunk in guideline:

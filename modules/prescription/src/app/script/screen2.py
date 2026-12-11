@@ -54,6 +54,21 @@ def drug_list() -> list[str]:
     return sorted(names)
 
 
+def drug_types(names: list[str]) -> dict[str, dict]:
+    """기타 처방 약 고르기의 종류 · 세부 (2026-12-11 A 요청). 약마다 drug_classes.csv의 drug_class_ko(종류)와 drug_subclass(세부).
+    요법 조합 이름(예: docetaxel+cyclophosphamide)은 성분 약의 종류 · 세부를 모두 붙인다 (A 결정 2026-12-11)."""
+    with open(DRUG_NAMES.parent / "drug_classes.csv", encoding="utf-8-sig", newline="") as f:
+        rows = {r["generic_name"].strip().lower(): r for r in csv.DictReader(f)}
+    out = {}
+    for name in names:
+        parts = [rows.get(p.strip().lower()) for p in name.split("+")]
+        # 세부는 그 성분의 종류와 짝으로 둔다 (조합의 tamoxifen이 내분비요법이라고 doxorubicin의 안트라사이클린이 내분비요법 세부로 보이지 않게)
+        pairs = [[r["drug_class_ko"].strip(), (r["drug_subclass"] or "").strip()] for r in parts if r and r["drug_class_ko"].strip()]
+        out[name] = {"classes": list(dict.fromkeys(c for c, _ in pairs)),
+                     "pairs": [list(x) for x in dict.fromkeys(tuple(x) for x in pairs)]}
+    return out
+
+
 def lhrh_drugs() -> list[str]:
     """LHRH 작용제 (drug_classes.csv의 drug_subclass LHRH_agonist). 약 조합 중 이 약만 다른 조합은 화면 2에서 한 줄로
     묶고 약을 고르게 한다 (2026-11-26, OFS-tamoxifen → goserelin 또는 leuprolide + tamoxifen)."""
@@ -67,9 +82,47 @@ def evidence_key(evidence: str | None) -> tuple[int, int]:
     return (ROMAN[m.group(1)], ord(m.group(2)) - 64) if m else (9, 9)
 
 
-def ranked(options: list[dict]) -> list[dict]:
-    order = sorted(range(len(options)), key=lambda i: (evidence_key(options[i].get("evidence")),
-                                                       REIMB_TIER.get(options[i].get("reimbursement"), 9), i))
+def her2_drugs() -> set[str]:
+    """HER2 표적치료 약 (drug_classes.csv의 drug_class HER2-targeted Therapy)."""
+    with open(DRUG_NAMES.parent / "drug_classes.csv", encoding="utf-8-sig", newline="") as f:
+        return {r["generic_name"].strip().lower() for r in csv.DictReader(f)
+                if (r.get("drug_class") or "").strip() == "HER2-targeted Therapy"}
+
+
+def has_anti_her2(option: dict, drugs: set[str]) -> bool:
+    """후보에 HER2 표적치료가 있는지. 약 목록이 없는 후보("adjuvant ChT combined with 1 year of anti-HER2 therapy")는 요법 글로 본다."""
+    if any((d or "").lower() in drugs for d in option.get("drugs") or []):
+        return True
+    text = option.get("therapy") or ""
+    return bool(re.search(r"anti-?HER2|HER2-(?:targeted|directed)", text, re.I)) or any(
+        re.search(rf"\b{re.escape(d)}\b", text, re.I) for d in drugs)
+
+
+def her2_early(confirmed_state: dict) -> bool:
+    """확정값이 HER2 양성 조기·국소 진행 (전이 아님)."""
+    it = confirmed_state.get("items") or {}
+    return "HER2+" in str((it.get("subtype") or {}).get("confirmed") or "") and \
+        (it.get("setting.disease") or {}).get("confirmed") != "metastatic"
+
+
+def ranked(options: list[dict], chunk_order: list[str] | None = None, her2_first: bool = False) -> list[dict]:
+    """근거 수준 → 급여 구분 → C 검색 순위 → LLM이 적은 순서. C 검색 순위는 후보가 인용한 지침 청크 중 가장 앞 순위다.
+    her2_first(HER2 양성 조기)면 HER2 표적치료가 든 후보를 그보다 먼저 둔다. 내분비요법만인 후보는 항HER2 요법에 더하는
+    것이지 대신하는 것이 아니다 (2026-12-11: VH-T0438·T0491은 LLM이 항HER2 요법을 먼저 적었는데 근거가 같은 I, A라
+    급여 '급여'인 AI가 '기준 없음'인 항HER2 요법을 앞질러 1순위가 AI만 되었다).
+    근거·급여가 같은 후보끼리 LLM이 적은 순서로 1순위가 바뀌지 않게 한다 (2026-12-09: VC-0116은 같은 지침 청크를 받고도
+    실행마다 LLM 순서가 달라 1순위가 Anthracycline 961901 ↔ Carboplatin 015580으로 바뀌었다. 저장된 6번 실행에서
+    VC 1순위 정답 24~26/28 → 26~27/28, 잃은 사례 없음)."""
+    pos = {c: k for k, c in enumerate(chunk_order or [])}
+
+    def retrieval_rank(o):
+        hits = [pos[c] for c in o.get("citations") or [] if c in pos]
+        return min(hits) if hits else len(pos)
+    her2 = her2_drugs() if her2_first else set()
+    order = sorted(range(len(options)), key=lambda i: (her2_first and not has_anti_her2(options[i], her2),
+                                                       evidence_key(options[i].get("evidence")),
+                                                       REIMB_TIER.get(options[i].get("reimbursement"), 9),
+                                                       retrieval_rank(options[i]), i))
     return [{**options[i], "index": i} for i in order]
 
 
@@ -172,7 +225,7 @@ class Recommender:
             if why:
                 rec["out_of_scope_reason"] = f"지침 검색 결과 없음 ({why})"
                 log.append(f"C 검색 범위 밖: {why}")
-            out = {"recommendation": rec, "ranked": ranked(rec["options"]), "shown": SHOWN, "log": log,
+            out = {"recommendation": rec, "ranked": ranked(rec["options"], [c["chunk_id"] for c in guideline], her2_early(confirmed_state)), "shown": SHOWN, "log": log,
                    "schema_errors": errors, "index_summary": index.get("summary"),
                    "chunks": {ch["chunk_id"]: chunk_card(ch) for ch in [*guideline, *reimb]},
                    "seconds": round(time.time() - job["started"])}

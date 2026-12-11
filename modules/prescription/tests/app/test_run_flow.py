@@ -17,9 +17,18 @@ def test_guideline_check():
     answer = {"expected_chunks": ["g1", "g2"], "not_expected": ["bad"], "status": "draft"}
     options = [{"therapy": "A", "citations": ["g2"]}, {"therapy": "B", "citations": ["bad"]}]
     got = rf.guideline_check(fake_result(options, ["g1", "g2", "bad"]), answer)
-    assert got == {"guideline_answer": "draft", "retrieved": "2/2", "cited": "1/2", "top": "yes", "wrong": "bad"}
+    assert got == {"guideline_answer": "draft", "retrieved": "2/2", "cited": "1/2", "top": "yes", "top_fig": "yes", "wrong": "bad"}
     got = rf.guideline_check(fake_result(options[::-1], ["g2", "bad"]), answer)
-    assert got["retrieved"] == "1/2" and got["top"] == "no"
+    assert got["retrieved"] == "1/2" and got["top"] == "no" and got["top_fig"] == "no"
+
+
+def test_guideline_check_fig_leaf():
+    """1순위가 C의 그림 잎(expected_algorithm)만 인용하면 top은 no, top_fig는 yes. 오답 청크를 같이 인용하면 top_fig도 no."""
+    answer = {"expected_chunks": ["g1"], "expected_algorithm": ["leaf"], "not_expected": ["bad"]}
+    got = rf.guideline_check(fake_result([{"therapy": "A", "citations": ["leaf"]}], ["leaf"]), answer)
+    assert (got["top"], got["top_fig"]) == ("no", "yes")
+    got = rf.guideline_check(fake_result([{"therapy": "A", "citations": ["leaf", "bad"]}], ["leaf"]), answer)
+    assert got["top_fig"] == "no"
 
 
 def test_summary(tmp_path):

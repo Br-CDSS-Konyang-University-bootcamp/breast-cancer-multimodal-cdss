@@ -1,0 +1,21 @@
+{
+  "format": "C guideline expected v0.1",
+  "patient_ref": "VH-T0313",
+  "input": "expected/confirmed_state.json",
+  "decision": [
+    "setting",
+    "subtype",
+    "line"
+  ],
+  "rules": [
+    "E-TN-U"
+  ],
+  "expected_chunks": [],
+  "expected_algorithm": [],
+  "not_expected": [],
+  "sources": [],
+  "status": "unresolved",
+  "reviewer": null,
+  "reviewed_on": null,
+  "note": "pT1a(보조 치료 생략 고려, 5ab655)와 pT1b·c(ChT)를 가를 수 없어 채점에서 뺌 (unresolved)"
+}
