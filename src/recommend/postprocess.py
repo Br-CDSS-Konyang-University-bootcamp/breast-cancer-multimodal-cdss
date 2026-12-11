@@ -1426,6 +1426,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
     # ICI가 든 후보를 참고로 옮긴다. 선행 ICI를 받았으면 수술 후 이어 주기(VC-0117)라 남긴다
     ici = _ici_drugs()
     adjuvant_only_ici = disease != "metastatic" and phase == "adjuvant" and not ({d.lower() for d in neo_drugs or []} & ici)
+    # 수술 먼저 TNBC의 capecitabine 단독 (2026-12-11, TCGA 수술 먼저 TNBC 13명 1순위): ESMO EBC 보조 capecitabine은 선행 항암 뒤
+    # 잔존암 환자 권고다 (tnbc-cd090b "residual disease ... adjuvant capecitabine"). 선행요법을 받지 않았으면 참고로 옮긴다
+    surgery_first_tnbc = subtype == "TNBC" and disease != "metastatic" and phase == "adjuvant" and not neo_drugs
 
     def check(o):
         """1~5·7번을 후보 하나에 적용한다. 남기면 True."""
@@ -1529,11 +1532,18 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
         if missing:
             log.append(f"후보 삭제: {name} (인용한 지침 청크에 약 이름 없음: {missing})")
             return False
-        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or             [d for d in sorted(ici) if re.search(rf"{re.escape(d)}", name or "", re.IGNORECASE)]
+        given_ici = [d for d in o.get("drugs") or [] if d.lower() in ici] or \
+            [d for d in sorted(ici) if re.search(rf"\b{re.escape(d)}\b", name or "", re.IGNORECASE)]
         if adjuvant_only_ici and given_ici:
             rec["conflicts"].append(f"참고 (선행요법 면역항암제 없음, 보조요법으로만 ICI를 주지 않음): {name}")
             log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법으로 면역항암제를 받지 않아, "
                        f"보조요법으로만 {'·'.join(given_ici)}를 주는 후보라 참고로 옮김)")
+            return False
+        cape_only = {d.lower() for d in o.get("drugs") or []} == {"capecitabine"} or \
+            (not o.get("drugs") and re.fullmatch(r"\s*capecitabine\b[^+/]*", name or "", re.IGNORECASE))
+        if surgery_first_tnbc and cape_only:
+            rec["conflicts"].append(f"참고 (선행요법 없이 수술 먼저, 잔존암 뒤 capecitabine 해당 없음): {name}")
+            log.append(f"후보 삭제: {name} (수술 후 결정인데 선행요법을 받지 않아, 잔존암 환자에게 주는 capecitabine 단독이라 참고로 옮김)")
             return False
         again = _received_chemo(o.get("drugs") or [], readmin_neo)
         if again:   # 수술 후 결정에서 선행으로 받은 항암은 빼고 남은 약(항HER2·면역항암 이어 주기)만 남긴다 (A 결정 2026-12-07, VC-0117)

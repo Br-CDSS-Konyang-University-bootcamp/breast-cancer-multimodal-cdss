@@ -56,3 +56,14 @@ def test_ici_named_only_in_therapy_name_is_also_moved():
     rec, _ = postprocess({"options": [opt("Adjuvant pembrolizumab", [])]}, RECORD, [CHUNK], [], TODAY, phase="adjuvant",
                          neo_drugs=[])
     assert rec["options"] == []
+
+
+def test_ici_named_only_in_class_name_therapy_is_moved():
+    """약 목록이 비고 인용 청크에도 ICI가 없는 계열 이름 후보 (2026-12-11 VH-T0226 'taxane-carboplatin followed by AC/EC with
+    pembrolizumab'). 요법 이름 검사의 정규식 \\b가 백스페이스 문자로 들어가 있어 걸러지지 않았다 (#222 pembrolizumab 1순위 36명)."""
+    leaf = {**CHUNK, "chunk_id": "t-leaf", "drugs": ["olaparib"], "text": "TEST CHUNK (made up): surgery, then ChT."}
+    o = {**opt("taxane-carboplatin followed by AC/EC with pembrolizumab", None), "rationale": "권고된다 [t-leaf].",
+         "citations": ["t-leaf"]}
+    rec, log = postprocess({"options": [o]}, RECORD, [leaf], [], TODAY, phase="adjuvant", neo_drugs=[])
+    assert rec["options"] == []
+    assert any("보조요법으로만 pembrolizumab" in l for l in log)
