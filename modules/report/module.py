@@ -7,6 +7,9 @@
    "created_at": 그 모듈 결과를 만든 시각 (실행 전 · 해당 없음은 None)}
 문장은 모듈 결과의 숫자만 옮기고 새 판단을 만들지 않는다 (LLM 문장 생성은 아직 연결 전).
 
+data.digest: 결과 요약 [{"label", "text", "note", "tone"}]. 환자 한 줄 + 모듈 결론을 치료 순서대로 모으기만 하고
+  새 판단은 만들지 않는다. "note"는 그 모듈이 직접 낸 안내(예: 림프절 alert)를 그대로 옮긴 것. 화면 · PDF가 씀.
+
 data.checks: 이 환자 자료에서 확인이 필요한 것만 모은 목록 [{"module", "title", "text"}].
   모든 환자에게 늘 붙는 안내문(학습 대상 · 연구용 등)은 넣지 않는다. 화면 맨 위 "확인 필요" 상자와 PDF가 씀.
 """
@@ -36,7 +39,7 @@ def _pct(x, digits: int = 0) -> str:
 def _section(module_id: str, state: str, headline: str, **kw) -> dict:
     return {"module": module_id, "title": TITLES.get(module_id, module_id), "state": state, "headline": headline,
             "tone": kw.get("tone", "neutral"), "lines": kw.get("lines", []), "cautions": kw.get("cautions", []),
-            "image": kw.get("image"), "source": kw.get("source", "")}
+            "image": kw.get("image"), "source": kw.get("source", ""), "advice": kw.get("advice")}
 
 
 MODULES_DIR = Path(__file__).resolve().parents[1]
@@ -103,7 +106,9 @@ def lymph_node(r: dict) -> dict:
     return _section("lymph_node", "ok", f"{rec['risk_label']} · 전이 확률 {_pct(p)}",
                     tone="danger" if high else "ok", lines=lines, cautions=cautions,
                     image={"uri": (d.get("images") or {}).get("slide"), "caption": _caption_lines(note)} if (d.get("images") or {}).get("slide") else None,
-                    source=source)
+                    source=source,
+                    advice=(rec.get("alert") or "겨드랑이 초음파 재확인 권고 · 수술 범위 계획 참고") if high
+                    else "저위험이어도 감시림프절 생검을 생략하는 근거로 쓰지 않음")
 
 
 def recurrence(r: dict) -> dict:
@@ -198,6 +203,31 @@ def checks(patient: dict, results: dict, sections: list[dict]) -> list[dict]:
     return out
 
 
+SEX = {"female": "여성", "male": "남성"}
+
+
+def digest(patient: dict, sections: list[dict], check_list: list[dict]) -> list[dict]:
+    """결과 요약: 환자 한 줄, 결과가 있는 모듈의 결론(+ 그 모듈이 낸 안내), 해당 없음 · 실행 전 모음, 확인할 것 수."""
+    out = []
+    who = [f"{patient['age']}세" if patient.get("age") else None, SEX.get(patient.get("sex"), patient.get("sex")),
+           patient.get("histology"), patient.get("subtype"), patient.get("stage_label")]
+    who = [w for w in who if w and w != "—"]
+    if who:
+        out.append({"label": "환자", "text": " · ".join(who), "note": None, "tone": "neutral"})
+    for sec in sections:
+        if sec["state"] == "ok":
+            out.append({"label": sec["title"], "text": sec["headline"], "note": sec.get("advice"), "tone": sec["tone"]})
+    off = [f"{sec['title']} ({sec['headline'].removeprefix('해당 없음 · ')})" for sec in sections if sec["state"] == "off"]
+    if off:
+        out.append({"label": "해당 없음", "text": " · ".join(off), "note": None, "tone": "neutral"})
+    waiting = [sec["title"] for sec in sections if sec["state"] in ("not_run", "no_result")]
+    if waiting:
+        out.append({"label": "결과 없음", "text": " · ".join(waiting) + " (아직 실행 전이거나 결과 없음)", "note": None, "tone": "neutral"})
+    if check_list:
+        out.append({"label": "확인할 것", "text": f"{len(check_list)}건 (맨 위 '확인 필요' 참고)", "note": None, "tone": "warn"})
+    return out
+
+
 BUILDERS = {"lymph_node": lymph_node, "recurrence": recurrence, "similar_cases": similar_cases, "prescription": prescription}
 
 
@@ -215,7 +245,9 @@ def run(patient: dict, results: dict) -> dict:
     done = [s for s in sections if s["state"] == "ok"]
     summary = (" / ".join(f"{s['title']}: {s['headline']}" for s in done) if done else "아직 실행한 모듈이 없음")
     info = {k: patient.get(k) for k in ("id", "chart_ref", "source", "age", "histology", "subtype", "stage_label")}
+    check_list = checks(patient, results, sections)
     return {"summary": summary,
-            "data": {"patient": info, "sections": sections, "checks": checks(patient, results, sections),
+            "data": {"patient": info, "sections": sections, "checks": check_list,
+                     "digest": digest(patient, sections, check_list),
                      "module_summaries": summaries,
                      "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")}}

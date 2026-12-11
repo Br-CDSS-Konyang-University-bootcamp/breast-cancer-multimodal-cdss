@@ -4,6 +4,7 @@
 // 환자 정보, 아래 모듈별 자세한 칸.
 // 시안의 S6/S3 탭 · LLM 요약 · 리포트 이력은 아직 결과에 없어 만들지 않습니다.
 const STATE_LABEL = { ok: null, no_result: "결과 없음", not_run: "실행 전", off: "해당 없음" };
+const DIGEST_NOTE = "각 모듈 결과를 모은 것이며, 진단이나 치료 결정이 아닙니다.";
 const TONE = { danger: "#c94545", warn: "#a86d14", ok: "#2f8f57", info: "#2f5bd6", neutral: "#7d8699" };
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -32,6 +33,8 @@ function printHtml(result) {
   }).join("");
   const checks = (d.checks || []).length
     ? `<div class="check"><b>확인 필요 ${d.checks.length}건</b><ul>${d.checks.map((c) => `<li><b>${esc(c.title)}</b> · ${esc(c.text)}</li>`).join("")}</ul></div>` : "";
+  const digest = (d.digest || []).length
+    ? `<div class="digest"><b>결과 요약</b><ul>${d.digest.map((x) => `<li><b>${esc(x.label)}</b> · ${esc(x.text)}${x.note ? `<div class="dnote">→ 모듈 안내: ${esc(x.note)}</div>` : ""}</li>`).join("")}</ul><p class="dfoot">${DIGEST_NOTE}</p></div>` : "";
   const title = `통합리포트_${p.id || "환자"}_${when.slice(0, 10)}`;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     @page { size: A4; margin: 14mm 12mm; }
@@ -55,10 +58,14 @@ function printHtml(result) {
     figcaption { font-size: 8pt; color: #465065; margin-top: 3px; }
     .check { border: 1px solid #efc7c7; border-left: 4px solid #c94545; background: #fbeaea; border-radius: 4px; padding: 6px 12px; margin-bottom: 8px; break-inside: avoid; }
     .check > b { color: #c94545; }
+    .digest { border: 1px solid #e3e7ee; border-left: 4px solid #0e1d44; border-radius: 4px; padding: 6px 12px; margin-bottom: 8px; break-inside: avoid; }
+    .digest > b { font-size: 12pt; }
+    .dnote { color: #465065; font-size: 9pt; margin-left: 2px; }
+    .dfoot { margin: 4px 0 0; font-size: 8pt; color: #7d8699; }
     footer { margin-top: 10px; padding: 6px 10px; background: #fbf1df; border-left: 4px solid #a86d14; font-size: 9pt; }
   </style></head><body>
     <header><h1>통합 리포트</h1><p class="patient">${esc(patientLine)}</p><p class="when">만든 시각 ${esc(when)}</p></header>
-    ${checks}${sections}
+    ${checks}${digest}${sections}
     <footer><b>연구용 참고 정보</b> · 진단이나 처방을 대체하지 않습니다. 최종 판단은 의료진이 합니다.</footer>
   </body></html>`;
 }
@@ -106,6 +113,17 @@ export async function mount(root, ctx) {
         el("a", { href: "#", "data-go": s.module }, "자세히")));
   }
 
+  // 결과 요약: 서버 report.run()의 data.digest를 줄마다 (환자 → 모듈 결론 → 해당 없음 · 결과 없음 → 확인할 것)
+  function digestCard(list) {
+    if (!list || !list.length) return null;
+    return el("section", { class: "ui-card rp-digest" },
+      el("h3", { class: "ui-section-title" }, "결과 요약"),
+      el("ul", { class: "rp-digest-list" }, list.map((x) =>
+        el("li", { class: `rp-tone-${x.tone}` }, el("b", {}, x.label),
+          el("div", {}, el("span", {}, x.text), x.note ? el("div", { class: "rp-dnote" }, `→ 모듈 안내: ${x.note}`) : null)))),
+      el("p", { class: "rp-dfoot" }, DIGEST_NOTE));
+  }
+
   function infoCard(p, when) {
     const rows = [["가명 ID", p.id], ["출처", p.source], ["나이", p.age != null ? `${p.age}세` : null], ["조직형", p.histology],
       ["아형", p.subtype], ["현재 단계", p.stage_label], ["만든 시각", when]].filter(([, v]) => v);
@@ -143,6 +161,7 @@ export async function mount(root, ctx) {
       checkCard(d.checks),
       el("div", { class: "rp-kpis" }, d.sections.map(kpiCard)),
       d.patient ? infoCard(d.patient, when) : null,
+      digestCard(d.digest),
       el("h2", { class: "rp-h2" }, "모듈별 결과"),
       ...details].filter(Boolean));
     // 요약 칸의 "자세히"를 누르면 아래 그 모듈 칸으로
