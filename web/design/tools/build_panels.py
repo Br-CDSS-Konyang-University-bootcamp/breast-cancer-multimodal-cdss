@@ -78,7 +78,7 @@ PANELS = {
     "lymph_node": ("A", "림프절 전이 예측", "생검 H&amp;E → 수술 후 림프절 전이",
                    '<button class="ui-btn ui-btn-primary" type="button" data-action="run">예측 결과 불러오기</button>',
                    "생검 H&amp;E 사진으로 수술 후 겨드랑이 림프절 전이 확률과 판정(저위험 / 전이 의심)을 보여 주고, "
-                   "사진의 어느 곳이 확률을 올리고 내렸는지 표시합니다. 전이 개수는 예측하지 않습니다.",
+                   "사진의 어느 곳이 확률을 올리고 내렸는지 표시합니다.",
                    '  <div class="ui-stack" data-slot="result" hidden></div>'),
     "recurrence": ("C", "원격 재발 위험 예측", "수술 H&amp;E → 10년 원격 재발",
                    '<button class="ui-btn ui-btn-primary" type="button" data-action="run">다시 불러오기</button>',
@@ -101,7 +101,7 @@ PANELS = {
     "report": ("D", "통합 리포트", "앞 모듈 결과 모음",
                '<button class="ui-btn" type="button" data-action="pdf" disabled title="리포트를 먼저 만드세요">PDF로 저장</button>'
                '<button class="ui-btn ui-btn-primary" type="button" data-action="run">리포트 만들기</button>',
-               "앞 모듈(림프절 · 재발 · 유사 환자 · 처방) 결과를 모듈마다 한 칸으로 정리합니다. 숫자는 각 모듈 결과를 그대로 옮깁니다.",
+               "앞 모듈(림프절 · 재발 · 유사 환자 · 처방) 결과를 모듈마다 한 칸으로 정리합니다.",
                '  <div class="result" data-slot="result" hidden></div>'),
 }
 
