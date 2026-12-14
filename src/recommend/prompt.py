@@ -20,6 +20,8 @@ INSTRUCTIONS = """너는 유방암 처방 후보를 정리하는 도우미다. �
    근거는 [지침 청크]의 ID로 단다. [급여 청크]의 ID만으로는 근거가 되지 않는다.
    청크 ID는 [지침 청크]·[급여 청크]의 대괄호 안 ID를 그대로 쓴다. [지침 소단원]의 ID는 인용하지 않는다.
    [지침 청크]는 이 환자와 관련이 높은 순서로 놓여 있으니 앞의 청크부터 확인한다.
+   rationale은 한국어 문장으로 쓴다. 약 이름, 요법, 병기, 바이오마커 같은 의학 용어는 영어 그대로 두고 문장을 잇는 말만 한국어로 쓴다.
+   예: "node-positive disease 환자에게 pertuzumab을 trastuzumab에 추가하는 것이 adjuvant setting에서 권고된다 [esmo-ebc-2024-02-her2pos-c58918]."
 3. 바이오마커 판정은 [바이오마커]의 상태값을 그대로 따른다. 바꾸거나 새로 판정하지 않는다.
 4. 바이오마커가 not_done·not_recorded·unknown·retest_needed이면 그 바이오마커가 필요한 치료는 추천하지 말고 tests_needed에 적는다.
 5. reimbursement: 급여 청크의 조건이 모두 확인되면 covered, 급여 청크는 있지만 조건을 다 확인할 수 없으면 covered_conditions_unverified,

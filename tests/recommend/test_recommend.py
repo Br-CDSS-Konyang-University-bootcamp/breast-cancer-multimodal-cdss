@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from src.recommend.pipeline import recommend_state
-from src.recommend.postprocess import DRUG_BIOMARKER_CSV, postprocess
+from src.recommend.postprocess import DRUG_BIOMARKER_CSV, _quoted_recommendation, postprocess
 from src.recommend.prompt import build_prompt
 from src.recommend.validate import validate
 
@@ -93,6 +93,13 @@ def test_uncited_sentence_removed():
     assert any("인용 없는 문장 1개" in x for x in log)
 
 
+def test_sentence_split_keeps_decimals_and_eg():
+    """숫자 사이 마침표와 e.g.에서 문장을 끊지 않는다 (예전 식은 그 앞의 글을 잘라 버렸다, 2026-12-14)."""
+    rec, _ = run([opt(rationale="ESMO-MCBS v2.0 점수로, e.g. PIK3CA 변이 환자에게 권고된다 [g-capi]. 근거 없는 말.")],
+                 bm(PIK3CA="positive"))
+    assert rec["options"][0]["rationale"] == "ESMO-MCBS v2.0 점수로, e.g. PIK3CA 변이 환자에게 권고된다 [g-capi]."
+
+
 def test_option_without_citation_removed():
     # 받은 지침 청크 어디에도 없는 약이면 지운다
     rec, log = run([opt(therapy="olaparib", drugs=["olaparib"], rationale="근거 없이 권고한다.", citations=[])],
@@ -100,12 +107,27 @@ def test_option_without_citation_removed():
     assert rec["options"] == [] and any("후보 삭제" in x for x in log)
 
 
-def test_option_without_citation_kept_with_fixed_sentence_when_drug_in_chunk():
-    """A 공유 2026-11-05 §7 B-13: 약이 받은 지침 청크에 있으면 지우지 않고, LLM의 근거 없는 문장 대신 정해진 문장을 쓴다."""
+def test_option_without_citation_kept_with_guideline_sentence_when_drug_in_chunk():
+    """A 공유 2026-11-05 §7 B-13: 약이 받은 지침 청크에 있으면 지우지 않고, LLM의 근거 없는 문장 대신 그 청크의 권고 문장을
+    옮긴다 (2026-12-14 화면 2 VH-T0011: 정해진 문장만으로는 근거를 읽을 수 없었음)."""
     rec, log = run([opt(rationale="근거 없이 권고한다.", citations=[])], bm(PIK3CA="positive"))
     o = rec["options"][0]
-    assert o["citations"] == ["g-capi"] and o["rationale"] == "이 요법의 약이 지침 권고에 있다 [g-capi]."
-    assert "근거 없이" not in o["rationale"] and any("정해진 문장" in x for x in log)
+    assert o["citations"] == ["g-capi"]
+    assert o["rationale"] == ('지침 권고: "TEST CHUNK (made up): fulvestrant plus capivasertib for PIK3CA/AKT1/PTEN '
+                              'altered disease" [g-capi].')
+    assert "근거 없이" not in o["rationale"] and any("권고 문장을 씀" in x for x in log)
+
+
+def test_quoted_recommendation_picks_sentence_with_candidate_drugs():
+    chunk = {"chunk_id": "g-x", "text": "Treatment depends on the setting. Capecitabine is an option [I, B]. "
+                                        "Fulvestrant plus capivasertib is recommended, e.g. after an AI [I, A]."}
+    assert _quoted_recommendation(chunk, ["fulvestrant", "capivasertib"]) == \
+        '지침 권고: "Fulvestrant plus capivasertib is recommended, e.g. after an AI [I, A]" [g-x].'
+    # 여러 문장 중 후보 약이 든 문장이 없으면 예전의 정해진 문장
+    assert _quoted_recommendation(chunk, ["olaparib"]) == "이 요법의 약이 지침 권고에 있다 [g-x]."
+    # 넓은 계열 이름(ET)으로 약을 가리키는 문장도 고른다
+    et = {"chunk_id": "g-et", "text": "Surgery comes first. ET is recommended for 5 years [I, A]."}
+    assert _quoted_recommendation(et, ["letrozole"]) == '지침 권고: "ET is recommended for 5 years [I, A]" [g-et].'
 
 
 def test_drug_not_in_cited_chunk_removed():
@@ -214,6 +236,7 @@ def test_prompt_has_rules_ids_and_no_chart_quotes():
     text = build_prompt(ps, bm(PIK3CA="positive"), GUIDE, REIMB)
     assert "[g-capi]" in text and "[r-fulv]" in text and "제2026-210호" in text and "LoE I, GoR A" in text
     assert "[청크ID]" in text and "postmenopausal" in text and "차트원문인용" not in text
+    assert "rationale은 한국어 문장으로 쓴다" in text and "의학 용어는 영어 그대로" in text   # 2026-12-14 VH-T0003 영어 문장
 
 
 def test_pipeline_with_fake_llm_passes_schema():
