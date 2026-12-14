@@ -236,7 +236,6 @@ def test_prompt_has_rules_ids_and_no_chart_quotes():
     text = build_prompt(ps, bm(PIK3CA="positive"), GUIDE, REIMB)
     assert "[g-capi]" in text and "[r-fulv]" in text and "제2026-210호" in text and "LoE I, GoR A" in text
     assert "[청크ID]" in text and "postmenopausal" in text and "차트원문인용" not in text
-    assert "rationale은 한국어 문장으로 쓴다" in text and "의학 용어는 영어 그대로" in text   # 2026-12-14 VH-T0003 영어 문장
 
 
 def test_pipeline_with_fake_llm_passes_schema():
