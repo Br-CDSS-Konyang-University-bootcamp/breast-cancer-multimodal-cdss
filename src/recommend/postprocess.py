@@ -51,7 +51,10 @@ POST_NEO_ADJ_REASON = ("선행요법으로 trastuzumab을 받은 환자의 수�
                        "pertuzumab)로만 급여. 수술후보조 항HER2 요법(r20~r24)은 수술을 먼저 한 환자의 요법")
 COVERED_CLASSES = {"covered", "covered_conditions_unverified", "offlabel_approved"}
 _CITE_RE = re.compile(r"\[([A-Za-z0-9_.:\-]+)\]")
-_SENTENCE_RE = re.compile(r"[^.\n]*?(?:\.(?=\s|$)|\n|$)")
+# 문장 나누기. 마침표 뒤가 공백이거나 글 끝일 때만 문장 끝이다. 숫자 사이 마침표("v2.0")와 e.g.·i.e.·vs.는 끝이 아니다
+# (2026-12-14: 예전 식은 "v2.0"이나 "e.g." 앞의 글을 잘라 버렸고, 지침 원문 문장을 옮길 때 문장이 끊겼다)
+_SENTENCE_RE = re.compile(r"(?:[^.\n]|\.(?=\S)|(?<=\be\.g)\.|(?<=\bi\.e)\.|(?<=\bvs)\.)*?"
+                          r"(?:(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)\.(?=\s|$)|\n|$)")
 
 
 def _drug_table():
@@ -79,6 +82,30 @@ def _keep_cited_sentences(text, valid_ids):
         else:
             dropped += 1
     return " ".join(kept), found, dropped
+
+
+# 지침 청크 본문을 문장으로 나눈다 (마침표 뒤 대문자·글머리표로 시작하는 곳). "e.g. an"처럼 소문자가 이어지면 나누지 않는다
+_GUIDE_SENTENCE_SPLIT = re.compile(r"(?<=[.])\s+(?=[A-Z•\-–])|\n+")
+
+
+def _quoted_recommendation(chunk, drugs):
+    """LLM 문장에 인용이 없어 지운 후보의 근거 문장 (2026-12-14, 화면 2 VH-T0011: 정해진 문장만 보여 의사가 근거를 읽을 수
+    없었음). 청크 본문에서 후보 약(또는 그 약의 넓은 계열 이름)이 가장 많이 든 문장을 그대로 옮긴다. 지어낸 말이 아니라
+    받은 지침 청크의 글이다. 고를 문장이 없거나 옮긴 글이 한 문장으로 읽히지 않으면 예전의 정해진 문장을 쓴다."""
+    cid = chunk["chunk_id"]
+    fallback = f"이 요법의 약이 지침 권고에 있다 [{cid}]."
+    parts = [s.strip() for s in _GUIDE_SENTENCE_SPLIT.split(chunk.get("text") or "") if s.strip()]
+
+    def hits(s):
+        low = s.lower()
+        return sum(1 for d in drugs if d.lower() in low
+                   or any(CLASS_TERMS[k].search(s) for k in _drug_classes().get(d.lower(), set()) if k in CLASS_TERMS))
+    scored = [(hits(s), -i, s) for i, s in enumerate(parts)]
+    best = max(scored, default=None)
+    if best is None or (best[0] == 0 and len(parts) > 1):
+        return fallback
+    line = f'지침 권고: "{best[2].rstrip(".")}" [{cid}].'
+    return line if len(_sentences(line)) == 1 else fallback
 
 
 # 넓은 계열 이름 (C가 청크 drugs로 풀지 않은 ET·ChT·항HER2, C와 합의 2026-11-02). 인용한 청크 본문에 이 말이 있으면
@@ -1472,9 +1499,9 @@ def postprocess(recommendation, biomarker_record, guideline_chunks, reimbursemen
                 log.append(f"후보 삭제: {name} (지침 인용이 있는 근거 문장 없음)")
                 return False
             cites = list(dict.fromkeys(found))
-            o["rationale"] = " ".join(f"이 요법의 약이 지침 권고에 있다 [{cid}]." for cid in cites) + \
+            o["rationale"] = " ".join(_quoted_recommendation(guide_by_id[cid], o.get("drugs") or []) for cid in cites) + \
                 (" " + o["rationale"] if o["rationale"] else "")
-            log.append(f"{name}: 지침 인용이 없어 약이 든 받은 지침 청크를 근거로 붙이고 정해진 문장으로 씀 {cites}")
+            log.append(f"{name}: 지침 인용이 없어 약이 든 받은 지침 청크를 근거로 붙이고 그 청크의 권고 문장을 씀 {cites}")
         o["citations"] = cites
         filled, unresolved = _fill_drugs_evidence(o, [guide_by_id[i] for i in cites])
         if filled:

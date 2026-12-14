@@ -253,7 +253,7 @@ def test_reimbursement_id_only_option_kept_and_non_drug_moved_to_note():
     rec, log = postprocess({"options": [o, mdt]}, RECORD, [KID1, KID2], reimb, TODAY)
     assert [x["therapy"] for x in rec["options"]] == ["letrozole"]
     assert rec["options"][0]["citations"] == [KID2["chunk_id"]]
-    assert rec["options"][0]["rationale"].startswith(f"이 요법의 약이 지침 권고에 있다 [{KID2['chunk_id']}].")
+    assert rec["options"][0]["rationale"].startswith(f'지침 권고: "TEST CHUNK: letrozole" [{KID2['chunk_id']}].')
     assert "참고 (약 후보 아님): MDT discussion" in rec["conflicts"]
 
 
