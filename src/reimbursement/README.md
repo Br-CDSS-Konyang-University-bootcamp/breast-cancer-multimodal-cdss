@@ -5,7 +5,7 @@
 
 - 범위: PROJECT.md §8. 책자의 일반원칙([별표] 앞), 9. 유방암, 40. 기타 항암제 병용요법의 유방암 행,
   Ⅳ 기타 약제(G-CSF·zoledronic acid·denosumab·dexrazoxane의 유방암 줄 + 모든 암종 공통인 sodium thiosulfate, 설계 §10.2).
-  개정 공고 덧씌우기(설계 §6)는 아직 없다. 새 공고가 올라오면 실행해 보고 수정한다 (그때까지 책자 우선 방식).
+  개정 공고 덧씌우기(설계 §6)는 v0.1에서 만들지 않았다 (책자 우선 방식). 공고와 책자가 함께 올라와 책자보다 먼저 시행되는 공고가 없었다 (아래 "남은 일").
   심평원은 공고전문과 공고책자를 함께 올린다 (2026-11-01판은 10-29, 2026-12-01판은 12-01에 받음). 책자 파일명 날짜는
   시행일이라, 시행일이 오늘보다 뒤인 책자는 받아만 두고 시행된 책자 중 가장 늦은 것을 쓴다 (`pipeline.pick_booklet`,
   2026-12-01). 시행일 전에 바로 바꾸면 옛 행은 색인에서 지워지고 새 행은 시행일 전이라 검색에서 빠지기 때문이다.
@@ -14,7 +14,7 @@
   읽는 코드는 꺼 둔 채로 남겨 두었다 (`--with-offlabel`로 켬)
 - 청크 계층 (설계 §0.2): L1 원칙(`section`) / L2 단계·소단원(`section`) / L3 요법 행·조건 묶음(`reimbursement_condition`).
   chunk_id 예: `hira-booklet-20261101-bc-pal-endo-1l-r01`, `…-combo-r22`, `…-supp-zoledronic-b`
-- 설계가 제안한 새 칸(stage, line_rule, history, combination 등)은 공용 스키마에 아직 없다. 개정안: `schema_proposal.md`
+- 설계가 제안한 새 칸(stage, line_rule, conditions, regimens 등)은 공용 스키마 `schemas/chunk.json`에 반영됐다. 칸 설명과 읽는 법: `schema_proposal.md`
 - 요법 행마다 인정 요법 `reimbursement.regimens`를 둔다 (B 제안 형식, 2026-11-26). 'LHRH agonist', 'AC/EC', '내분비요법'을
   실제 약 조합으로 펼치고, 약마다 본인부담(급여, 30/100, 50/100, 100/100, 비급여)을 적는다. 40장 병용 행에서 '(비급여)' 표시가
   없는 추가 약제와 기존 요법 밖의 약은 100/100이고, 'AC/EC'처럼 공고가 적은 대체 요법이 9장 같은 단계의 급여 요법이면 급여다
@@ -201,22 +201,44 @@ python -m src.reimbursement.conditions --import data/reimbursement/conditions_ma
 
 새 약제가 나와 "약제명 목록에 없는 영문 낱말" 경고가 뜨면 `vocab.py`의 `BREAST_EXTRA`에 추가한다.
 
-## 남은 일 (2026-11-02)
+## 새 공고책자가 올라왔을 때 (인수인계, 2026-12-14)
 
-판정기가 새 칸 이름(`ct_stage` 등)과 Mosteller를 읽는 것은 B가 반영했다 (B 답변 2026-10-29).
+심평원은 매달 말일이나 1일에 공고전문과 공고책자를 함께 올린다. 책자 파일명 날짜(= 시행일)가 지난 뒤 이 순서로 한다.
 
-| 할 일 | 누가 |
-|---|---|
-| 보류 세트 D 확인 (VC-0130~0144, 2026-10-29): 24개 중 15개 일치. 규칙은 보류 세트로 맞추지 않으므로 고치지 않고 판정 쪽 안건으로 넘김: `human_review`·`unmapped`가 있는 행을 충족으로 내지 않기 (zoledronic acid 가), 투약 중(`ongoing`) 요법의 `treatment_years`, 빈 이력의 `not_contains`(알 수 없음, A §6-5), `prior_failed` 요법 단위(A §4), `recent_therapy_28d`(기준일 전 투약만, PROJECT.md)는 이미 정한 규칙대로 나온 것이라 규칙은 그대로 두고, 시나리오 기대값과 다르다는 것만 A에게 알림 (VC-0137·0142·0138·0143) | B, A |
-| 로컬 LLM 초안이 실제로 내용이 바뀐 공고에서 얼마나 맞는지 다음 공고 때 확인 (이번 평가의 바뀐 행은 문장부호 변경뿐) | D |
-| 팀 사전 `reimbursement_terms.csv`의 '림프절 양성'(`stage.ptnm.n`)에 선행요법 행은 `stage.ctnm.n`이라는 설명 추가 (공용 폴더) | D 제안, 4명 검토 |
-| 판정기: 선행요법을 받은 환자의 보조 행 `pt_stage`·`pn_status`·`pathologic_size_mm`는 `yptnm`(t, n, residual_size_mm)으로 읽기 (체크리스트 §4대로 D가 2026-11-02 정함) | B |
-| 투여 조건 의료진 검토 (D 검수는 131행 모두 끝남, 2026-11-03) | D, B 확인 |
-| `schemas/chunk.json` 개정 (`schema_proposal.md`) | D 제안, 4명 검토 |
-| 판정 규칙 문서화 (`all_of`, `any_of`, `any_of_exceptions`, `unless`, `contains`, `not_contains`, 유전자 `vus`·`not_done` 처리) | B, D |
-| 3가 밖의 "보조요법 종료 후 ~ 재발" 기간: 지금은 공고 문구대로 첫 재발일까지 셈 (2026-10-22, A가 지금 데이터로는 판단 불가라고 답함). 가상차트에 국소 재발 후 전이 환자가 생기면 다시 봄 | A, D |
-| 결과물(청크, 조건 JSON, registry.db) 비공개 백업·공유 위치 | 팀 |
-| 개정 공고 덧씌우기 (설계 §6). 새 공고가 올라오면 실행해 보고 만든다 | D |
+1. `python -m src.reimbursement.pipeline` — 새 책자를 받아 검증·청크까지 한다. 오류가 하나라도 있으면 아무것도 바꾸지 않으니
+   `reports/run_<시각>.json`에서 걸린 검사를 먼저 본다 (빠진 낱말, 원문에 없는 낱말, 표 연번, '유방' 언급 등).
+   - 원문이 공백·문장부호만 바뀐 행은 조건이 자동으로 옮겨진다 (`carry_over`).
+   - 글자가 실제로 바뀐 행·새 행은 로컬 LLM 초안이 생긴다. GPU 서버 터널을 열고 `REIMB_OLLAMA_MODEL=qwen3:32b`를 둔다.
+     터널이 없으면 `--no-llm`으로 돌리고 조건을 손으로 쓴다.
+2. 검수: `reports/conditions_review_<책자날짜>.tsv`를 엑셀로 열어 '검수 우선' 행부터 원문과 대조한다. 공고 원문에 빠진 글이 없는지
+   (병합 셀, 빈 칸 포함) 특히 본다. 고친 조건(맞으면 초안 그대로)을 JSON으로 써서
+   `python -m src.reimbursement.conditions --import FILE.json --author "이름"`으로 넣는다.
+3. `python -m src.reimbursement.pipeline --offline` 다시 실행 → `python -m src.reimbursement.index --if-changed`로 색인
+   (화면 서버·검색과 동시에 돌리지 않는다).
+4. `tests/reimbursement/fixtures/vc0103_expected.json`의 chunk_id 날짜·쪽 번호를 새 책자로 고치고 `python -m pytest tests/reimbursement`.
+5. 비공개 결과물 zip을 새로 만들어 팀 드라이브에 올린다:
+   `[5]급여_D_결과물_공고책자<책자날짜>_검수반영_비공개_<만든날짜>.zip` (위 "결과물" 목록의 파일: 청크, 조건 저장본,
+   손으로 쓴 조건, registry.db, 보고서·검수표 등). 이전 판은 지운다. git에는 올리지 않는다.
+
+## 남은 일 (최종, 2026-12-14)
+
+v0.1 마감 기준 상태. 지금 반영된 책자는 2026-12-01(제2026-266호), 급여 청크 156개 중 131개를 색인했다.
+비공개 결과물 최종판은 팀 드라이브의 `[5]급여_D_결과물_공고책자20261201_검수반영_비공개_20261210.zip`이다.
+
+| 할 일 | 상태 | 누가 |
+|---|---|---|
+| 보류 세트 D 확인 (VC-0130~0144, 2026-10-29): 24개 중 15개 일치. 규칙은 보류 세트로 맞추지 않고, 다른 점(`human_review`·`unmapped` 행, `ongoing` 요법의 `treatment_years`, 빈 이력의 `not_contains`, `prior_failed` 요법 단위, `recent_therapy_28d`)은 판정 쪽 안건으로 넘김 (VC-0137·0142·0138·0143) | D 확인 끝, B·A에 넘김 | B, A |
+| 판정기가 선행요법 환자의 보조 행 `pt_stage`·`pn_status`·`pathologic_size_mm`를 `yptnm`으로 읽기 | 끝 (B `conditions_eval.py`) | B |
+| `schemas/chunk.json` 개정 (`schema_proposal.md`) | 끝 (공용 스키마에 반영) | D 제안, 4명 검토 |
+| 판정 규칙 문서화 (`all_of`, `any_of`, `any_of_exceptions`, `unless`, `contains`, `not_contains`) | 끝 (`src/recommend/README.md`, `schema_proposal.md`) | B, D |
+| 결과물 비공개 백업·공유 위치 | 끝: 팀 드라이브 zip (위 파일 이름 규칙) | 팀 |
+| 3가 밖의 "보조요법 종료 후 ~ 재발" 기간 | pembrolizumab r06·r07은 6개월 규칙으로 정함 (2026-12-08). 그 밖은 공고 문구대로 첫 재발일까지 셈 | A, D |
+| 개정 공고 덧씌우기 (설계 §6) | 만들지 않음. 공고와 책자가 같은 날 함께 올라와(11-01, 12-01판 확인) 책자보다 먼저 시행되는 공고가 없었다. 그런 공고가 생기면 v0.2에서 만든다 | D |
+| 로컬 LLM 초안이 내용이 실제로 바뀐 공고에서 얼마나 맞는지 확인 | 못 함: 11-01판은 문장부호만, 12-01판은 유방암 변경 없음. 다음에 내용이 바뀐 공고에서 확인 (위 인수인계 2번) | D |
+| 투여 조건 의료진 검토 | 하지 않음 (팀에 의료진 없음, 2026-11-04). D 검수(131행, 2026-11-03)만 했고 결과에 "D 검수 조건, 의료진 검토 전"을 붙인다 | — |
+| 팀 사전 `reimbursement_terms.csv`의 '림프절 양성'(`stage.ptnm.n`)에 선행요법 행은 `stage.ctnm.n`이라는 설명 추가 | 하지 않음 (공용 폴더). 조건 칸은 이미 시기별(`cn_status`·`pn_status`)로 나뉘어 있어 사전 설명만 빠진 상태 | D 제안, 4명 검토 |
+| 남은 `human_review`: combo-r24(공고 범위 제외), supp-gcsf-b2, supp-dexrazoxane-1~3 | 원문 그대로 사람 확인 항목으로 둠 (`schema_proposal.md`) | — |
+| olaparib 보조요법 '고위험'(combo-r31) | 정함 (2026-12-14): `unmapped`(확인 항목)로 두고 자동 판정하지 않는다. 공고에 정의가 없어서다. ribociclib r26~r29와 같은 방식이며, 참고 기준(OlympiA)과 이유는 `schema_proposal.md` | D |
 
 회의 안건 결정 (2026-10-21):
 
