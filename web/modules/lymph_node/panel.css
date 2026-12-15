@@ -56,6 +56,11 @@
   /* 시안 lymph-node.html 배치: 왼쪽 판정, 오른쪽 판정 근거 · 자료 품질, 아래 넓은 카드 */
   & .ln-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 2fr); gap: 14px; align-items: start; }
   & .ln-col { display: flex; flex-direction: column; gap: 14px; }
+  /* 판정 결론 문구: 다른 알림보다 크게 (12-15) */
+  & .ln-alert { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-left-width: 4px;
+    font-size: 16px; line-height: 1.45; color: var(--text); word-break: keep-all; }
+  & .ln-alert b { color: var(--warn); font-size: 17px; font-weight: 800; }
+  & .ln-alert .ln-alert-act { font-weight: 700; }
   & .ln-right { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 14px; align-items: start; }
   @media (max-width: 1400px) { & .ln-right { grid-template-columns: 1fr; } }
   & .ln-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

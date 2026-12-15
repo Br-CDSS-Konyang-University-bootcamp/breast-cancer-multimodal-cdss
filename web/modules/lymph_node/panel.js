@@ -36,8 +36,18 @@ export function mount(root, ctx) {
       meter,
       el("div", { class: "ln-scale" }, el("span", {}, "0"), el("span", {}, "50"), el("span", {}, "100")),
       el("p", { class: "ui-muted" }, `세로선 = 판정 기준 ${pct(rec.threshold)} (${rec.threshold_rule})`),
-      rec.alert ? el("div", { class: "ui-alert ui-alert-warn" }, rec.alert) : null,
+      rec.alert ? alertBox(rec.alert) : null,
       el("div", { class: "ln-src" }, el("span", {}, `${rec.patient_id}`), el("span", {}, record.created_at || "")));
+  }
+
+  // 판정 결론 문구 (예: "영상 N0이지만 전이 의심: 겨드랑이 초음파 재확인 권고 · …"): 화면의 결론이라 크게.
+  // ':' 앞(왜)은 굵게, 뒤(무엇을 할지)는 '·'마다 한 줄씩 (문장이 중간에서 끊기지 않게)
+  function alertBox(text) {
+    const i = text.indexOf(":");
+    const acts = (i < 0 ? text : text.slice(i + 1)).split("·").map((t) => t.trim()).filter(Boolean)
+      .map((t) => el("span", { class: "ln-alert-act" }, t));
+    const body = i < 0 ? acts : [el("b", {}, text.slice(0, i).trim()), ...acts];
+    return el("div", { class: "ui-alert ui-alert-warn ln-alert", role: "note" }, ...body);
   }
 
   // 판정 근거 (시안 이름은 "근거 비교 리스트"였으나 비교할 값이 없어 바꿈): 이 결과에 실제로 있는 값만 줄로
