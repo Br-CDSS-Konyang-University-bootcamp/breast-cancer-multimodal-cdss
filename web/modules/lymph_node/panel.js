@@ -41,11 +41,12 @@ export function mount(root, ctx) {
   }
 
   // 판정 결론 문구 (예: "영상 N0이지만 전이 의심: 겨드랑이 초음파 재확인 권고 · …"): 화면의 결론이라 크게.
-  // ':' 앞(왜)은 굵게, 뒤(무엇을 할지)는 한 줄 아래에
+  // ':' 앞(왜)은 굵게, 뒤(무엇을 할지)는 '·'마다 한 줄씩 (문장이 중간에서 끊기지 않게)
   function alertBox(text) {
     const i = text.indexOf(":");
-    const body = i < 0 ? [el("span", { class: "ln-alert-act" }, text)]
-      : [el("b", {}, text.slice(0, i).trim()), el("span", { class: "ln-alert-act" }, text.slice(i + 1).trim())];
+    const acts = (i < 0 ? text : text.slice(i + 1)).split("·").map((t) => t.trim()).filter(Boolean)
+      .map((t) => el("span", { class: "ln-alert-act" }, t));
+    const body = i < 0 ? acts : [el("b", {}, text.slice(0, i).trim()), ...acts];
     return el("div", { class: "ui-alert ui-alert-warn ln-alert", role: "note" }, ...body);
   }
 
