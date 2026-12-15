@@ -156,7 +156,7 @@ def context_notes(query: dict) -> list[str]:
 
 def _hist_group(v) -> str:
     v = str(v)
-    return "관상암" if v.startswith("Infiltrating Ductal") else "소엽암" if v.startswith("Infiltrating Lobular") else "기타"
+    return "관암" if v.startswith("Infiltrating Ductal") else "소엽암" if v.startswith("Infiltrating Lobular") else "기타"
 
 
 def _common(q: dict, r: pd.Series) -> list[str]:
@@ -193,9 +193,9 @@ def _notes(r: pd.Series) -> list[str]:
     sub = str(r.get("subtype", ""))
     hr_pos, her2_pos = sub.startswith("HR+"), sub.endswith("HER2+")
     if hr_pos and not no_drugs and not bool(r.get("adj_hormone")):
-        out.append("HR 양성인데 진단 후 1년 안 호르몬 치료 기록 없음: 기록이 빠졌을 수 있음")
+        out.append("HR 양성인데 진단 후 1년 안 내분비 치료 기록 없음: 기록이 빠졌을 수 있음")
     if not hr_pos and bool(r.get("adj_hormone")):
-        out.append("HR 음성인데 호르몬 치료 기록 있음: 아형 판정이나 기록 확인 필요")
+        out.append("HR 음성인데 내분비 치료 기록 있음: 아형 판정이나 기록 확인 필요")
     if not her2_pos and bool(r.get("adj_her2")):
         out.append("HER2 음성인데 HER2 표적 치료 기록 있음: 아형 판정이나 기록 확인 필요")
     years = float(r.pfi_days) / 365.25 if pd.notna(r.get("pfi_days")) else None
@@ -354,15 +354,15 @@ def render_card(result: dict) -> str:
         lines += [f"   - ⚠ {x}" for x in n.get("notes", [])]
     s = result["summary"]
     if s.get("neighbors"):
-        lines += ["", f"요약(사람 수): 항암 {s['chemo']}명 · 호르몬 {s['hormone']}명 · HER2 표적 {s['her2_targeted']}명 · "
+        lines += ["", f"요약(사람 수): 항암 {s['chemo']}명 · 내분비 {s['hormone']}명 · HER2 표적 {s['her2_targeted']}명 · "
                       f"방사선 {s['radiation']}명 · 재발 {s['recurrence']}명 / {s['neighbors']}명"]
     g = result.get("group")
     if g:
         lines.append(f"이 환자의 군 **{g['name']}** 전체: " + (
-            f"항암 {g['chemo']}명 · 호르몬 {g['hormone']}명 · HER2 표적 {g['her2_targeted']}명 · "
+            f"항암 {g['chemo']}명 · 내분비 {g['hormone']}명 · HER2 표적 {g['her2_targeted']}명 · "
             f"방사선 {g['radiation']}명 · 재발 {g['recurrence']}명 / {g['patients']}명" if g["patients"] else "DB에 환자 없음"))
     p = result.get("pool_summary")
     if p and p["patients"]:
-        lines.append(f"같은 조건 환자 전체(사진 무관): 항암 {p['chemo']}명 · 호르몬 {p['hormone']}명 · "
+        lines.append(f"같은 조건 환자 전체(사진 무관): 항암 {p['chemo']}명 · 내분비 {p['hormone']}명 · "
                      f"HER2 표적 {p['her2_targeted']}명 · 방사선 {p['radiation']}명 · 재발 {p['recurrence']}명 / {p['patients']}명")
     return "\n".join(lines)

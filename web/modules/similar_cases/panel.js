@@ -44,7 +44,7 @@ function filterCard(ui, d) {
       el("h3", { class: "ui-section-title" }, "임상 필터"),
       el("div", { class: "sc-chips" }, chips,
         chip("비교 기준", d.input.basis, false),
-        chip("보여 줄 수", `${d.summary.neighbors}명`, false)),
+        chip("보여줄 환자 수", `${d.summary.neighbors}명`, false)),
     ),
     el("p", { class: "sc-note" }, el("b", {}, "과거 사례 · 권고 아님"), d.warning),
     ...(d.context_notes || []).map((x) => el("p", { class: "sc-note" }, el("b", {}, "주의"), x)),
@@ -165,7 +165,7 @@ function render(ui, root, out, result) {
   const s = d.summary;
   // 큰 제목은 화면 이름 대신 결론 한 문장 (시안 규칙)
   root.querySelector(".cx-title h1").textContent = s.neighbors
-    ? `같은 조건 ${s.neighbors}명 중 ${s.recurrence}명이 재발했습니다`
+    ? `비슷한 환자 ${s.neighbors}명 중 ${s.recurrence}명이 재발했습니다`
     : "조건에 맞는 과거 환자가 없습니다";
   out.replaceChildren(...[filterCard(ui, d), treatmentCard(ui, d), groupCard(ui, d), caseCard(ui, d), followCard(ui, d)].filter(Boolean),
     el("p", { class: "ui-muted sc-meta" }, `결과 형식 ${d.version} · ${result.created_at || d.provenance.created_at}`));
