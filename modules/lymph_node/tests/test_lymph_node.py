@@ -101,3 +101,18 @@ def test_missing_result_is_not_an_error(outputs):
 def test_image_outside_results_dir_refused(outputs, tmp_path):
     (tmp_path / "secret.png").write_bytes(PNG)
     assert ln._image("../secret.png") is None
+
+
+def test_lowrisk_example_cells_image(outputs):
+    """저위험 예시(cell_composition.py --pids)의 핵 윤곽 그림은 lowrisk_examples/ 아래에 있어도 읽힌다"""
+    rec = fake_record("6", False)
+    rec["cell_composition"] = {"available": True, "example": True, "epithelial": 0.7, "random_epithelial": 0.4,
+                               "image_uri": "cells/all_genbio_x1.5/lowrisk_examples/lowered_cells_6.png"}
+    (outputs / "results_json" / "test" / "6.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    d = outputs / "cells" / "all_genbio_x1.5" / "lowrisk_examples"
+    d.mkdir(parents=True)
+    (d / "lowered_cells_6.png").write_bytes(PNG)
+    out = ln.run({"id": "BCNB-6"}, {})
+    assert out["summary"].startswith("저위험")
+    assert out["data"]["images"]["cells"].startswith("data:image/png;base64,")
+    assert out["data"]["result"]["cell_composition"]["example"] is True

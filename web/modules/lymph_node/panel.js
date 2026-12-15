@@ -99,7 +99,9 @@ export function mount(root, ctx) {
       ["결합조직", cell.connective, null],
       ["염증세포", cell.inflammatory, null],
     ].map(([name, v, r]) => el("tr", {}, el("th", {}, name), el("td", {}, pct(v)), el("td", {}, r == null ? "–" : pct(r))));
-    return cardX({ title: "AI가 본 곳의 세포 구성", sub: "설명용 · 판정에 쓰지 않음", cls: "ln-wide" },
+    // 저위험 예시(시연용으로 몇 명에게만 추가, cell.example)는 원래 규칙 밖이라 그렇다고 밝힘
+    const sub = cell.example ? "저위험 예시 · 설명용 · 판정에 쓰지 않음" : "설명용 · 판정에 쓰지 않음";
+    return cardX({ title: "AI가 본 곳의 세포 구성", sub, cls: "ln-wide" },
       el("table", { class: "ui-table" },
         el("thead", {}, el("tr", {}, el("th", {}, "세포"), el("th", {}, "AI가 본 곳"), el("th", {}, "같은 슬라이드 무작위"))),
         el("tbody", {}, rows)),
