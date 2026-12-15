@@ -61,7 +61,8 @@
   & .rp-kpi.rp-tone-ok { border-top-color: var(--ok); }
   & .rp-kpi.rp-tone-info { border-top-color: var(--info); }
   & .rp-kpi-head { display: flex; align-items: center; gap: 8px; }
-  & .rp-kpi-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+  & .rp-kpi-head h3 { margin: 0; font-size: 15px; font-weight: 800; word-break: keep-all; }
+  & .rp-kpi-head .ui-badge { flex: none; white-space: nowrap; }   /* 좁은 카드에서 "해당 없 / 음"처럼 끊기지 않게 */
   & .rp-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; background: var(--cx-blue-soft); color: var(--cx-blue); font-weight: 800; font-size: 13px; flex: none; }
   & .rp-side { margin-left: auto; }
   & .rp-kpi-main { margin: 4px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; word-break: keep-all; }
