@@ -156,7 +156,7 @@ def context_notes(query: dict) -> list[str]:
 
 def _hist_group(v) -> str:
     v = str(v)
-    return "관암" if v.startswith("Infiltrating Ductal") else "소엽암" if v.startswith("Infiltrating Lobular") else "기타"
+    return "유관암" if v.startswith("Infiltrating Ductal") else "소엽암" if v.startswith("Infiltrating Lobular") else "기타"
 
 
 def _common(q: dict, r: pd.Series) -> list[str]:
