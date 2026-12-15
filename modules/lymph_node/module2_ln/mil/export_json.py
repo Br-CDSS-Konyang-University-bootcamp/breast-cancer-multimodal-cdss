@@ -14,6 +14,8 @@
   attention 상위 조각(최대 60장)의 핵 종류 비율 + 같은 슬라이드 무작위 조각의 상피 비율(비교용) + 핵 윤곽 그림.
   주목 3장에서 찾은 핵이 MIN_NUCLEI개 미만이면 숫자 대신 '세포 분석 불가'(염색이 옅거나 조직 손상, 테스트 149명 중 5명).
   설명용 · 판정에 쓰지 않음. 종양세포와 정상 상피 구분은 완벽하지 않아 상피 세포(둘의 합)를 주 숫자로 둔다
+  저위험 예시(2026-12-15): cell_composition.py --pids로 따로 만든 lowrisk_examples/가 있으면 그 환자(6 · 679)에게도 넣는다.
+  그림은 '확률을 가장 많이 내린 3조각'이고 example=True로 표시 (미리 정한 규칙 밖에서 추가한 설명용)
 - 수술 후 대조(postop): 실제 pN을 넣을 빈칸. 이 파일에는 정답을 넣지 않는다 (화면에서 수술 뒤 입력)
   (종양 면적으로 저위험을 보류하는 규칙은 테스트에서 효과가 없어 쓰지 않기로 함, 2026-11-16)
 - BCNB 대상은 임상 · 영상에서 림프절 음성(원저자 포함 기준)이라 영상 소견은 cN0으로 둔다
@@ -70,34 +72,49 @@ def main():
     out = OUT_DIR / "results_json" / args.split
     out.mkdir(parents=True, exist_ok=True)
     cells_dir = OUT_DIR / "cells" / f"{args.run}_x{SCALE:g}"   # 세포 구성은 wsi_pipeline.nuclei.SCALE 배율 결과
-    cells = None
-    if (cells_dir / "patient_cells.csv").exists():
-        pc = pd.read_csv(cells_dir / "patient_cells.csv", dtype={"pid": str})
-        top3 = pd.read_csv(cells_dir / "patch_cells.csv", dtype={"pid": str})
-        top3 = top3[(top3["group"] == "top") & (top3["attention_rank"] < 3)].groupby("pid")["n_nuclei"].sum()
-        cells = (pc[pc["group"] == "top"].set_index("pid"), pc[pc["group"] == "random"].set_index("pid"), top3)
-
-    def cell_block(pid):
-        if cells is None or pid not in cells[0].index:
+    def load_cells(d):
+        if not (d / "patient_cells.csv").exists():
             return None
-        top, rnd, n3 = cells
+        pc = pd.read_csv(d / "patient_cells.csv", dtype={"pid": str})
+        top3 = pd.read_csv(d / "patch_cells.csv", dtype={"pid": str})
+        top3 = top3[(top3["group"] == "top") & (top3["attention_rank"] < 3)].groupby("pid")["n_nuclei"].sum()
+        return (pc[pc["group"] == "top"].set_index("pid"), pc[pc["group"] == "random"].set_index("pid"), top3)
+
+    cells = load_cells(cells_dir)
+    low_dir = cells_dir / "lowrisk_examples"                    # 저위험 예시 (cell_composition.py --pids)
+    low_cells = load_cells(low_dir)
+
+    def cell_block(pid, high):
+        src, d = (cells, cells_dir) if high else (low_cells, low_dir)
+        if src is None or pid not in src[0].index:
+            return None
+        top, rnd, n3 = src
         if n3.get(pid, 0) < MIN_NUCLEI:
             return {"available": False, "reason": "세포 분석 불가 (염색이 옅거나 조직 손상으로 핵을 거의 찾지 못함)"}
         c = top.loc[pid]
-        img = cells_dir / f"raised_cells_{pid}.png"                  # 화면 ② 근거 조각(확률을 올린 3장)과 같은 조각
-        if not img.exists():
-            img = cells_dir / f"topk_cells_{pid}.png"                # 예전: attention 상위 3장
-        return {"available": True, "n_patches": int(c["n_patches"]), "n_nuclei": int(c["n_nuclei"]),
+        if high:
+            img = d / f"raised_cells_{pid}.png"                      # 화면 ② 근거 조각(확률을 올린 3장)과 같은 조각
+            if not img.exists():
+                img = d / f"topk_cells_{pid}.png"                    # 예전: attention 상위 3장
+            img_note = ("확률을 가장 많이 올린 조각 3장의 핵 윤곽" if img.name.startswith("raised")
+                        else "AI가 많이 본 조각 3장의 핵 윤곽")
+        else:
+            img = d / f"lowered_cells_{pid}.png"                     # 저위험: 화면 ② 파란 근거 조각(확률을 내린 3장)
+            img_note = "확률을 가장 많이 내린 조각 3장의 핵 윤곽"
+        block = {"available": True, "n_patches": int(c["n_patches"]), "n_nuclei": int(c["n_nuclei"]),
                 "epithelial": round(float(c["frac_epithelial"]), 3),
                 "neoplastic": round(float(c["frac_neoplastic"]), 3),
                 "inflammatory": round(float(c["frac_inflammatory"]), 3),
                 "connective": round(float(c["frac_connective"]), 3),
                 "random_epithelial": round(float(rnd.loc[pid, "frac_epithelial"]), 3) if pid in rnd.index else None,
-                "image_uri": f"cells/{cells_dir.name}/{img.name}" if img.exists() else None,
-                "image_note": ("확률을 가장 많이 올린 조각 3장의 핵 윤곽" if img.name.startswith("raised")
-                               else "AI가 많이 본 조각 3장의 핵 윤곽"),
+                "image_uri": img.relative_to(OUT_DIR).as_posix() if img.exists() else None,
+                "image_note": img_note,
                 "note": "AI가 많이 본 조각(attention 상위)의 세포 구성 (설명용 · 판정에 쓰지 않음). 상피 = 종양세포 + 정상 상피, "
                         "둘의 구분은 완벽하지 않음. random_epithelial은 같은 슬라이드 무작위 조각의 상피 비율"}
+        if not high:
+            block["example"] = True
+            block["example_note"] = "저위험 예시로 추가한 설명용 (전이 의심 환자에게만 보여 주는 원래 규칙 밖)"
+        return block
 
     lines, missing_img = [], []
     for _, r in pr.iterrows():
@@ -142,7 +159,7 @@ def main():
                          if cmap.exists() else None),
             "topk_uri": f"heatmap/{args.run}/{topk.name}" if (high and topk.exists() and not cmap.exists()) else None,
             "topk_note": "AI가 많이 본 조각 (설명용)" if (high and topk.exists() and not cmap.exists()) else None,
-            "cell_composition": cell_block(pid) if high else None,
+            "cell_composition": cell_block(pid, high),
             "reference": {
                 "tumor_frac_est": round(float(est.loc[pid, "tumor_est"]), 3) if has_est else None,
                 "tumor_frac_rank": round(float(rank.loc[pid]), 2) if has_est else None,

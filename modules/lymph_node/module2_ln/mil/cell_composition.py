@@ -22,11 +22,18 @@
 - topk_cells_{pid}.png : attention 상위 3조각의 핵 윤곽 (화면 '주목 조각'용, 빨강 종양 · 주황 정상 상피 · 초록 염증 · 파랑 결합조직)
 BCNB 원본이 들어가므로 GitHub에 올리지 않는다.
 
+저위험 예시 (--pids, 2026-12-15): 시연용으로 지정한 테스트 저위험 환자 몇 명(6 · 679)에게만 세포 구성을 추가한다.
+- 위 규칙(대상: 전이 의심 전원) 밖에서 나중에 추가한 설명용이다. 통계(118명 비교)에는 넣지 않도록 결과를 따로 둔다:
+  outputs/cells/{run}_x{배율}/lowrisk_examples/ (patch_cells.csv · patient_cells.csv · lowered_cells_{pid}.png)
+- 숫자는 같은 규칙(attention 상위 vs 같은 슬라이드 무작위), 핵 윤곽 그림은 화면 ② 파란 근거 조각과 같은
+  '확률을 가장 많이 내린 3조각'에 그린다. 판정에는 쓰지 않는다.
+
 실행 (서버, module2_cell 환경, GPU 1번, tmux 권장 · 1–2시간)
   CUDA_VISIBLE_DEVICES=1 python mil/cell_composition.py --limit 3     # 먼저 3명만 시험
   CUDA_VISIBLE_DEVICES=1 python mil/cell_composition.py               # 전원 (이미 끝난 환자는 건너뜀)
   CUDA_VISIBLE_DEVICES=1 python mil/cell_composition.py --redraw      # 분석은 그대로, 화면용 그림(topk_cells)만 다시 그림
   CUDA_VISIBLE_DEVICES=0 python mil/cell_composition.py --raised      # 화면용: 확률을 가장 많이 올린 3조각에 핵 윤곽 (raised_cells)
+  CUDA_VISIBLE_DEVICES=0 python mil/cell_composition.py --pids 6 679  # 저위험 예시 (아래), 몇 분
 
 화면 그림 기준 (2026-12-03): 결과 화면 ② 근거 조각은 '확률을 가장 많이 올린 3조각'(mil/contribution.py)이라, 핵 윤곽 그림도
 같은 3조각에 그린다 (--raised → raised_cells_{pid}.png, export_json이 우선 사용). 세포 구성 숫자는 위 규칙(attention 상위)
@@ -100,8 +107,8 @@ def redraw(args, pids, device, out):
     print(f"그림 {len(pids)}명 다시 저장 ({FIG}px × {N_FIG}장) | 저장 위치: {out}")
 
 
-def redraw_raised(args, pids, device, out):
-    """확률을 가장 많이 올린 N_FIG 조각(기여 지도와 같은 조각)에 핵 윤곽을 그림 (분석 결과 파일은 건드리지 않음)"""
+def redraw_raised(args, pids, device, out, lowered=False):
+    """확률을 가장 많이 올린(lowered=True면 내린) N_FIG 조각(기여 지도와 같은 조각)에 핵 윤곽을 그림 (분석 결과 파일은 건드리지 않음)"""
     vdir = OUT_DIR / "contribution" / args.run / "test" / "values"
     model = load_model(device)
     done = 0
@@ -111,7 +118,8 @@ def redraw_raised(args, pids, device, out):
             print(f"  {pid}: 기여 값 없음 → 먼저 python mil/contribution.py")
             continue
         v = pd.read_csv(vf)
-        up = v[v["contribution"] > 0].nlargest(N_FIG, "contribution")
+        up = (v[v["contribution"] < 0].nsmallest(N_FIG, "contribution") if lowered
+              else v[v["contribution"] > 0].nlargest(N_FIG, "contribution"))
         img = Image.open(WSI_DIR / f"{pid}.jpg").convert("RGB")
         panels = []
         for x, y in up[["x", "y"]].to_numpy(dtype=int):
@@ -119,11 +127,11 @@ def redraw_raised(args, pids, device, out):
             panels.append(overlay(tile, nucleus_table(inst, tp)[1]))
         del img
         if panels:
-            save_sheet(panels, out / f"raised_cells_{pid}.png")
+            save_sheet(panels, out / f"{'lowered' if lowered else 'raised'}_cells_{pid}.png")
             done += 1
         if n % 20 == 0:
             print(f"  그림 {n}/{len(pids)}")
-    print(f"확률을 올린 조각 핵 윤곽 그림 {done}명 ({FIG}px × 최대 {N_FIG}장) | 저장 위치: {out}")
+    print(f"확률을 {'내린' if lowered else '올린'} 조각 핵 윤곽 그림 {done}명 ({FIG}px × 최대 {N_FIG}장) | 저장 위치: {out}")
 
 
 def main():
@@ -136,6 +144,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="앞에서부터 이 수의 환자만 (시험용)")
     ap.add_argument("--redraw", action="store_true", help="분석은 그대로 두고 주목 조각 그림만 다시 그림")
     ap.add_argument("--raised", action="store_true", help="분석은 그대로, 확률을 가장 많이 올린 3조각에 핵 윤곽 그림 (화면용)")
+    ap.add_argument("--pids", nargs="+", default=None,
+                    help="저위험 예시: 이 BCNB 번호만 (판정과 관계없이) 분석해 lowrisk_examples/에 따로 저장")
     args = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     rng = np.random.default_rng(0)
@@ -147,6 +157,16 @@ def main():
     p = np.clip(te["p_mean"].to_numpy(), 1e-6, 1 - 1e-6)
     te["p_cal"] = 1 / (1 + np.exp(-(prm["a"] * np.log(p / (1 - p)) + prm["b"])))
     flagged = te[te["p_cal"] >= prm["threshold"]].sort_values("p_cal", ascending=False)
+    if args.pids:
+        want = [str(x).removeprefix("BCNB-").lstrip("0") or "0" for x in args.pids]
+        missing = [x for x in want if x not in set(te["pid"])]
+        if missing:
+            sys.exit(f"테스트 세트에 없는 번호: {missing}")
+        flagged = te[te["pid"].isin(want)]
+        for _, r in flagged.iterrows():
+            print(f"  {r['pid']}: 전이 확률 {r['p_cal']:.1%} ({'전이 의심' if r['p_cal'] >= prm['threshold'] else '저위험'})")
+        out = out / "lowrisk_examples"                          # 118명 통계 파일과 섞지 않음
+        out.mkdir(parents=True, exist_ok=True)
     if args.limit:
         flagged = flagged.head(args.limit)
     print(f"장치: {device} | 전이 의심 {len(flagged)}명 | 배율 ×{args.scale} | 조각 묶음 top · random 각 최대 {MAX_K}장")
@@ -203,7 +223,6 @@ def main():
         print(f"  {n}/{len(todo)} {pid}: 조각 {len(rows)}장, {time.time() - t0:.0f}초")
 
     # ---- 환자 · 묶음별 지표와 비교 ----
-    from scipy.stats import wilcoxon
     pc = clean(patch_f)
     pc = pc[pc["pid"].isin(flagged["pid"])]
     cnt = [f"n_{name}" for name in TYPES.values()]
@@ -220,6 +239,15 @@ def main():
                     "frac_in_tumor_annot": d["in_tumor"].mean()})
     pt = pd.DataFrame(agg).round(4)
     pt.to_csv(out / "patient_cells.csv", index=False)
+    if args.pids:
+        redraw_raised(args, flagged["pid"].tolist(), device, out, lowered=True)
+        for pid, d in pt.groupby("pid"):
+            g = d.set_index("group")
+            print(f"  {pid}: 상피 AI가 본 곳 {g.loc['top', 'frac_epithelial']:.0%} vs 무작위 "
+                  f"{g.loc['random', 'frac_epithelial']:.0%} · 종양세포 {g.loc['top', 'frac_neoplastic']:.0%}")
+        print("저위험 예시 (설명용 · 규칙 밖 추가) | 저장 위치:", out)
+        return
+    from scipy.stats import wilcoxon
 
     w = pt.pivot(index="pid", columns="group")
     print(f"\n===== AI가 많이 본 조각(top) vs 같은 슬라이드 무작위 조각(random), 환자 {len(w)}명 =====")
