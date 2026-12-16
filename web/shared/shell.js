@@ -84,7 +84,7 @@ function renderPatientBar() {
   // 빈 값("—" 또는 없음)은 빼고 이어 붙임
   $("#patient-name").textContent = [p.id, p.age != null ? `${p.age}세` : null, p.histology, p.subtype]
     .filter((v) => v && v !== "—").join(" · ");
-  $("#patient-stage").textContent = `현재 단계 ${p.stage} ${p.stage_label}`;
+  $("#patient-stage").replaceChildren(ui.el("span", { class: "shell-tag" }, "현재 치료 단계"), `${p.stage_label} 진행`);
 }
 
 // 이 환자로 이미 실행한 모듈 (사이드바 오른쪽 "결과" 표시). 못 읽어도 화면은 그대로 쓴다
@@ -99,7 +99,10 @@ async function loadDone(patientId) {
 
 function renderCrumb() {
   const m = state.modules.find((x) => x.id === state.openId);
-  $("#crumb-path").textContent = m ? (groupOf(m).solo ? m.title : `${groupOf(m).title} › ${m.title}`) : "모듈 고르기";
+  // 모듈을 고르기 전(첫 화면)에는 경로 대신 실행 순서 안내만 보인다
+  $("#crumb").classList.toggle("is-guide", !m);
+  if (m) $("#crumb-path").textContent = groupOf(m).solo ? m.title : `${groupOf(m).title} › ${m.title}`;
+  else $("#crumb-path").replaceChildren(ui.el("span", { class: "shell-tag" }, "실행 순서"), "환자 선택 › 모듈 선택");
 }
 
 function navBadge(m) {

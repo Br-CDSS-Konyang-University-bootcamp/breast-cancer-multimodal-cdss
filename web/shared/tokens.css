@@ -21,6 +21,7 @@
   --sidebar-bg: #ffffff;
   --sidebar-item: transparent;
   --sidebar-item-hover: #f5f7fb;
+  --sidebar-item-current: #e8eefc;  /* 지금 보는 모듈 줄 바탕 (연파랑) */
   --sidebar-item-active: #0e1d44;
   --sidebar-text: #1a2233;
   --sidebar-muted: #7d8699;
