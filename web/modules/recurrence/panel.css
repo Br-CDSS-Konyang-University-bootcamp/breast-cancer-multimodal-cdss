@@ -88,7 +88,6 @@
   & .rc-note b { color: var(--warn); margin-right: 6px; }
   & .rc-note.i { border-color: var(--cx-blue); background: var(--cx-blue-soft); }
   & .rc-note.i b { color: var(--cx-blue); }
-  & .rc-genes { display: flex; flex-direction: column; gap: 9px; }
   & .rc-gb { display: grid; grid-template-columns: 62px minmax(0, 1fr) 118px; align-items: center; gap: 3px 10px; font-size: 13px; }
   & .rc-gb > span:first-child { font-family: var(--font-mono); color: var(--text-muted); }
   & .rc-pick { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
@@ -106,6 +105,19 @@
   & .rc-lg i { display: inline-block; width: 12px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
   & .rc-lg i.a { background: var(--danger); }
   & .rc-lg i.b { background: var(--cx-blue); }
+  /* Top 10: 이름 | 낮춤(왼쪽, 파랑) | 올림(오른쪽, 빨강), 가운데 세로선 = 0 */
+  & .rc-top { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 6px; }
+  & .rc-top-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); align-items: center; font-size: 13px; }
+  & .rc-top-name { font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; text-align: right; }
+  & .rc-top-name small { color: var(--text-muted); font-size: 11px; }
+  & .rc-top-neg, & .rc-top-pos { display: flex; align-items: center; height: 18px; }
+  & .rc-top-neg { justify-content: flex-end; }
+  & .rc-top-pos { border-left: 1px solid var(--text-muted); }
+  & .rc-top-bar { display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; }
+  & .rc-top-neg .rc-top-bar { flex-direction: row-reverse; }
+  & .rc-top-bar em { display: block; height: 12px; flex: none; background: var(--danger); border-radius: 0 2px 2px 0; }
+  & .rc-top-neg .rc-top-bar em { background: var(--cx-blue); border-radius: 2px 0 0 2px; }
+  & .rc-top-bar b { font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-muted); }
   & .rc-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
   & .rc-info dt { color: var(--text-faint); }
   & .rc-info dd { margin: 0; overflow-wrap: anywhere; }

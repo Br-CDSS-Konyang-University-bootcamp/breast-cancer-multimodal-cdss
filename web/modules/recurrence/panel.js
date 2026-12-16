@@ -115,18 +115,29 @@ export function mount(root, ctx) {
       el("p", { class: "ui-muted" }, "크기는 종양 최대 지름(병리), 등급은 조직학적 등급. 크기 · 등급이 없으면 \"확인 필요\". 누르면 닫힙니다."));
   }
 
-  // 점수에 크게 기여한 유전자 (결과 top_genes, 기여 절댓값이 가장 큰 것 기준으로 막대 길이)
+  // 재발 점수 기여 Top 10 유전자 (결과 top_genes): 0을 가운데 두고 올림은 오른쪽 빨강, 낮춤은 왼쪽 파랑. 막대 길이 = 기여 절댓값 / 가장 큰 값
   function genesCard(rec) {
-    const genes = (rec.top_genes || []).slice(0, 6);
+    const genes = rec.top_genes || [];
     if (!genes.length) return null;
     const max = Math.max(...genes.map((g) => Math.abs(g.contribution))) || 1;
-    return cardX({ title: "점수에 크게 기여한 유전자", sub: `상위 ${genes.length}개`, id: "rc-c-gene" },
+    const n = (rec.genes || []).length;
+    return cardX({ title: `재발 점수 기여 Top ${genes.length} 유전자`, sub: n ? `${n}개 중` : "", id: "rc-c-gene" },
       el("div", { class: "rc-gene-body" },
         el("div", {},
-          el("div", { class: "rc-genes" }, genes.map((g) => geneRow(g, max))),
           el("div", { class: "rc-lg" }, el("span", {}, el("i", { class: "a" }), "점수를 올림"), el("span", {}, el("i", { class: "b" }), "점수를 낮춤")),
-          src("유전자별 기여 = 발현 차이 × 가중치")),
+          el("div", { class: "rc-top" }, genes.map((g) => topRow(g, max))),
+          src("유전자별 기여 = 발현 차이 × 가중치 (점수 SD 단위)")),
         genePicker(rec, max)));
+  }
+
+  // Top 10 한 줄: 이름 (type) · 왼쪽 칸(낮춤) | 오른쪽 칸(올림), 막대 끝에 값
+  function topRow(g, max) {
+    const f = Math.min(1, Math.abs(g.contribution) / max).toFixed(3);   // 값 글자 자리(52px)를 뺀 칸 안에서 비례
+    const bar = el("span", { class: "rc-top-bar" }, el("em", { style: `width:calc((100% - 52px) * ${f})` }), el("b", { class: "num" }, signed(g.contribution, 3)));
+    return el("div", { class: "rc-top-row" },
+      el("span", { class: "rc-top-name", title: `${g.role} 유전자` }, g.gene, el("small", {}, ` (${g.type})`)),
+      el("span", { class: "rc-top-neg" }, g.contribution < 0 ? bar : null),
+      el("span", { class: "rc-top-pos" }, g.contribution > 0 ? bar : null));
   }
 
   // 유전자 한 줄: 이름 · 막대(max 기준, 넘으면 끝까지) · 올림/낮춤 점수, 아래 type · 역할
