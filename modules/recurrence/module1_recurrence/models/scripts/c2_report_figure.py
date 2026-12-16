@@ -1,5 +1,5 @@
-"""환자 리포트 그림 한 장: [히트맵 (유전자 272개 발현 차이)] [① 발현 차이 (색 = 재발 위험 · 저해 유전자) / ② 재발 점수 기여]
-[기여 Top 10 / type별 기여 합]. 확률 · 실행 조건 · 결과 정리는 화면 카드에 있어 그림에는 넣지 않는다. 계산은 c2_report.py가 하고, 여기서는 그리기만 한다.
+"""환자 리포트 그림 한 장: [히트맵 (유전자 272개 발현 차이)] [발현 차이 (색 = 재발 위험 · 저해 유전자) / type별 기여 합].
+기여 Top 10은 화면 카드에 있어 그림에는 넣지 않는다. 확률 · 실행 조건 · 결과 정리는 화면 카드에 있어 그림에는 넣지 않는다. 계산은 c2_report.py가 하고, 여기서는 그리기만 한다.
 기준 0 = 저위험 환자(TCGA HR+/HER2−, H&E 확률 < 5%) 평균. 한글 글꼴: Malgun Gothic (Windows) 또는 Noto Sans CJK KR (conda font-ttf-noto-cjk).
 """
 import sys
@@ -46,7 +46,7 @@ ORDER = ["증식", "리보솜", "20q13 증폭", "면역", "기질", "에스트�
 COL = dict(zip(ORDER, ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#9a9a9a"]))
 RISK, SAFE, MID = "#c62f30", "#1757ac", "#d08a00"
 W_RISK, W_SAFE = "#8c510a", "#01665e"  # 유전자 역할: 재발 위험 유전자 / 재발 저해 유전자 (가중치 부호)
-K, TOPN = 4, 10
+K = 4
 
 
 def draw(r, out):
@@ -61,8 +61,8 @@ def draw(r, out):
     n, xs = len(sel), np.arange(len(sel))
     bounds = np.cumsum([sum(typ[g] == t for g in sel) for t in ORDER])
 
-    fig = plt.figure(figsize=(30, 19))
-    outer = fig.add_gridspec(1, 3, width_ratios=[0.7, 3.4, 1.4], wspace=0.24, left=0.105, right=0.985, top=0.945, bottom=0.07)
+    fig = plt.figure(figsize=(25, 19))
+    outer = fig.add_gridspec(1, 2, width_ratios=[0.7, 3.4], wspace=0.2, left=0.125, right=0.985, top=0.945, bottom=0.07)
 
     # ---------- 왼쪽: 히트맵 (발현 차이, 유전자 이름 색 = 재발 위험 / 저해 유전자) ----------
     lg = outer[0].subgridspec(2, 1, height_ratios=[1, 0.012], hspace=0.05)
@@ -97,9 +97,10 @@ def draw(r, out):
     ax.text(0.0, 1.025, "■ 재발 위험 유전자", transform=ax.transAxes, fontsize=10, color=W_RISK, ha="left", va="bottom", weight="bold")
     ax.text(1.0, 1.025, "■ 재발 저해 유전자", transform=ax.transAxes, fontsize=10, color=W_SAFE, ha="right", va="bottom", weight="bold")
 
-    # ---------- 가운데: type 띠 / ① 발현 차이 (색 = 재발 위험 · 저해 유전자) / ② 기여 ----------
-    mg = outer[1].subgridspec(3, 1, height_ratios=[0.16, 2.2, 2.2], hspace=0.2)
-    a0 = fig.add_subplot(mg[0])
+    # ---------- 오른쪽: type 띠 / 발현 차이 (색 = 재발 위험 · 저해 유전자) / type별 기여 합 ----------
+    mg = outer[1].subgridspec(2, 1, height_ratios=[2.36, 2.2], hspace=0.2)
+    tg = mg[0].subgridspec(2, 1, height_ratios=[0.16, 2.2], hspace=0.3)   # type 띠는 발현 차이 바로 위에 붙임
+    a0 = fig.add_subplot(tg[0])
     x0 = 0
     for t, b in zip(ORDER, bounds):
         a0.add_patch(plt.Rectangle((x0 - .5, 0), b - x0, 1, color=COL[t], ec="white", lw=2))
@@ -127,30 +128,20 @@ def draw(r, out):
         a.text(n - .5, y * .97, up, ha="right", va="top", fontsize=fs, color=cu)
         a.text(n - .5, -y * .97, down, ha="right", va="bottom", fontsize=fs, color=cd)
 
-    a1 = fig.add_subplot(mg[1], sharex=a0)
+    a1 = fig.add_subplot(tg[1], sharex=a0)
     a1.bar(xs, dz[sel], width=.62, color=[W_RISK if w[g] > 0 else W_SAFE for g in sel])
     sym(a1, dz[sel])
-    style(a1, "① 유전자 발현 차이 (0 = 저위험 환자 평균, SD 단위)")
+    style(a1, "유전자 발현 차이 (0 = 저위험 환자 평균, SD 단위)")
     updown(a1, "▲ 저위험 환자보다 많이 발현", "▼ 저위험 환자보다 적게 발현", 12.5, "#555555", "#555555")
     a1.legend(handles=[Patch(color=W_RISK, label="재발 위험 유전자 (많이 발현될수록 재발 위험 ↑)"),
                        Patch(color=W_SAFE, label="재발 저해 유전자 (많이 발현될수록 재발 위험 ↓)")],
               loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=13, frameon=False, handlelength=1.5,
               borderaxespad=0.2)
     a1.set_title(a1.get_title(loc="left"), fontsize=16, loc="left", pad=34)   # 제목 아래 줄에 범례
-    a1.tick_params(labelbottom=False)
-
-    a3 = fig.add_subplot(mg[2], sharex=a0)
-    a3.bar(xs, dc[sel], width=.62, color=[RISK if v > 0 else SAFE for v in dc[sel]])
-    sym(a3, dc[sel])
-    style(a3, "② 재발 점수에 기여한 유전자 (발현 차이 × 유전자 가중치, 점수 SD 단위)")
-    updown(a3, "▲ 재발 점수를 올림 (위험 유전자가 많거나 저해 유전자가 적음)", "▼ 재발 점수를 낮춤", 12.5)
-    a3.set_xticks(xs)
-    a3.set_xticklabels(sel, rotation=90, fontsize=9.5)
-    for lab, g in zip(a3.get_xticklabels(), sel):
+    a1.set_xticks(xs)
+    a1.set_xticklabels(sel, rotation=90, fontsize=9.5)
+    for lab, g in zip(a1.get_xticklabels(), sel):
         lab.set_color(W_RISK if w[g] > 0 else W_SAFE)
-
-    # ---------- 오른쪽: Top 10 · type별 ----------
-    rg = outer[2].subgridspec(2, 1, height_ratios=[1.2, 1], hspace=0.22)
 
     def hbars(a, v, labels, fmt, fs):
         a.barh(range(len(v)), v, color=[RISK if x > 0 else SAFE for x in v], height=.6)
@@ -166,20 +157,15 @@ def draw(r, out):
         for sp in ("top", "right", "bottom"):
             a.spines[sp].set_visible(False)
 
-    b1 = fig.add_subplot(rg[0])
-    top = dc.reindex(dc.abs().sort_values(ascending=False).index).head(TOPN)[::-1]
-    hbars(b1, top, [f"{g}  ({typ[g]})" for g in top.index], "+.3f", 9.5)
-    b1.set_title(f"재발 점수 기여 Top {TOPN} 유전자 ({len(dc)}개 중)", fontsize=16, loc="left")
-
-    b2 = fig.add_subplot(rg[1])
+    b2 = fig.add_subplot(mg[1])
     o = ts.sort_values()
     hbars(b2, o, list(o.index), "+.2f", 10)
     for lab, t in zip(b2.get_yticklabels(), o.index):
         lab.set_bbox(dict(facecolor=COL[t], alpha=.25, edgecolor="none", pad=1.5))
     b2.set_title(f"type별 재발 점수 기여 합 (총 {o.sum():+.2f} SD)", fontsize=16, loc="left")
 
-    fig.text(0.105, 0.012, f"0 = 저위험 환자 평균 (TCGA HR+/HER2- 중 H&E 확률 < 5%인 {r['n_low']}명).  발현은 H&E 슬라이드에서 예측한 값 "
-             f"(유전자별 예측 정확도 중앙값 r {r['gene_r_median']:.2f}).  가운데 그래프 = type마다 재발 점수 기여(절댓값)가 큰 유전자 {K}개, "
+    fig.text(0.125, 0.012, f"0 = 저위험 환자 평균 (TCGA HR+/HER2- 중 H&E 확률 < 5%인 {r['n_low']}명).  발현은 H&E 슬라이드에서 예측한 값 "
+             f"(유전자별 예측 정확도 중앙값 r {r['gene_r_median']:.2f}).  발현 차이 그래프 = type마다 재발 점수 기여(절댓값)가 큰 유전자 {K}개, "
              f"왼쪽 히트맵 = {len(dc)}개 전체.", fontsize=10, color="#555555")
     if isinstance(out, (str, Path)):   # 파일 경로가 아니면(BytesIO 등) 그대로 씀
         Path(out).parent.mkdir(parents=True, exist_ok=True)
