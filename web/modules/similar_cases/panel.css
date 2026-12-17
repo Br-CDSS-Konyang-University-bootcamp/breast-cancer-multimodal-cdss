@@ -117,5 +117,112 @@
   & .sc-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 700; }
   & .sc-meta { grid-column: 1 / -1; text-align: right; }
 
+
+
+  /* 약 계열 색 (그림 공통) */
+  --sc-chemo: #2f5bd6; --sc-hormone: #2f8f57; --sc-her2: #8a4fc4; --sc-other: #9aa6bd;
+  & .g-chemo { fill: var(--sc-chemo); background: var(--sc-chemo); }
+  & .g-hormone { fill: var(--sc-hormone); background: var(--sc-hormone); }
+  & .g-her2 { fill: var(--sc-her2); background: var(--sc-her2); }
+  & .g-other, & .g-none { fill: var(--sc-other); background: var(--sc-other); }
+  & rect.open { opacity: .45; }
+  & .sc-lg i.g-open { background: repeating-linear-gradient(90deg, #9aa6bd 0 4px, transparent 4px 6px); }
+  & .sc-lg i.ok { background: var(--cx-blue); border-radius: 50%; }
+  & .sc-lg i.top { background: none; border: 2px solid var(--text); border-radius: 50%; }
+
+  /* 한눈에 보기: 사람 그림 · 재발 수 · 많이 받은 약 */
+  & .sc-glance { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(140px, .6fr) minmax(0, 1.3fr); gap: 20px; align-items: center; }
+  & .sc-people { width: 100%; height: auto; }
+  & .sc-people .p circle, & .sc-people .p path { fill: var(--cx-blue); }
+  & .sc-people .p.rec circle, & .sc-people .p.rec path { fill: var(--danger); }
+  & .sc-people .p:not(.top) { opacity: .55; }
+  & .sc-people .p.top circle, & .sc-people .p.top path { stroke: var(--text); stroke-width: 2; }
+  & .sc-people text { font-size: 12px; fill: var(--text-muted); font-weight: 700; }
+  & .sc-people text.nm { font-size: 12px; font-weight: 500; fill: var(--text-muted); }
+  & .sc-people { max-height: 230px; max-width: 460px; }
+  & .sc-gl-people .sc-lg { margin-top: 6px; }
+  & .sc-gl-stat { text-align: center; border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0 12px; }
+  & .sc-gl-stat p { margin: 0; font-size: 13px; color: var(--text-muted); }
+  & .sc-big b { font-size: 44px; font-weight: 900; color: var(--danger); line-height: 1; }
+  & .sc-big span { font-size: 18px; font-weight: 700; color: var(--text-muted); }
+  & .sc-gl-drugs h4 { margin: 0 0 6px; font-size: 13px; }
+  & .sc-dbar { display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 34px; gap: 8px; align-items: center; font-size: 12.5px; margin-bottom: 4px; }
+  & .sc-dbar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .sc-dbar i { height: 9px; background: var(--surface-muted); border-radius: 2px; }
+  & .sc-dbar em { display: block; height: 100%; border-radius: 2px; }
+  & .sc-dbar b { text-align: right; }
+  & .sc-gl-drugs .sc-lg { margin-top: 6px; font-size: 12px; }
+
+  /* 카드 안 작은 약 타임라인 */
+  & .sc-minibox { border-top: 1px dashed var(--border); padding-top: 6px; margin-top: auto; }
+  & .sc-mini { width: 100%; height: auto; display: block; }
+  & .sc-mini .grid, & .sc-fu .lane { stroke: var(--border); }
+  & .sc-mini .tick { font-size: 9px; fill: var(--text-faint); }
+  & .sc-mini .rec { stroke: var(--danger); stroke-width: 2; }
+  & .sc-mini .rect { font-size: 9px; fill: var(--danger); font-weight: 700; }
+  & .sc-mini .end { stroke: var(--text-faint); stroke-width: 1.5; stroke-dasharray: 2 2; }
+  & .sc-fu .lane { fill: var(--surface-muted); stroke: none; }
+  /* 판독 환자 · 찾은 방법 (맨 위) */
+  & .sc-query { gap: 10px; }
+  & .sc-qrow { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+  & .sc-qtag { background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
+  & .sc-qwho { font-size: 17px; font-weight: 800; }
+  & .sc-how { margin: 0; padding: 0; list-style: none; counter-reset: how; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; font-weight: 700; color: var(--text-muted); }
+  & .sc-how li { counter-increment: how; display: flex; align-items: baseline; gap: 6px; }
+  & .sc-how li::before { content: counter(how); flex: none; width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--cx-blue-soft); color: var(--cx-blue); font-size: 12px; font-weight: 800; }
+  & .sc-how li > b:first-child { color: var(--text); }
+  & .sc-how b.num { color: var(--cx-blue); }
+  & .sc-how .sc-small { font-size: 13px; }
+  & .sc-explain { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+
+  /* 환자 한 명: 누구 → 받은 약 → 결과 */
+  & .sc-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  & .sc-pt { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+  & .sc-pt.rec { border-color: #ecc4c4; background: #fffafa; }
+  & .sc-pt header { display: flex; align-items: center; gap: 8px; }
+  & .sc-rank { flex: none; font-weight: 800; color: var(--cx-blue); font-size: 13px; }
+  & .sc-pt header .sc-rank { font-size: 16px; }
+  & .sc-simv { font-size: 12px; color: var(--text-muted); }
+  & .sc-nm { font-size: 14px; }
+  & .sc-nm2 { margin-left: 6px; font-weight: 500; color: var(--text-muted); font-size: 12px; }
+  & .sc-fu .lab .rk { font-weight: 800; fill: var(--cx-blue); }
+  & .sc-id { margin-left: auto; }
+  & .sc-who { margin: 0; font-size: 13px; color: var(--text-muted); }
+  & .sc-pt dl { margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; font-size: 13px; align-items: baseline; }
+  & .sc-pt dt { color: var(--text-faint); }
+  & .sc-pt dd { margin: 0; }
+  & .sc-flow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  & .sc-drug { background: var(--cx-blue-soft); color: #1d3f9e; border-radius: 3px; padding: 1px 7px; font-weight: 600; }
+  & .sc-drug.unsure { background: var(--surface-muted); color: var(--text-muted); border: 1px dashed var(--border); font-weight: 400; }
+  & .sc-arrow { color: var(--text-faint); font-size: 12px; }
+  & .sc-none { color: var(--text-faint); }
+  & .st-ok { background: var(--ok-bg); color: var(--ok); }
+
+  /* 재발 / 재발 없음 두 칸 */
+  & .sc-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+  & .sc-col { border-radius: 6px; padding: 10px 12px; background: var(--surface-muted); }
+  & .sc-col.rec { background: #fdf3f3; }
+  & .sc-col h4 { margin: 0 0 6px; font-size: 14px; }
+  & .sc-col.rec h4 { color: var(--danger); }
+  & .sc-col.ok h4 { color: var(--ok); }
+  & .sc-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  & .sc-col li { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px; font-size: 13px; }
+  & .sc-col li .sc-meta2 { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+
+  /* 순위별 보기 (접힘) */
+  & .sc-rank summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+  & .sc-rank summary::-webkit-details-marker { display: none; }
+  & .sc-rank summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: 13px; color: var(--text-faint); }
+  & .sc-rank[open] summary::after { content: "접기 ▴"; }
+  & .sc-rankbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  & .sc-rankbar button { border: 1px solid var(--border); background: var(--surface); border-radius: 4px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+  & .sc-rankbar button.rec { color: var(--danger); border-color: #ecc4c4; }
+  & .sc-rankbar button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+  & .sc-rankview .sc-pt { max-width: 640px; }
+
+  /* 참고 자료 제목 */
+  & .sc-refhead { grid-column: 1 / -1; margin: 8px 0 -4px; font-size: 15px; color: var(--text-muted); border-top: 1px dashed var(--border); padding-top: 12px; }
+
+  @media (max-width: 1100px) { & .sc-top { grid-template-columns: 1fr; } & .sc-split { grid-template-columns: 1fr; } & .sc-glance { grid-template-columns: 1fr; } & .sc-gl-stat { border: 0; } }
   @media (max-width: 900px) { & .sc-grid { grid-template-columns: 1fr; } }
 }

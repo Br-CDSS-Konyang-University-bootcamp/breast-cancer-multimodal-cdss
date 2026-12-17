@@ -23,9 +23,10 @@ import numpy as np
 import pandas as pd
 
 from . import db as dbm
+from . import treatment as trt
 from .search import FILTER_SETS, candidates, search
 
-VERSION = "0.5"  # 0.5: query.slide_tiles, all-tile fallback (3-43); 0.4: clinical group (3-35)
+VERSION = "0.6"  # 0.6: treatment.timeline (drug start/end days for the panel chart); 0.5: query.slide_tiles, all-tile fallback (3-43); 0.4: clinical group (3-35)
 DEFAULT_EMBEDDING = "vec_center5"
 DEFAULT_K = 10  # 3-26: H&E + age ranking with 10 neighbours, chosen on TCGA, confirmed on METABRIC
 CENTER_LAMBDA = 5
@@ -44,6 +45,13 @@ class DB:
 
     def default_embedding(self) -> str:
         return DEFAULT_EMBEDDING if DEFAULT_EMBEDDING in self.emb else "vec_matched"
+
+
+def _timeline(r) -> list[dict]:
+    """Each drug record with days from diagnosis (None = not recorded), for the panel's treatment chart."""
+    tl = r.get("drug_timeline") if hasattr(r, "get") else None
+    return [{"drug": x["drug"], "group": x["group"], "start_day": x["start"], "end_day": x["end"]}
+            for x in trt.parse(tl)]
 
 
 def load(path) -> DB:
@@ -284,7 +292,8 @@ def find_similar(db: DB, query: dict, query_vec: np.ndarray | None, k: int = DEF
                          "histology": _clean(r.histology), "menopause": _clean(r.menopause)},
             "treatment": {"adjuvant": _clean(r.adjuvant) or "기록 없음", "chemo": bool(r.adj_chemo),
                           "hormone": bool(r.adj_hormone), "her2_targeted": bool(r.adj_her2),
-                          "radiation": bool(r.radiation), "after_recurrence": _clean(r.later) or ""},
+                          "radiation": bool(r.radiation), "after_recurrence": _clean(r.later) or "",
+                          "timeline": _timeline(r)},
             "outcome": {"recurrence": bool(r.event), "followup_years": round(years, 1) if years is not None else None,
                         "alive": (str(r.os_status).startswith("0:") if pd.notna(r.os_status) else None)},
             "source": {"dataset": "TCGA-BRCA", "slide": r.filename, "hospital_code": str(r.tss)},
