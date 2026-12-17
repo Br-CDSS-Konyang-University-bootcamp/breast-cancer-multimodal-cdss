@@ -40,6 +40,7 @@
         "properties": {
           "rank": {"type": "integer", "minimum": 1},
           "patient_ref": {"type": "string"},
+          "vh_ref": {"type": ["string", "null"], "description": "virtual hospital number (VH-T…) from the local map, null if not in it"},
           "similarity": {"type": ["number", "null"], "description": "cosine similarity of H&E embeddings, -1..1; null without a slide"},
           "common": {"type": "array", "items": {"type": "string"},
                      "description": "what the neighbour shares with the query, in words"},
@@ -66,7 +67,22 @@
               "hormone": {"type": "boolean"},
               "her2_targeted": {"type": "boolean"},
               "radiation": {"type": "boolean"},
-              "after_recurrence": {"type": "string"}
+              "after_recurrence": {"type": "string"},
+              "timeline": {
+                "type": "array",
+                "description": "every drug record with days from diagnosis (start_day / end_day null = not recorded)",
+                "items": {
+                  "type": "object",
+                  "required": ["drug", "group", "start_day", "end_day"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "drug": {"type": "string"},
+                    "group": {"enum": ["chemo", "hormone", "her2", "other"]},
+                    "start_day": {"type": ["integer", "null"]},
+                    "end_day": {"type": ["integer", "null"]}
+                  }
+                }
+              }
             }
           },
           "outcome": {
@@ -98,6 +114,13 @@
       "type": "object",
       "description": "counts over ALL patients passing the filters used (not only the neighbours); counts only",
       "additionalProperties": {"type": "integer"}
+    },
+    "input": {
+      "type": "object",
+      "description": "added by module.py (web screen): where the query came from and what the ranking used",
+      "required": ["source", "basis"],
+      "additionalProperties": false,
+      "properties": {"source": {"type": "string"}, "basis": {"type": "string"}}
     },
     "context_notes": {"type": "array", "items": {"type": "string"},
                       "description": "where the DB does not fit the decision (metastatic patient, neoadjuvant plan)"},

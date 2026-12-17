@@ -18,9 +18,20 @@
 - DB나 패키지가 없으면 버튼이 꺼지고 이유가 보입니다 ("검색 DB 없음 · README 참고"). 선행항암 환자와 수술 전 생검 단계(BCNB, VH-B…) 환자도 꺼집니다. 검색 기준이 수술로 얻은 pT · pN과 절제 조직이라서입니다.
 - 입력: 처방 모듈에 그 환자의 확정 파일(`<차트>/expected/confirmed_state.json`)이 있으면 그 값(아형, pT, pN, 나이, 폐경, 전이 여부)을 쓰고,
   없으면 환자 정보 칸(`subtype`, `age`, 있으면 `pt` · `pn`)만 씁니다. pT · pN이 없으면 아형으로만 거릅니다.
-- 사진: 환자 칸 `slide_h5`(팀 모듈 1 형식 `.h5` 경로)가 있으면 사진까지 비교합니다. 없으면 임상 조건 + 나이로 순위를 매깁니다.
+- 사진: 아래 순서로 첫 번째로 있는 것을 써서 사진 + 나이로 순위를 매깁니다. 셋 다 없으면 임상 조건 + 나이로만 매깁니다 (사진을 지어내지 않음).
+  1. 환자 칸 `slide_h5`(팀 모듈 1 형식 `.h5` 경로)
+  2. 가상 병원 환자의 원래 TCGA 슬라이드 특징 중 검색 DB에 저장된 값 (4-B 단독 화면 시연과 같은 값)
+  3. 검색 DB에 없는 환자는 가상 병원 슬라이드 특징 `modules/prescription/data/virtual_hospital/local/features/tcga_hoptimus0.npz`
+     (H-optimus-0 종양 타일 평균). 12/17 확인: 이 특징으로 DB 환자 672명 중 666명이 자기 DB 기록을 1위로 찾음.
+- 자기 자신 빼기: 가상 병원 환자는 원래 TCGA 환자라 검색 DB에 자기 기록이 있을 수 있습니다. 대응표
+  `modules/prescription/data/virtual_hospital/local/source_map.csv`(VH 번호 ↔ TCGA 바코드)로 찾아 결과에서 빼고,
+  찾은 환자 옆에 VH 번호를 붙입니다(`vh_ref`, 가상 병원에 없는 환자는 TCGA 바코드). 표가 없으면 번호 없이 보여 줍니다.
   - 종양 타일 규칙(종양 핵 50개 이상 타일)을 통과하는 타일이 없으면 조직 전체 타일로 대신 비교하고, 결과에 주의 문구가 붙습니다 (`query.slide_tiles: "all"`). 다른 병원 슬라이드에서 흔합니다: BCNB 외부 검증 215장 중 44%가 규칙을 통과하지 못했고, 조직 전체 타일도 무작위보다는 이웃의 증식 정도가 더 비슷했습니다.
 - 결과 `data`는 `schemas/similar_patients.schema.json` 형식이고, 서버가 `runs/<환자>/similar_cases.json`에 저장합니다.
+- 검수: `python modules/similar_cases/scripts/audit_results.py` (리포지토리 최상위에서). 저장된 결과마다 화면 값을 검색 DB 원본
+  · 대응표와 다시 맞춰 봅니다: 찾은 환자 값, 숫자(후보 · 재발 수), 자기 자신 · VH 번호, 검색 조건(확정 파일 직접 읽기), 순위
+  (사진 유사도 직접 다시 계산), 대응표 짝(검색 DB 또는 TCGA 원본 임상표). 틀린 곳은 `local/audit/`(git 제외)에 csv로 남습니다.
+  화면 글자 검수는 `tests/test_panel_ui.py` (이 PC의 Chrome · Edge를 화면 없이 띄움, 없으면 건너뜀).
 - 서버 연결 코드는 `module.py`, 화면은 `web/modules/similar_cases/`.
 
 아래 1~6은 이 폴더만 따로 쓸 때입니다 (명령은 이 폴더에서).
@@ -40,7 +51,7 @@ conda를 안 쓰면 `pip install -r requirements.txt`.
 
 | 하고 싶은 것 | 명령 |
 |---|---|
-| 테스트 | `python -m pytest` (31개, 몇 초) |
+| 테스트 | `python -m pytest` (65개, 몇 초) |
 | 화면 띄우기 | `python app/screen4b.py` → http://127.0.0.1:8502 |
 | 확정 파일로 검색 | `python scripts/query.py --confirmed examples/confirmed_state_example.json` |
 | DB 환자를 새 환자처럼 검색 | `python scripts/query.py --pid TCGA-3C-AALI` |
