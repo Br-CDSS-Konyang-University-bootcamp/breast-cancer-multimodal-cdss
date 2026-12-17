@@ -196,7 +196,7 @@ chart.txt · expected/{patient_state, biomarker_record}.json
 | `fields.csv` | 칸 1개 | `vp_id`, `field`, `value` (JSON), `status`, `origin` (real / derived / synthetic), `basis` (①~⑤), `rule_id`, `source_column`, `observed_date`, `specimen`, `role` |
 | `treatments.csv` | 요법 1개 (TCGA ②) | `vp_id`, 순서, `drugs`, `setting`, 시작·종료, 중단 사유와 근거, 차수 |
 | `truth.csv` | 정답 1개 | `vp_id`, 항목, 값. chart.txt에 넣지 않음 |
-| `local/source_map.csv` | 환자 1명 | `vp_id`, 원본 ID (git 제외) |
+| `local/source_map.csv` | 환자 1명 | `vp_id`, 원본 ID (TCGA만, git에 있음. BCNB는 `local/bcnb/source_map.csv`, git 제외) |
 
 ### 9.2 chart.txt
 
@@ -295,6 +295,7 @@ chart.txt · expected/{patient_state, biomarker_record}.json
 
 - BCNB 약관은 원본과 수정본의 재배포를 금지한다. BCNB 값이 들어간 기록·차트·정답·통계와 BCNB 이미지에서 나온 썸네일·히트맵·타일 점수·주석은 모두 `data/virtual_hospital/local/`(git 제외)에만 둔다. 가상 병원 DB 파일도 BCNB 값을 담으므로 git에 넣지 않는다.
 - Thennavan 2021 Data S2(CC BY-NC-ND 4.0) 원본도 `local/`에만.
+- `local/` 중 TCGA 공개 자료만 담은 파일은 git에 올린다 (2026-12-17): `source_map.csv`·`slide_map.csv`(TCGA 바코드·GDC file id, GDC open access), `mutations.tsv`(cBioPortal TCGA-BRCA), `features/tcga_hoptimus0.npz`(TCGA 슬라이드 벡터, H-optimus-0 Apache 2.0). 원본 ID는 여전히 차트·`tcga/`·`tcga_recur/`에는 넣지 않는다.
 - 차트 글은 로컬 모델에서만 처리한다 (외부 API 금지). BCNB 차트를 팀 GPU 서버로 보내는 것은 괜찮다 (2026-11-18 사용자 확인).
 
 ## 14. 정할 것

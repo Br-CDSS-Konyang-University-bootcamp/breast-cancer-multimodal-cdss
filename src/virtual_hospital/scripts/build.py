@@ -5,7 +5,7 @@
 결과:
     out/tcga/patients.csv · fields.csv · truth.csv · images/slides.csv · charts/<vp>/chart.txt, expected/
     reports/tcga_postop.md (요약) · excluded.csv · handoff_candidates.csv · gates.csv
-    local/source_map.csv (가상환자 번호 ↔ TCGA ID, 공개하지 않음)
+    local/source_map.csv (가상환자 번호 ↔ TCGA ID. TCGA 공개 자료라 git에 올림, 차트·out/에는 넣지 않음)
 """
 from __future__ import annotations
 
