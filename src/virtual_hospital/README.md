@@ -138,15 +138,15 @@ data/virtual_hospital/
 │   │                                    images/(이미지 표 틀), charts/<VH-T…>/
 │   └── charts/<VH-T…>/chart.txt, expected/{patient_state, biomarker_record, confirmed_state}.json
 ├── reports/                          ← git: 생성 보고, 뺀 환자, 관문 결과, confirmed.md
-└── local/                            ← git 제외
+└── local/                            ← git 제외 (예외: 아래 ★ 표시 = TCGA 공개 자료만, git에 있음)
     ├── bcnb_raw/                     BCNB 원자료 37GB (각자 받음: WSIs/, patient-clinical-data.xlsx)
     ├── bcnb/                         BCNB 차트·정답·이미지 표 (각자 만듦, tcga/와 같은 구성)
     ├── reports/                      BCNB 보고, 처방 흐름 시험 결과 (vh_flow_runs_2026-11-18/)
-    ├── source_map.csv · slide_map.csv   가상 번호 ↔ 원본 ID·슬라이드
-    ├── mutations.tsv                 cBioPortal 변이 (fetch_hgvsc 입력)
+    ├── source_map.csv · slide_map.csv   ★ 가상 번호 ↔ TCGA 원본 ID·슬라이드 (TCGA만)
+    ├── mutations.tsv                 ★ cBioPortal 변이 (fetch_hgvsc 입력)
     ├── thennavan2021/                등급 판독 원본 (CC BY-NC-ND, fetch_thennavan이 받음)
     ├── llm_runs/                     입력 모듈 LLM 시험 결과
-    ├── features/                     슬라이드 벡터 tcga_hoptimus0.npz · bcnb_hoptimus0.npz
+    ├── features/                     슬라이드 벡터 tcga_hoptimus0.npz(★) · bcnb_hoptimus0.npz
     │   └── <묶음>/<파일>.h5          타일 벡터 (보통 GPU 서버에만, 필요할 때 받음)
     └── virtual_hospital.db           각자 만드는 DB 한 파일 (약 56MB)
 
@@ -155,7 +155,7 @@ tests/virtual_hospital/               ← git
 └── test_db.py                        DB (BCNB·벡터가 없으면 그 검사만 건너뜀)
 ```
 
-`.gitignore`: `data/` 안은 원래 csv·txt·py만 올리지만, `data/virtual_hospital/` 아래는 json·md도 올리고 `local/`은 뺀다.
+`.gitignore`: `data/` 안은 원래 csv·txt·py만 올리지만, `data/virtual_hospital/` 아래는 json·md도 올리고 `local/`은 뺀다. 단 TCGA 공개 자료만 담은 `local/source_map.csv`·`slide_map.csv`·`mutations.tsv`·`features/tcga_hoptimus0.npz`는 올린다 (다른 컴퓨터에서 원본 ID 대응·유사 환자 검색에 필요).
 
 ## 만드는 순서
 

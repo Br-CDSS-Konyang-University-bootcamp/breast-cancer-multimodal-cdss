@@ -9,6 +9,6 @@ TCGA-BRCA·BCNB 실제 값을 뼈대로 만든 가상 유방암 환자다. 만�
 | `rules/` | 규칙 표 (`rules.csv` 등) |
 | `source/` | TCGA 원본 사본 (만들 때의 입력) |
 | `reports/` | 생성 보고, 뺀 환자, 관문 결과 |
-| `local/` | **git 제외**: BCNB 원자료·결과 (약관), 원본 ID 대응표, 등급 판독 원본, LLM 결과 |
+| `local/` | **git 제외**: BCNB 원자료·결과 (약관), 등급 판독 원본, LLM 결과, DB. 예외로 TCGA만 담은 `source_map.csv`·`slide_map.csv`·`mutations.tsv`·`features/tcga_hoptimus0.npz`는 git에 있음 |
 
 `truth.csv`의 실제 처방 기록은 참고용이고 정답이 아니다. 다시 만들기: `python -m src.virtual_hospital.scripts.build` 등 (코드 폴더 README의 "실행").
