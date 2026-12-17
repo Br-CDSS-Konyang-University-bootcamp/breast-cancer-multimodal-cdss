@@ -28,7 +28,13 @@ __pycache__/
 CLAUDE.local.md
 
 # 가상 병원 환자 (A, src/virtual_hospital/): 차트 정답 JSON과 문서도 올린다.
-# local/은 올리지 않는다 (BCNB 약관, 원본 ID 대응표, 라이선스 원본 파일, LLM 실행 결과)
+# local/은 올리지 않는다 (BCNB 약관, 라이선스 원본 파일, LLM 실행 결과, 각자 만드는 DB).
+# 예외: TCGA 공개 자료만 담은 파일 (GDC open access·cBioPortal, H-optimus-0 Apache 2.0)
 !data/virtual_hospital/**/*.json
 !data/virtual_hospital/**/*.md
-data/virtual_hospital/local/
+data/virtual_hospital/local/**
+!data/virtual_hospital/local/source_map.csv
+!data/virtual_hospital/local/slide_map.csv
+!data/virtual_hospital/local/mutations.tsv
+!data/virtual_hospital/local/features/
+!data/virtual_hospital/local/features/tcga_hoptimus0.npz
