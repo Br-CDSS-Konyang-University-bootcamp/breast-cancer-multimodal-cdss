@@ -122,13 +122,25 @@ header h1 { font-size: 15px; margin: 0; }
   #pick { max-height: none !important; flex: 0 0 auto !important; }
   .kv { grid-template-columns: 100px 1fr; }
 }
+/* 머리줄 오른쪽 끝 다크 모드 스위치 */
+.theme-sw { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; }
+.theme-sw input { appearance: none; position: relative; width: 34px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: var(--line); cursor: pointer; transition: background .15s; }
+.theme-sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: left .15s; }
+.theme-sw input:checked { background: var(--accent); }
+.theme-sw input:checked::after { left: 18px; }
+.theme-sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
+<script>
+// 다크 모드 스위치: 고른 값(mini.theme)이 있으면 그것을, 없으면 컴퓨터 설정을 따른다. 그리기 전에 정해 깜빡임을 막는다
+try { const t = localStorage.getItem("mini.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
 <header>
   <h1>화면 2 · 처방 추천 선택</h1>
   <span id="headinfo" class="headinfo"></span>
   <a id="back" href="/">← 화면 1</a>
+  <label class="theme-sw" title="다크 모드 켜기 · 끄기 (이 컴퓨터에 기억)">다크 모드 <input type="checkbox" id="darkmode" role="switch"></label>
 </header>
 <div id="band"></div>
 <div class="layout">
@@ -520,6 +532,18 @@ function resizer(handle, key, measure, set) {
 })();
 
 init().catch((e) => { $("#cards").innerHTML = `<div class="progress">${esc(e.message)}</div>`; });
+</script>
+<script>
+// 다크 모드 스위치: 켜면 data-theme="dark", 끄면 "light". 화면 1 · 2가 같은 값을 쓴다
+(() => {
+  const sw = document.getElementById("darkmode"), root = document.documentElement;
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  sw.checked = isDark();
+  sw.addEventListener("change", () => {
+    root.dataset.theme = sw.checked ? "dark" : "light";
+    try { localStorage.setItem("mini.theme", root.dataset.theme); } catch (e) {}
+  });
+})();
 </script>
 </body>
 </html>
