@@ -68,5 +68,5 @@ This is a non-profit project. ESMO guidelines are used under ESMO's non-commerci
 
 ## Notes
 
-- `README.md` is saved as UTF-16. Read it with an encoding-aware tool rather than plain `cat`.
+- `README.md` (UTF-8, Korean) covers setup, first-run steps (guideline index, reimbursement chunks, LLM), and what is not in git. Update it when an entry point or setup step changes.
 - Update this file when a dependency file, test runner, or entry point is added. Keep it to what applies to every team member.
